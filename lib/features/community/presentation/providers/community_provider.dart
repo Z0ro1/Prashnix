@@ -93,10 +93,14 @@ class CommunityChatNotifier extends Notifier<CommunityChatState> {
     }
   }
 
-  /// Periodic timer (every 15s) to evict messages older than 30 minutes
+  /// Periodic timer (every 15s) to evict messages older than 30 minutes and refresh countdowns
   void _startEvictionTimer() {
     _evictionTimer = Timer.periodic(const Duration(seconds: 15), (_) {
       _purgeExpiredMessages();
+      // Tick every 15s to update remainingFormatted countdown chips
+      if (state.messages.isNotEmpty) {
+        state = state.copyWith(messages: [...state.messages.where((m) => !m.isExpired)]);
+      }
     });
   }
 

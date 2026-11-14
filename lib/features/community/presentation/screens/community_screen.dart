@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:prashnix/core/theme/app_colors.dart';
 import 'package:prashnix/features/community/domain/models/community_item_model.dart';
 import 'package:prashnix/features/community/domain/models/community_message_model.dart';
@@ -70,10 +71,11 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       return;
     }
 
-    final text = _chatController.text.trim();
-    if (text.isEmpty) return;
+    final text = _chatController.text;
+    final sanitized = CommunityMessageModel.sanitizeMessage(text);
+    if (sanitized.isEmpty) return;
 
-    final validation = CommunityMessageModel.validateTextAndEmoji(text);
+    final validation = CommunityMessageModel.validateTextAndEmoji(sanitized);
     if (validation != null) {
       HapticFeedback.heavyImpact();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -92,7 +94,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     PrashnixAudioService.playTap();
 
     _chatController.clear();
-    final success = await ref.read(communityChatProvider.notifier).sendMessage(text);
+    final success = await ref.read(communityChatProvider.notifier).sendMessage(sanitized);
     if (success) {
       _scrollToBottom();
     } else {
@@ -331,101 +333,123 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   // ---------------------------------------------------------------------------
 
   Widget _buildLiveChatTab(BuildContext context, bool isDark, CommunityChatState chatState) {
-    return Column(
-      children: [
-        // 30-min Notice Pill Banner
-        Container(
-          margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEC4899).withValues(alpha: isDark ? 0.15 : 0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: const Color(0xFFEC4899).withValues(alpha: 0.25),
-              width: 1,
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      behavior: HitTestBehavior.translucent,
+      child: Column(
+        children: [
+          // 30-min Notice Pill Banner
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEC4899).withValues(alpha: isDark ? 0.15 : 0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: const Color(0xFFEC4899).withValues(alpha: 0.25),
+                width: 1,
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              const Icon(CupertinoIcons.stopwatch, color: Color(0xFFEC4899), size: 16),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'सर्व संदेश ३० मिनिटांनंतर आपोआप नष्ट होतात. केवळ मजकूर आणि इमोजी अनुमत आहेत.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? const Color(0xFFF472B6) : const Color(0xFFBE185D),
+            child: Row(
+              children: [
+                const Icon(CupertinoIcons.stopwatch, color: Color(0xFFEC4899), size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'सर्व संदेश ३० मिनिटांनंतर आपोआप नष्ट होतात. केवळ मजकूर आणि इमोजी अनुमत आहेत.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? const Color(0xFFF472B6) : const Color(0xFFBE185D),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
 
-        // Message List
-        Expanded(
-          child: chatState.isLoading
-              ? const Center(child: CircularProgressIndicator(color: Color(0xFFEC4899)))
-              : chatState.messages.isEmpty
-                  ? _buildEmptyChatState(isDark)
-                  : ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      itemCount: chatState.messages.length,
-                      itemBuilder: (context, index) {
-                        final msg = chatState.messages[index];
-                        return _buildChatMessageItem(msg, isDark);
-                      },
-                    ),
-        ),
+          // Message List with Pull-To-Refresh
+          Expanded(
+            child: RefreshIndicator(
+              color: const Color(0xFFEC4899),
+              onRefresh: () async {
+                HapticFeedback.lightImpact();
+                await ref.read(communityChatProvider.notifier).loadMessages();
+              },
+              child: chatState.isLoading
+                  ? const Center(child: CircularProgressIndicator(color: Color(0xFFEC4899)))
+                  : chatState.messages.isEmpty
+                      ? _buildEmptyChatState(isDark)
+                      : ListView.builder(
+                          controller: _scrollController,
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: BouncingScrollPhysics(),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          itemCount: chatState.messages.length,
+                          itemBuilder: (context, index) {
+                            final msg = chatState.messages[index];
+                            return _buildChatMessageItem(msg, isDark);
+                          },
+                        ),
+            ),
+          ),
 
-        // Quick Emoji Bar & Input Box
-        _buildChatInputArea(isDark, chatState.isSending),
-      ],
+          // Quick Emoji Bar & Input Box
+          _buildChatInputArea(isDark, chatState.isSending),
+        ],
+      ),
     );
   }
 
   Widget _buildEmptyChatState(bool isDark) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEC4899).withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                CupertinoIcons.chat_bubble_2,
-                color: Color(0xFFEC4899),
-                size: 40,
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEC4899).withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      CupertinoIcons.chat_bubble_2,
+                      color: Color(0xFFEC4899),
+                      size: 40,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'सध्या चॅटमध्ये कोणताही संदेश नाही',
+                    style: TextStyle(
+                      fontFamily: 'Prashnix Sans',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '३० मिनिटांतील सर्व जुने संदेश कालबाह्य झाले आहेत.\nअभ्यासाबद्दल सर्वप्रथम बोला!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'सध्या चॅटमध्ये कोणताही संदेश नाही',
-              style: TextStyle(
-                fontFamily: 'Prashnix Sans',
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '३० मिनिटांतील सर्व जुने संदेश कालबाह्य झाले आहेत.\nअभ्यासाबद्दल सर्वप्रथम बोला!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
-                height: 1.4,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -729,134 +753,221 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   Widget _buildNoticesTab(BuildContext context, bool isDark) {
     final itemsAsync = ref.watch(communityItemsProvider(null));
 
-    return itemsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.green)),
-      error: (e, _) => Center(child: Text('त्रुटी: $e')),
-      data: (items) {
-        final notices = items
-            .where((i) => i.type == CommunityItemType.notice || i.type == CommunityItemType.announcement)
-            .toList();
-
-        if (notices.isEmpty) {
-          return Center(
-            child: Text(
-              'कोणतीही नवीन सूचना नाही.',
-              style: TextStyle(color: isDark ? AppColors.textMutedDark : AppColors.textSecondary),
-            ),
-          );
-        }
-
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: notices.length,
-          itemBuilder: (context, index) {
-            final item = notices[index];
-            final isNotice = item.type == CommunityItemType.notice;
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 14),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.surfaceDark : Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: item.isPinned
-                      ? const Color(0xFFF59E0B)
-                      : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
-                  width: item.isPinned ? 1.5 : 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+    return RefreshIndicator(
+      color: AppColors.green,
+      onRefresh: () async {
+        ref.invalidate(communityItemsProvider(null));
+      },
+      child: itemsAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: AppColors.green),
+        ),
+        error: (e, _) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.6,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.error_outline_rounded,
+                      size: 40, color: Colors.red.shade300),
+                  const SizedBox(height: 10),
+                  Text(
+                    'माहिती आणताना अडचण आली: $e',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.green,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () => ref.invalidate(communityItemsProvider(null)),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('पुन्हा प्रयत्न करा'),
                   ),
                 ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            ),
+          ),
+        ),
+        data: (items) {
+          final notices = items
+              .where((i) =>
+                  i.type == CommunityItemType.notice ||
+                  i.type == CommunityItemType.announcement)
+              .toList();
+
+          if (notices.isEmpty) {
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.6,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: isNotice
-                              ? const Color(0xFFEC4899).withValues(alpha: 0.12)
-                              : const Color(0xFF3B82F6).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          item.badgeTag,
-                          style: TextStyle(
-                            color: isNotice ? const Color(0xFFEC4899) : const Color(0xFF2563EB),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11,
-                          ),
+                      Icon(CupertinoIcons.bell_slash,
+                          size: 44,
+                          color: isDark ? Colors.white24 : Colors.grey.shade400),
+                      const SizedBox(height: 12),
+                      Text(
+                        'कोणतीही नवीन सूचना नाही.',
+                        style: TextStyle(
+                          color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
+                          fontSize: 14,
                         ),
                       ),
-                      if (item.isPinned) ...[
-                        const SizedBox(width: 8),
-                        const Icon(CupertinoIcons.pin_fill, color: Color(0xFFF59E0B), size: 14),
-                      ],
-                      const Spacer(),
+                      const SizedBox(height: 6),
                       Text(
-                        _formatDate(item.createdAt),
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                        'रिफ्रेश करण्यासाठी खाली ओढा',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? Colors.white38 : Colors.grey.shade400,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    item.title,
-                    style: TextStyle(
-                      fontFamily: 'Prashnix Sans',
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
-                    ),
-                  ),
-                  if (item.content.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      item.content,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: isDark ? AppColors.textMutedDark : const Color(0xFF475569),
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                  if (item.actionUrl != null && item.actionUrl!.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    InkWell(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        // Handle action URL
-                      },
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Text(
-                            'अधिक माहिती पहा',
-                            style: TextStyle(
-                              color: Color(0xFF2563EB),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF2563EB)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
             );
-          },
-        );
-      },
+          }
+
+          return ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            itemCount: notices.length,
+            itemBuilder: (context, index) {
+              final item = notices[index];
+              final isNotice = item.type == CommunityItemType.notice;
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.surfaceDark : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: item.isPinned
+                        ? const Color(0xFFF59E0B)
+                        : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
+                    width: item.isPinned ? 1.5 : 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: isNotice
+                                ? const Color(0xFFEC4899).withValues(alpha: 0.12)
+                                : const Color(0xFF3B82F6).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            item.badgeTag,
+                            style: TextStyle(
+                              color: isNotice ? const Color(0xFFEC4899) : const Color(0xFF2563EB),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                        if (item.isPinned) ...[
+                          const SizedBox(width: 8),
+                          const Icon(CupertinoIcons.pin_fill, color: Color(0xFFF59E0B), size: 14),
+                        ],
+                        const Spacer(),
+                        Text(
+                          _formatDate(item.createdAt),
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      item.title,
+                      style: TextStyle(
+                        fontFamily: 'Prashnix Sans',
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    if (item.content.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        item.content,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: isDark ? AppColors.textMutedDark : const Color(0xFF475569),
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                    if (item.actionUrl != null && item.actionUrl!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () async {
+                          HapticFeedback.lightImpact();
+                          final urlStr = item.actionUrl;
+                          if (urlStr != null && urlStr.isNotEmpty) {
+                            final uri = Uri.tryParse(urlStr);
+                            if (uri != null &&
+                                (uri.scheme == 'http' || uri.scheme == 'https')) {
+                              try {
+                                await launchUrl(
+                                  uri,
+                                  mode: LaunchMode.externalApplication,
+                                );
+                              } catch (_) {}
+                            }
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Text(
+                                'अधिक माहिती पहा',
+                                style: TextStyle(
+                                  color: Color(0xFF2563EB),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              SizedBox(width: 4),
+                              Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF2563EB)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -867,141 +978,226 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   Widget _buildImagesTab(BuildContext context, bool isDark) {
     final itemsAsync = ref.watch(communityItemsProvider(CommunityItemType.image));
 
-    return itemsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.green)),
-      error: (e, _) => Center(child: Text('त्रुटी: $e')),
-      data: (images) {
-        if (images.isEmpty) {
-          return Center(
-            child: Text(
-              'सध्या कोणतीही चित्रे उपलब्ध नाहीत.',
-              style: TextStyle(color: isDark ? AppColors.textMutedDark : AppColors.textSecondary),
-            ),
-          );
-        }
-
-        return GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 14,
-            crossAxisSpacing: 14,
-            childAspectRatio: 0.76,
-          ),
-          itemCount: images.length,
-          itemBuilder: (context, index) {
-            final item = images[index];
-
-            return GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                ImageViewerDialog.show(context, item);
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.surfaceDark : Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-                    width: 1,
+    return RefreshIndicator(
+      color: AppColors.green,
+      onRefresh: () async {
+        ref.invalidate(communityItemsProvider(CommunityItemType.image));
+      },
+      child: itemsAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: AppColors.green),
+        ),
+        error: (e, _) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.6,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.error_outline_rounded,
+                      size: 40, color: Colors.red.shade300),
+                  const SizedBox(height: 10),
+                  Text(
+                    'चित्रे आणताना अडचण आली: $e',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.green,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                  ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Image Banner
-                    Expanded(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
-                            Image.network(
-                              item.imageUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: Colors.grey.shade200,
-                                child: const Icon(Icons.image, color: Colors.grey),
-                              ),
-                            )
-                          else
-                            Container(
-                              color: Colors.grey.shade200,
-                              child: const Icon(Icons.image, color: Colors.grey),
-                            ),
-                          // Badge overlay
-                          Positioned(
-                            top: 8,
-                            left: 8,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEC4899),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                item.badgeTag,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 9.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                    onPressed: () => ref.invalidate(communityItemsProvider(CommunityItemType.image)),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('पुन्हा प्रयत्न करा'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        data: (images) {
+          if (images.isEmpty) {
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.6,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(CupertinoIcons.photo_on_rectangle,
+                          size: 44,
+                          color: isDark ? Colors.white24 : Colors.grey.shade400),
+                      const SizedBox(height: 12),
+                      Text(
+                        'सध्या कोणतीही चित्रे उपलब्ध नाहीत.',
+                        style: TextStyle(
+                          color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
+                          fontSize: 14,
+                        ),
                       ),
-                    ),
-
-                    // Title
-                    Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Prashnix Sans',
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Row(
-                            children: [
-                              Icon(CupertinoIcons.zoom_in, size: 12, color: Color(0xFFEC4899)),
-                              SizedBox(width: 4),
-                              Text(
-                                'मोठे करून पहा',
-                                style: TextStyle(
-                                  color: Color(0xFFEC4899),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                      const SizedBox(height: 6),
+                      Text(
+                        'रिफ्रेश करण्यासाठी खाली ओढा',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? Colors.white38 : Colors.grey.shade400,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
-          },
-        );
-      },
+          }
+
+          return GridView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 14,
+              childAspectRatio: 0.76,
+            ),
+            itemCount: images.length,
+            itemBuilder: (context, index) {
+              final item = images[index];
+
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  ImageViewerDialog.show(context, item);
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.surfaceDark : Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                      width: 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Image Banner
+                      Expanded(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                              Image.network(
+                                item.imageUrl!,
+                                fit: BoxFit.cover,
+                                loadingBuilder: (context, child, loadingProgress) {
+                                  if (loadingProgress == null) return child;
+                                  return Container(
+                                    color: isDark ? AppColors.surfaceDimDark : Colors.grey.shade100,
+                                    child: const Center(
+                                      child: SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppColors.green,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                                errorBuilder: (context, error, stackTrace) => Container(
+                                  color: isDark ? AppColors.surfaceDimDark : Colors.grey.shade200,
+                                  child: const Icon(Icons.broken_image_rounded, color: Colors.grey),
+                                ),
+                              )
+                            else
+                              Container(
+                                color: isDark ? AppColors.surfaceDimDark : Colors.grey.shade200,
+                                child: const Icon(Icons.image, color: Colors.grey),
+                              ),
+                            // Badge overlay
+                            Positioned(
+                              top: 8,
+                              left: 8,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEC4899),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  item.badgeTag,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 9.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Title
+                      Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Prashnix Sans',
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Row(
+                              children: [
+                                Icon(CupertinoIcons.zoom_in, size: 12, color: Color(0xFFEC4899)),
+                                SizedBox(width: 4),
+                                Text(
+                                  'मोठे करून पहा',
+                                  style: TextStyle(
+                                    color: Color(0xFFEC4899),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -1012,113 +1208,182 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   Widget _buildStudyTipsTab(BuildContext context, bool isDark) {
     final itemsAsync = ref.watch(communityItemsProvider(CommunityItemType.studyTip));
 
-    return itemsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.green)),
-      error: (e, _) => Center(child: Text('त्रुटी: $e')),
-      data: (tips) {
-        if (tips.isEmpty) {
-          return Center(
-            child: Text(
-              'सध्या कोणतीही माहिती उपलब्ध नाही.',
-              style: TextStyle(color: isDark ? AppColors.textMutedDark : AppColors.textSecondary),
-            ),
-          );
-        }
-
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: tips.length,
-          itemBuilder: (context, index) {
-            final tip = tips[index];
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 14),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.surfaceDark : Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
+    return RefreshIndicator(
+      color: AppColors.green,
+      onRefresh: () async {
+        ref.invalidate(communityItemsProvider(CommunityItemType.studyTip));
+      },
+      child: itemsAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: AppColors.green),
+        ),
+        error: (e, _) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.6,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.error_outline_rounded,
+                      size: 40, color: Colors.red.shade300),
+                  const SizedBox(height: 10),
+                  Text(
+                    'माहिती आणताना अडचण आली: $e',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.green,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () => ref.invalidate(communityItemsProvider(CommunityItemType.studyTip)),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('पुन्हा प्रयत्न करा'),
                   ),
                 ],
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(CupertinoIcons.lightbulb_fill, color: Color(0xFFF59E0B), size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                tip.badgeTag,
-                                style: const TextStyle(
-                                  color: Color(0xFFD97706),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              _formatDate(tip.createdAt),
-                              style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
-                            ),
-                          ],
+            ),
+          ),
+        ),
+        data: (tips) {
+          if (tips.isEmpty) {
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.6,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(CupertinoIcons.lightbulb,
+                          size: 44,
+                          color: isDark ? Colors.white24 : Colors.grey.shade400),
+                      const SizedBox(height: 12),
+                      Text(
+                        'सध्या कोणतीही माहिती उपलब्ध नाही.',
+                        style: TextStyle(
+                          color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
+                          fontSize: 14,
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          tip.title,
-                          style: TextStyle(
-                            fontFamily: 'Prashnix Sans',
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
-                          ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'रिफ्रेश करण्यासाठी खाली ओढा',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? Colors.white38 : Colors.grey.shade400,
                         ),
-                        if (tip.content.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            tip.content,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: isDark ? AppColors.textMutedDark : const Color(0xFF475569),
-                              height: 1.45,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
-          },
-        );
-      },
+          }
+
+          return ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            itemCount: tips.length,
+            itemBuilder: (context, index) {
+              final tip = tips[index];
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.surfaceDark : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(CupertinoIcons.lightbulb_fill, color: Color(0xFFF59E0B), size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  tip.badgeTag,
+                                  style: const TextStyle(
+                                    color: Color(0xFFD97706),
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                _formatDate(tip.createdAt),
+                                style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            tip.title,
+                            style: TextStyle(
+                              fontFamily: 'Prashnix Sans',
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
+                            ),
+                          ),
+                          if (tip.content.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              tip.content,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: isDark ? AppColors.textMutedDark : const Color(0xFF475569),
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 

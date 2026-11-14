@@ -71,27 +71,35 @@ class CommunityMessageModel {
     };
   }
 
+  /// Sanitizes text input by stripping surrounding spaces and collapsing newline spam
+  static String sanitizeMessage(String text) {
+    return text.trim().replaceAll(RegExp(r'[\r\n]{3,}'), '\n\n');
+  }
+
   /// Strict validator for Community Chat:
   /// ONLY text (Devanagari, Latin, Numbers, Standard Punctuation) and Emojis are allowed.
   /// Disallows links, raw URLs, and HTML/script code.
   static String? validateTextAndEmoji(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) {
+    final sanitized = sanitizeMessage(text);
+    if (sanitized.isEmpty) {
       return 'कृपया संदेश प्रविष्ट करा.';
     }
-    if (trimmed.length > 280) {
+    if (sanitized.length > 280) {
       return 'संदेश २८० अक्षरांपेक्षा मोठा असू शकत नाही.';
     }
 
-    // Check for links, urls, protocols
-    final urlRegex = RegExp(r'(https?:\/\/|www\.|\.com|\.in|\.org|\.net|\.edu|\.gov|bit\.ly|t\.me)', caseSensitive: false);
-    if (urlRegex.hasMatch(trimmed)) {
-      return 'सुरक्षेच्या कारणास्तव चॅटमध्ये कोणतीही लिंक अनुमत नाही.';
+    // Check for HTML/Script tags
+    if (sanitized.contains('<') || sanitized.contains('>')) {
+      return 'विशेष टॅग किंवा कोड अनुमत नाही.';
     }
 
-    // Check for HTML/Script tags
-    if (trimmed.contains('<') || trimmed.contains('>')) {
-      return 'विशेष टॅग किंवा कोड अनुमत नाही.';
+    // Check for links, urls, protocols and evasion schemes
+    final urlRegex = RegExp(
+      r'([a-zA-Z][a-zA-Z0-9+.-]*:\/\/|www\.|\.(?:com|in|org|net|edu|gov|io|co|ai|ly|me|xyz)\b|bit\.ly|t\.me|javascript:|data:)',
+      caseSensitive: false,
+    );
+    if (urlRegex.hasMatch(sanitized)) {
+      return 'सुरक्षेच्या कारणास्तव चॅटमध्ये कोणतीही लिंक अनुमत नाही.';
     }
 
     return null; // Valid

@@ -88,12 +88,13 @@ class CommunityRepository {
     }
 
     final now = DateTime.now().toUtc();
+    final sanitizedMessage = CommunityMessageModel.sanitizeMessage(message);
     final payload = {
       if (userId != null && userId.isNotEmpty) 'user_id': userId,
       'username': username.trim().isNotEmpty ? username.trim() : 'स्पर्धक',
       if (avatarUrl != null && avatarUrl.isNotEmpty) 'avatar_url': avatarUrl,
       'league_tier': leagueTier.toLowerCase(),
-      'message': message.trim(),
+      'message': sanitizedMessage,
       'created_at': now.toIso8601String(),
     };
 
@@ -114,7 +115,7 @@ class CommunityRepository {
         username: username,
         avatarUrl: avatarUrl,
         leagueTier: leagueTier,
-        message: message.trim(),
+        message: sanitizedMessage,
         createdAt: now,
       );
     }
