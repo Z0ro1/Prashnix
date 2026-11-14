@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:prashnix/core/config/supabase_config.dart';
 import 'package:prashnix/core/state/user_state.dart';
 import 'package:prashnix/features/gamification/domain/models/league_tier.dart';
 import 'package:prashnix/features/community/data/repositories/community_repository.dart';
@@ -124,6 +125,7 @@ class CommunityChatNotifier extends Notifier<CommunityChatState> {
     try {
       final newMsg = await _repository.sendMessage(
         message: text,
+        userId: SupabaseConfig.client.auth.currentUser?.id,
         username: user.username.trim().isNotEmpty ? user.username.trim() : 'पोलीस स्पर्धक',
         avatarUrl: user.avatarId.isNotEmpty ? user.avatarId : null,
         leagueTier: userTierName,

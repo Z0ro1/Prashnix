@@ -9,6 +9,7 @@ import 'package:prashnix/features/community/domain/models/community_message_mode
 import 'package:prashnix/features/community/presentation/providers/community_provider.dart';
 import 'package:prashnix/features/community/presentation/widgets/image_viewer_dialog.dart';
 import 'package:prashnix/features/community/presentation/widgets/user_profile_bottom_sheet.dart';
+import 'package:prashnix/features/gamification/presentation/widgets/user_avatar.dart';
 import 'package:prashnix/features/skill_tree/presentation/components/prashnix_audio_service.dart';
 import 'package:prashnix/features/skill_tree/presentation/theme/prashnix_colors.dart';
 
@@ -418,33 +419,12 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 leagueTier: msg.leagueTier,
               );
             },
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [tierColor, tierColor.withValues(alpha: 0.7)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: tierColor.withValues(alpha: 0.3),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                msg.username.isNotEmpty ? msg.username[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
+            child: UserAvatar(
+              avatarId: msg.avatarUrl,
+              username: msg.username,
+              size: 38,
+              borderColor: tierColor,
+              borderWidth: 2,
             ),
           ),
           const SizedBox(width: 10),

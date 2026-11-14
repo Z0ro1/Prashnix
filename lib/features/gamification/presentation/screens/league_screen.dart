@@ -119,7 +119,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   itemCount: LeagueTier.tiers.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  separatorBuilder: (context, index) => const SizedBox(width: 12),
                   itemBuilder: (ctx, i) {
                     final tier = LeagueTier.tiers[i];
                     return Container(
@@ -141,7 +141,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                             width: 52,
                             height: 52,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => Icon(tier.icon, color: tier.primaryColor, size: 40),
+                            errorBuilder: (context, error, stackTrace) => Icon(tier.icon, color: tier.primaryColor, size: 40),
                           ),
                           const SizedBox(height: 4),
                           FittedBox(
@@ -459,7 +459,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                         width: 90,
                         height: 90,
                         fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Container(
+                        errorBuilder: (context, error, stackTrace) => Container(
                           width: 80,
                           height: 80,
                           decoration: BoxDecoration(
@@ -786,6 +786,9 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                   final displayXp = isMe ? (realXp > userState.totalXp ? realXp : userState.totalXp) : realXp;
 
                   return _buildLeaderboardRowCard(
+                    userId: rankData['id']?.toString(),
+                    totalXp: displayXp,
+                    streakDays: (rankData['streak_count'] as num?)?.toInt() ?? (isMe ? userState.streakCount : null),
                     rank: rank,
                     username: rankData['username'] ?? 'Learner',
                     avatarId: isMe ? userState.avatarId : rankData['avatar_id'],
@@ -865,8 +868,13 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                   final isMe = rankData['id'] == currentUserId;
                   final realStreak = (rankData['streak_count'] as num?)?.toInt() ?? 0;
                   final displayStreak = isMe ? (realStreak > userState.streakCount ? realStreak : userState.streakCount) : realStreak;
+                  final realXp = (rankData['total_xp'] as num?)?.toInt() ?? (rankData['weekly_xp'] as num?)?.toInt() ?? 0;
+                  final displayXp = isMe ? (realXp > userState.totalXp ? realXp : userState.totalXp) : realXp;
 
                   return _buildLeaderboardRowCard(
+                    userId: rankData['id']?.toString(),
+                    totalXp: displayXp,
+                    streakDays: (rankData['streak_count'] as num?)?.toInt() ?? (isMe ? userState.streakCount : null),
                     rank: rank,
                     username: rankData['username'] ?? 'Learner',
                     avatarId: isMe ? userState.avatarId : rankData['avatar_id'],
@@ -890,6 +898,9 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
 
   /// Reusable Leaderboard Row Card matching AppCard aesthetics
   Widget _buildLeaderboardRowCard({
+    String? userId,
+    int? totalXp,
+    int? streakDays,
     required int rank,
     required String username,
     required String? avatarId,
@@ -932,11 +943,18 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
+        final tier = totalXp != null
+            ? LeagueTier.fromXp(totalXp).name.replaceAll(' League', '').toLowerCase()
+            : 'bronze';
         UserProfileBottomSheet.show(
           context,
+          userId: userId,
           username: username,
           avatarUrl: avatarId,
+          leagueTier: tier,
           district: district.isNotEmpty ? district : 'Maharashtra',
+          totalXp: totalXp,
+          streakDays: streakDays,
         );
       },
       child: Container(
