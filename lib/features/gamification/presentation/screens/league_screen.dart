@@ -13,6 +13,7 @@ import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../../domain/models/league_tier.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/district_selection_modal.dart';
+import '../../../community/presentation/widgets/user_profile_bottom_sheet.dart';
 
 /// Pixel-perfect, UX-friendly League / Leaderboard screen designed with 100% aesthetic
 /// parity to the Profile Screen, featuring the unified Prashnix design system.
@@ -928,20 +929,30 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
         ? AppColors.primaryGreen
         : (isDark ? AppColors.borderDark : AppColors.borderLight);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: borderColor,
-          width: isMe ? 2 : 1,
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        UserProfileBottomSheet.show(
+          context,
+          username: username,
+          avatarUrl: avatarId,
+          district: district.isNotEmpty ? district : 'Maharashtra',
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: borderColor,
+            width: isMe ? 2 : 1,
+          ),
+          boxShadow: AppColors.softCardShadow,
         ),
-        boxShadow: AppColors.softCardShadow,
-      ),
-      child: Row(
-        children: [
+        child: Row(
+          children: [
           // Rank Badge
           SizedBox(
             width: 32,
@@ -1029,8 +1040,9 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildPillTab({
     required String label,

@@ -8,6 +8,7 @@ import 'package:prashnix/features/community/domain/models/community_item_model.d
 import 'package:prashnix/features/community/domain/models/community_message_model.dart';
 import 'package:prashnix/features/community/presentation/providers/community_provider.dart';
 import 'package:prashnix/features/community/presentation/widgets/image_viewer_dialog.dart';
+import 'package:prashnix/features/community/presentation/widgets/user_profile_bottom_sheet.dart';
 import 'package:prashnix/features/skill_tree/presentation/components/prashnix_audio_service.dart';
 import 'package:prashnix/features/skill_tree/presentation/theme/prashnix_colors.dart';
 
@@ -405,32 +406,44 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Avatar
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [tierColor, tierColor.withValues(alpha: 0.7)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: tierColor.withValues(alpha: 0.3),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
+          // Avatar (Click to view profile)
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              UserProfileBottomSheet.show(
+                context,
+                username: msg.username,
+                userId: msg.userId,
+                avatarUrl: msg.avatarUrl,
+                leagueTier: msg.leagueTier,
+              );
+            },
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [tierColor, tierColor.withValues(alpha: 0.7)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              msg.username.isNotEmpty ? msg.username[0].toUpperCase() : '?',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: tierColor.withValues(alpha: 0.3),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                msg.username.isNotEmpty ? msg.username[0].toUpperCase() : '?',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
             ),
           ),
@@ -444,13 +457,25 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 // Header (Name + League Tier + Countdown)
                 Row(
                   children: [
-                    Text(
-                      msg.username,
-                      style: TextStyle(
-                        fontFamily: 'Prashnix Sans',
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
+                    GestureDetector(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        UserProfileBottomSheet.show(
+                          context,
+                          username: msg.username,
+                          userId: msg.userId,
+                          avatarUrl: msg.avatarUrl,
+                          leagueTier: msg.leagueTier,
+                        );
+                      },
+                      child: Text(
+                        msg.username,
+                        style: TextStyle(
+                          fontFamily: 'Prashnix Sans',
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
