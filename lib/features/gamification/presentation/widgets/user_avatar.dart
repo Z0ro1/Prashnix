@@ -66,8 +66,29 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final raw = avatarId?.trim();
+    final isNetwork = raw != null && (raw.startsWith('http://') || raw.startsWith('https://'));
     final assetPath = resolveAvatarPath(avatarId);
     final initial = username.trim().isNotEmpty ? username.trim()[0].toUpperCase() : '?';
+
+    Widget imageWidget;
+    if (isNetwork) {
+      imageWidget = Image.network(
+        raw,
+        fit: BoxFit.cover,
+        width: size,
+        height: size,
+        errorBuilder: (context, error, stackTrace) => _buildFallback(initial),
+      );
+    } else {
+      imageWidget = Image.asset(
+        assetPath,
+        fit: BoxFit.cover,
+        width: size,
+        height: size,
+        errorBuilder: (context, error, stackTrace) => _buildFallback(initial),
+      );
+    }
 
     return Container(
       width: size,
@@ -87,26 +108,20 @@ class UserAvatar extends StatelessWidget {
               ]
             : null,
       ),
-      child: ClipOval(
-        child: Image.asset(
-          assetPath,
-          fit: BoxFit.cover,
-          width: size,
-          height: size,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              color: const Color(0xFF283B46),
-              alignment: Alignment.center,
-              child: Text(
-                initial,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: size * 0.45,
-                ),
-              ),
-            );
-          },
+      child: ClipOval(child: imageWidget),
+    );
+  }
+
+  Widget _buildFallback(String initial) {
+    return Container(
+      color: const Color(0xFF283B46),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: size * 0.45,
         ),
       ),
     );

@@ -93,6 +93,47 @@ void main() {
     // Like and Cheer buttons should NOT be shown to self
     expect(find.textContaining('Send Cheers'), findsNothing);
   });
+
+  testWidgets('UserProfileBottomSheet sends cheer and handles repeat cheer gracefully', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: UserProfileBottomSheet(
+              username: 'CadetAkash',
+              district: 'Nashik',
+              leagueTier: 'platinum',
+              streakDays: 20,
+              totalXp: 5000,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    final cheerFinder = find.textContaining('Send Cheers');
+    final scrollableFinder = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(cheerFinder, 50, scrollable: scrollableFinder);
+    expect(cheerFinder, findsOneWidget);
+
+    // Tap cheer button
+    await tester.tap(cheerFinder);
+    await tester.pumpAndSettle();
+
+    // Now button text should show Cheered!
+    expect(find.textContaining('Cheered!'), findsOneWidget);
+
+    // Tapping it again should not crash or create duplicate cheers
+    await tester.tap(find.textContaining('Cheered!'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cheered!'), findsOneWidget);
+  });
 }
 
 class MockUserStore extends UserStore {

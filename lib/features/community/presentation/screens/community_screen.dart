@@ -50,7 +50,26 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     });
   }
 
+  DateTime? _lastMessageSentAt;
+
   Future<void> _handleSendMessage() async {
+    // 1. Guard against in-flight double submits
+    if (ref.read(communityChatProvider).isSending) return;
+
+    // 2. Throttle against rapid spamming (minimum 1.2s between messages)
+    final now = DateTime.now();
+    if (_lastMessageSentAt != null && now.difference(_lastMessageSentAt!).inMilliseconds < 1200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('कृपया नवीन संदेश पाठवण्यापूर्वी क्षणभर थांबा.'),
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      return;
+    }
+
     final text = _chatController.text.trim();
     if (text.isEmpty) return;
 
@@ -68,6 +87,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       return;
     }
 
+    _lastMessageSentAt = now;
     HapticFeedback.lightImpact();
     PrashnixAudioService.playTap();
 
@@ -92,6 +112,18 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   void _insertEmoji(String emoji) {
     HapticFeedback.selectionClick();
     final text = _chatController.text;
+    if (text.length + emoji.length > 280) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('संदेश मर्यादा २८० अक्षरांची आहे.'),
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      return;
+    }
+
     final selection = _chatController.selection;
     final newText = selection.textBefore(text) + emoji + selection.textAfter(text);
     _chatController.value = TextEditingValue(
