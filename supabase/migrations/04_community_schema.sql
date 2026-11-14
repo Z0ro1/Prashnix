@@ -21,6 +21,11 @@ ON public.community_messages(created_at DESC);
 -- Enable RLS
 ALTER TABLE public.community_messages ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if any to avoid duplicates
+DROP POLICY IF EXISTS "Public can view community messages" ON public.community_messages;
+DROP POLICY IF EXISTS "Enable insert for community_messages" ON public.community_messages;
+DROP POLICY IF EXISTS "Enable delete for community_messages" ON public.community_messages;
+
 -- Anyone can read messages
 CREATE POLICY "Public can view community messages"
 ON public.community_messages FOR SELECT
@@ -59,6 +64,12 @@ ON public.community_items(type, is_active, is_pinned DESC, created_at DESC);
 -- Enable RLS
 ALTER TABLE public.community_items ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if any to avoid duplicates
+DROP POLICY IF EXISTS "Public can view active community items" ON public.community_items;
+DROP POLICY IF EXISTS "Enable insert for community_items" ON public.community_items;
+DROP POLICY IF EXISTS "Enable update for community_items" ON public.community_items;
+DROP POLICY IF EXISTS "Enable delete for community_items" ON public.community_items;
+
 -- Anyone can view active community items
 CREATE POLICY "Public can view active community items"
 ON public.community_items FOR SELECT
@@ -94,5 +105,5 @@ BEGIN
   END IF;
 EXCEPTION
   WHEN undefined_object THEN
-    NULL; -- Publication might not exist in local mocks
+    NULL;
 END $$;
