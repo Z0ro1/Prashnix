@@ -13,6 +13,7 @@ import '../widgets/main_navigation_screen.dart';
 import '../../features/skill_tree/presentation/screens/home_screen.dart';
 import '../../features/profile/presentation/screens/mistake_review_screen.dart';
 import '../../features/quiz/presentation/screens/weekly_test_screen.dart';
+import '../../features/community/presentation/screens/community_screen.dart';
 import '../../features/gamification/presentation/screens/league_screen.dart';
 import '../../features/gamification/presentation/screens/profile_screen.dart';
 import '../../features/profile/presentation/screens/settings_screen.dart';
@@ -244,6 +245,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/community',
+                builder: (context, state) => const CommunityScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/league',
                 builder: (context, state) => const LeagueScreen(),
               ),
@@ -261,6 +270,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ── Top-Level Push Routes ──────────────────────────────────────────
+      GoRoute(
+        path: '/community',
+        builder: (context, state) => const CommunityScreen(),
+      ),
       GoRoute(
         path: '/hearts',
         builder: (context, state) => const HeartDetailsScreen(),

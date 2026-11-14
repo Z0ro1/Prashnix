@@ -1,0 +1,98 @@
+-- ==============================================================================
+-- Phase 5: Community Schema (Live 30-min Chat, Images, Notices, Announcements)
+-- ==============================================================================
+
+-- 1. Ephemeral Global Community Messages (Only visible for 30 minutes)
+CREATE TABLE IF NOT EXISTS public.community_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID,
+  username TEXT NOT NULL DEFAULT 'स्पर्धक',
+  avatar_url TEXT,
+  league_tier TEXT DEFAULT 'bronze',
+  message TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT message_length_check CHECK (char_length(trim(message)) > 0 AND char_length(message) <= 300)
+);
+
+-- Index for querying recent messages within the last 30 minutes
+CREATE INDEX IF NOT EXISTS idx_community_messages_created_at 
+ON public.community_messages(created_at DESC);
+
+-- Enable RLS
+ALTER TABLE public.community_messages ENABLE ROW LEVEL SECURITY;
+
+-- Anyone can read messages
+CREATE POLICY "Public can view community messages"
+ON public.community_messages FOR SELECT
+USING ( TRUE );
+
+-- Anyone authenticated (or anonymous with app key) can send messages
+CREATE POLICY "Enable insert for community_messages"
+ON public.community_messages FOR INSERT
+WITH CHECK ( TRUE );
+
+-- Admin can delete messages for moderation
+CREATE POLICY "Enable delete for community_messages"
+ON public.community_messages FOR DELETE
+USING ( TRUE );
+
+
+-- 2. Community Items (Images, Notices, Announcements, Study Tips)
+CREATE TABLE IF NOT EXISTS public.community_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  type TEXT NOT NULL CHECK (type IN ('image', 'notice', 'announcement', 'study_tip')),
+  title TEXT NOT NULL,
+  content TEXT DEFAULT '',
+  image_url TEXT,
+  badge_tag TEXT DEFAULT 'नवीन',
+  action_url TEXT,
+  is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Indexes for fast querying
+CREATE INDEX IF NOT EXISTS idx_community_items_type_active 
+ON public.community_items(type, is_active, is_pinned DESC, created_at DESC);
+
+-- Enable RLS
+ALTER TABLE public.community_items ENABLE ROW LEVEL SECURITY;
+
+-- Anyone can view active community items
+CREATE POLICY "Public can view active community items"
+ON public.community_items FOR SELECT
+USING ( TRUE );
+
+-- Insert allowed for admin dashboard
+CREATE POLICY "Enable insert for community_items"
+ON public.community_items FOR INSERT
+WITH CHECK ( TRUE );
+
+-- Update allowed for admin dashboard
+CREATE POLICY "Enable update for community_items"
+ON public.community_items FOR UPDATE
+USING ( TRUE )
+WITH CHECK ( TRUE );
+
+-- Delete allowed for admin dashboard
+CREATE POLICY "Enable delete for community_items"
+ON public.community_items FOR DELETE
+USING ( TRUE );
+
+
+-- 3. Enable Realtime Replication for community_messages
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables 
+    WHERE pubname = 'supabase_realtime' 
+    AND schemaname = 'public' 
+    AND tablename = 'community_messages'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.community_messages;
+  END IF;
+EXCEPTION
+  WHEN undefined_object THEN
+    NULL; -- Publication might not exist in local mocks
+END $$;

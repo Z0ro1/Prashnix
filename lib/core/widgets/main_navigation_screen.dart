@@ -68,7 +68,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
       body: widget.navigationShell,
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 16, left: 24, right: 24),
+          padding: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(28),
@@ -86,7 +86,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   decoration: BoxDecoration(
                     color: isDark ? AppColors.surfaceDark.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(28),
@@ -96,13 +96,14 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                     ),
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _buildNavItem(CupertinoIcons.home, 'Home', 0, context),
                       _buildNavItem(CupertinoIcons.doc_text, 'Review', 1, context),
                       _buildNavItem(CupertinoIcons.bell, 'Tests', 2, context),
-                      _buildNavItem(CupertinoIcons.flame, 'Streaks', 3, context),
-                      _buildNavItem(CupertinoIcons.person, 'Profile', 4, context),
+                      _buildNavItem(CupertinoIcons.chat_bubble_2_fill, 'Community', 3, context),
+                      _buildNavItem(CupertinoIcons.flame, 'Streaks', 4, context),
+                      _buildNavItem(CupertinoIcons.person, 'Profile', 5, context),
                     ],
                   ),
                 ),
@@ -140,8 +141,8 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
         preferBelow: false,
         verticalOffset: 24,
         child: SizedBox(
-          width: 48,
-          height: 48,
+          width: 44,
+          height: 44,
           child: Stack(
             alignment: Alignment.center,
             children: [
