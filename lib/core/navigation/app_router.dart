@@ -79,6 +79,8 @@ class RouterNotifier extends ChangeNotifier {
                            profile['username'].toString().trim().isNotEmpty);
       if (_isOnboardedCache == true) {
         await ProgressRepository().saveLocalState('is_onboarded', '1');
+        // Instantly restore cloud progress into SQLite on fresh app install
+        await ProgressRepository().restoreProgressFromCloud();
       }
       return _isOnboardedCache!;
     } catch (e) {

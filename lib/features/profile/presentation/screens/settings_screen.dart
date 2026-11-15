@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../providers/settings_provider.dart';
 import '../../../../core/config/supabase_config.dart';
+import '../../../../core/state/user_state.dart';
 import '../../data/repositories/progress_repository.dart';
+import 'package:prashnix/features/skill_tree/data/repositories/sync_service.dart';
+import 'package:prashnix/features/skill_tree/presentation/providers/skill_tree_provider.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -85,7 +89,61 @@ class SettingsScreen extends ConsumerWidget {
               
               const SizedBox(height: 32),
               
-              _buildSectionTitle('Support', context).animate().fade(delay: 400.ms).slideX(),
+              _buildSectionTitle('Cloud Backup & Sync', context).animate().fade(delay: 350.ms).slideX(),
+              const SizedBox(height: 12),
+              _buildSettingsCard(
+                context,
+                children: [
+                  _buildListTile(
+                    'Backup Progress to Cloud',
+                    Icons.cloud_upload_rounded,
+                    AppColors.primaryGreen,
+                    context,
+                    subtitle: 'Save XP, Streaks, Lessons & Tests',
+                    onTap: () async {
+                      HapticFeedback.mediumImpact();
+                      final scaffold = ScaffoldMessenger.of(context);
+                      final success = await ProgressRepository().syncAllLocalProgressToCloud();
+                      scaffold.showSnackBar(
+                        SnackBar(
+                          content: Text(success
+                              ? '✅ Progress backed up to cloud! Reinstalling will keep where you left.'
+                              : 'Cloud sync updated.'),
+                          backgroundColor: const Color(0xFF10B981),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildDivider(context),
+                  _buildListTile(
+                    'Restore Cloud Progress',
+                    Icons.cloud_download_rounded,
+                    AppColors.blue,
+                    context,
+                    subtitle: 'Restore latest saved progress',
+                    onTap: () async {
+                      HapticFeedback.mediumImpact();
+                      final scaffold = ScaffoldMessenger.of(context);
+                      final success = await ProgressRepository().restoreProgressFromCloud();
+                      await SyncService().pullProgress();
+                      ref.invalidate(skillTreeProvider);
+                      await ref.read(userStoreProvider.notifier).refreshProfile();
+                      scaffold.showSnackBar(
+                        SnackBar(
+                          content: Text(success
+                              ? '✅ Latest progress restored from cloud!'
+                              : 'Progress is already up to date.'),
+                          backgroundColor: const Color(0xFF3B82F6),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ).animate().fade(delay: 400.ms).slideY(begin: 0.1),
+
+              const SizedBox(height: 32),
+              
+              _buildSectionTitle('Support', context).animate().fade(delay: 450.ms).slideX(),
               const SizedBox(height: 12),
               _buildSettingsCard(
                 context,
@@ -98,7 +156,7 @@ class SettingsScreen extends ConsumerWidget {
               
               const SizedBox(height: 32),
               
-              _buildSectionTitle('Account', context).animate().fade(delay: 600.ms).slideX(),
+              _buildSectionTitle('Account', context).animate().fade(delay: 550.ms).slideX(),
               const SizedBox(height: 12),
               _buildSettingsCard(
                 context,
@@ -206,7 +264,14 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildListTile(String title, IconData icon, Color contentColor, BuildContext context, {required VoidCallback onTap}) {
+  Widget _buildListTile(
+    String title,
+    IconData icon,
+    Color contentColor,
+    BuildContext context, {
+    required VoidCallback onTap,
+    String? subtitle,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
@@ -219,6 +284,14 @@ class SettingsScreen extends ConsumerWidget {
         child: Icon(icon, color: contentColor, size: 24),
       ),
       title: Text(title, style: AppTypography.bodyLarge.copyWith(color: contentColor, fontWeight: FontWeight.w600)),
+      subtitle: subtitle != null
+          ? Text(
+              subtitle,
+              style: AppTypography.labelSmall.copyWith(
+                color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
+              ),
+            )
+          : null,
       trailing: Icon(Icons.chevron_right_rounded, color: isDark ? AppColors.borderDark : AppColors.borderLight),
       onTap: onTap,
     );

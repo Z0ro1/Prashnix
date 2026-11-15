@@ -104,7 +104,8 @@ class SkillTreeNotifier extends _$SkillTreeNotifier {
     Map<String, String> allLocalStates;
 
     try {
-      // Parallel concurrent execution: fetch tables and local progress simultaneously (cuts ~600ms latency)
+      // Parallel concurrent execution: fetch tables, server progress, and local progress simultaneously
+      final currentUserId = Supabase.instance.client.auth.currentUser?.id;
       final unitsFuture = Supabase.instance.client
           .from('units')
           .select()
@@ -117,12 +118,48 @@ class SkillTreeNotifier extends _$SkillTreeNotifier {
           .from('lessons')
           .select()
           .order('order_index', ascending: true);
+      final userProgressFuture = currentUserId != null
+          ? Supabase.instance.client
+              .from('user_progress')
+              .select('node_id, completed_lessons, is_completed')
+              .eq('user_id', currentUserId)
+          : Future.value(<dynamic>[]);
       final localStatesFuture = _repo.getAllLocalStates();
 
       unitsData = await unitsFuture;
       nodesData = await nodesFuture;
       lessonsData = await lessonsFuture;
+      final serverProgress = await userProgressFuture;
       allLocalStates = await localStatesFuture;
+
+      // Cloud Reconciliation for Reinstallations & Fresh Devices:
+      // If the app was reinstalled and SQLite was wiped, serverProgress guarantees
+      // that the user's unlocked nodes and completed lessons are restored immediately!
+      if (serverProgress.isNotEmpty) {
+        final toSave = <String, String>{};
+        for (final row in serverProgress) {
+          final nId = row['node_id'] as String?;
+          final cLessons = (row['completed_lessons'] as num?)?.toInt() ?? 0;
+          final isComp = (row['is_completed'] as bool?) ?? false;
+          if (nId != null) {
+            final localLessons = int.tryParse(allLocalStates['progress_node_$nId'] ?? '0') ?? 0;
+            if (cLessons > localLessons || isComp) {
+              allLocalStates['progress_$nId'] = cLessons.toString();
+              allLocalStates['status_$nId'] = isComp ? '1' : '0';
+              allLocalStates['progress_node_$nId'] = cLessons.toString();
+              allLocalStates['status_node_$nId'] = isComp ? '1' : '0';
+
+              toSave['progress_$nId'] = cLessons.toString();
+              toSave['status_$nId'] = isComp ? '1' : '0';
+              toSave['progress_node_$nId'] = cLessons.toString();
+              toSave['status_node_$nId'] = isComp ? '1' : '0';
+            }
+          }
+        }
+        if (toSave.isNotEmpty) {
+          unawaited(_repo.saveLocalStateBatch(toSave));
+        }
+      }
 
       // Cache raw tables in background for offline warm startup
       unawaited(_repo.saveLocalState('cached_units_data', jsonEncode(unitsData)));

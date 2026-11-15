@@ -9,6 +9,7 @@ import '../../features/gamification/presentation/providers/streak_provider.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/user_state.dart';
 import '../../features/skill_tree/data/repositories/sync_service.dart';
+import '../../features/skill_tree/presentation/providers/skill_tree_provider.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_colors.dart';
 
@@ -53,6 +54,9 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
       ref.read(streakProvider);
       // Sync progress from cloud to SQLite in background without interrupting initial render
       await SyncService().pullProgress();
+      if (mounted) {
+        ref.invalidate(skillTreeProvider);
+      }
     } catch (e) {
       debugPrint('Error loading profile: $e');
     }

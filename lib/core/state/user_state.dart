@@ -224,6 +224,22 @@ class UserStore extends _$UserStore {
             response['weekly_test_level'].toString(),
           );
         }
+
+        // Restore progress_data (JSONB) into local SQLite for complete cross-device & reinstall recovery
+        final progressData = response['progress_data'];
+        if (progressData != null && progressData is Map) {
+          final batch = <String, String>{};
+          for (final entry in progressData.entries) {
+            final k = entry.key.toString();
+            final v = entry.value?.toString();
+            if (v != null) {
+              batch[k] = v;
+            }
+          }
+          if (batch.isNotEmpty) {
+            await repo.saveLocalStateBatch(batch);
+          }
+        }
       }
     } catch (e) {
       // Offline fallback: State remains safely loaded from local SQLite
@@ -241,6 +257,9 @@ class UserStore extends _$UserStore {
           .from('profiles')
           .update(updates)
           .eq('id', userId);
+
+      // Periodically sync progress_data in background
+      ProgressRepository().syncAllLocalProgressToCloud();
     } catch (e) {
       // Cloud sync failed (offline mode); local SQLite maintains ground truth
     }

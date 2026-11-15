@@ -164,6 +164,9 @@ class StreakNotifier extends Notifier<StreakInfo> {
       if (state.lastActiveDate == yesterdayStr || state.frozenDates.contains(yesterdayStr)) {
         // Consecutive day
         newStreak = state.currentStreak + 1;
+      } else if (state.lastActiveDate == null && state.currentStreak > 0) {
+        // Restored from cloud profile on fresh installation: preserve and extend existing streak!
+        newStreak = state.currentStreak + 1;
       } else if (state.lastActiveDate == null || state.currentStreak == 0) {
         // First practice ever or starting fresh
         newStreak = 1;
@@ -189,14 +192,18 @@ class StreakNotifier extends Notifier<StreakInfo> {
       lastActiveDate: todayStr,
     );
 
-    // Save ground truth to SQLite
-    await _repo.saveLocalState('streak_count', newStreak.toString());
-    await _repo.saveLocalState('streak_longest', newLongest.toString());
-    await _repo.saveLocalState('streak_active_dates', jsonEncode(activeDates.toList()));
-    await _repo.saveLocalState('streak_daily_activity', jsonEncode(
-      dailyActivity.map((k, v) => MapEntry(k, v.toMap())),
-    ));
-    await _repo.saveLocalState('streak_last_active_date', todayStr);
+    // Save ground truth to SQLite in a single batch
+    await _repo.saveLocalStateBatch({
+      'streak_count': newStreak.toString(),
+      'streak_longest': newLongest.toString(),
+      'streak_active_dates': jsonEncode(activeDates.toList()),
+      'streak_daily_activity': jsonEncode(
+        dailyActivity.map((k, v) => MapEntry(k, v.toMap())),
+      ),
+      'streak_last_active_date': todayStr,
+    });
+    // Immediately persist full streak state to cloud for uninstall protection
+    _repo.syncAllLocalProgressToCloud();
 
     // Update UserStore ground truth
     ref.read(userStoreProvider.notifier).updateStreak(newStreak);
