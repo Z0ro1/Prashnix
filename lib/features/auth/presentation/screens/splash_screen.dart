@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/config/supabase_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/navigation/app_router.dart';
+import '../../../../core/state/user_state.dart';
+import '../../../skill_tree/presentation/providers/skill_tree_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -25,8 +28,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
 
     _progressController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 650),
-    )..forward();
+      duration: const Duration(milliseconds: 300),
+    );
 
     _startInitializationFlow();
   }
@@ -38,41 +41,96 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
   }
 
   Future<void> _startInitializationFlow() async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (mounted) setState(() => _statusText = 'अभ्यासक्रम लोड होत आहे...');
-
-    await Future.delayed(const Duration(milliseconds: 350));
+    // Stage 1: Initial startup cadence & authentication verification
+    await _progressController.animateTo(
+      0.25,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
     if (!mounted) return;
 
-    _navigateNext();
-  }
-
-  Future<void> _navigateNext() async {
-    final session = SupabaseConfig.client.auth.currentSession;
+    Session? session;
+    try {
+      session = SupabaseConfig.client.auth.currentSession;
+    } catch (_) {
+      session = null;
+    }
     final routerNotifier = ref.read(routerNotifierProvider);
 
-    // If deep link password recovery was triggered during startup
+    // Deep link password recovery check
     if (routerNotifier.isPasswordRecovery) {
-      context.go('/update-password');
+      await _progressController.animateTo(1.0, duration: const Duration(milliseconds: 150));
+      if (mounted) context.go('/update-password');
       return;
     }
 
+    // Unauthenticated user -> proceed straight to login
     if (session == null) {
-      context.go('/login');
+      await _progressController.animateTo(1.0, duration: const Duration(milliseconds: 150));
+      if (mounted) context.go('/login');
       return;
     }
+
+    // Onboarding check
+    bool isOnboarded = false;
+    try {
+      isOnboarded = await routerNotifier.checkIsOnboarded(session.user.id);
+    } catch (e) {
+      debugPrint('Error checking onboarding: $e');
+      isOnboarded = true; // Fallback to avoid trapping
+    }
+
+    if (!mounted) return;
+
+    if (!isOnboarded) {
+      await _progressController.animateTo(1.0, duration: const Duration(milliseconds: 150));
+      if (mounted) context.go('/setup-profile');
+      return;
+    }
+
+    // Stage 2: Authenticated & Onboarded -> Pre-warm HomeScreen data on Splash Screen!
+    if (mounted) {
+      setState(() => _statusText = 'अभ्यासक्रम व प्रगती लोड होत आहे...');
+    }
+
+    // Smoothly animate progress towards 85% while loading server data
+    _progressController.animateTo(
+      0.85,
+      duration: const Duration(milliseconds: 1200),
+      curve: Curves.easeOut,
+    );
 
     try {
-      final isOnboarded = await routerNotifier.checkIsOnboarded(session.user.id);
-      if (!mounted) return;
+      // Parallel fetch: Pre-warm SkillTree curriculum + User profile & streak stats
+      await Future.wait([
+        ref.read(skillTreeProvider.future),
+        ref.read(userStoreProvider.notifier).refreshProfile(),
+      ]).timeout(
+        const Duration(milliseconds: 3500),
+        onTimeout: () {
+          debugPrint('Splash pre-warm timeout reached; proceeding with local cached state');
+          return [];
+        },
+      );
+    } catch (e) {
+      debugPrint('Error pre-warming home data in splash: $e');
+    }
 
-      if (isOnboarded) {
-        context.go('/home');
-      } else {
-        context.go('/setup-profile');
-      }
-    } catch (_) {
-      if (mounted) context.go('/home');
+    if (!mounted) return;
+
+    // Stage 3: Complete progress and transition cleanly into Home
+    if (mounted) {
+      setState(() => _statusText = 'तयार आहे! सुरू करत आहोत...');
+    }
+    await _progressController.animateTo(
+      1.0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+    await Future.delayed(const Duration(milliseconds: 120));
+
+    if (mounted) {
+      context.go('/home');
     }
   }
 
