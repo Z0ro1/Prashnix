@@ -1,5 +1,7 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import 'component_error_boundary.dart';
 
 class GlobalErrorBoundary extends StatefulWidget {
   final Widget child;
@@ -20,27 +22,45 @@ class _GlobalErrorBoundaryState extends State<GlobalErrorBoundary> {
   }
 
   void _setupErrorCatchers() {
+    // 1. Intercept UI Build/Layout errors safely
+    ErrorWidget.builder = (FlutterErrorDetails details) {
+      return SafeErrorFallbackWidget(details: details);
+    };
+
+    // 2. Intercept unhandled asynchronous platform errors
+    PlatformDispatcher.instance.onError = (error, stack) {
+      debugPrint('[GlobalErrorBoundary] Intercepted async error: $error\n$stack');
+      return true; // Handled, prevent app crash
+    };
+
+    // 3. Intercept Flutter framework errors
     final originalOnError = FlutterError.onError;
     FlutterError.onError = (FlutterErrorDetails details) {
       originalOnError?.call(details);
 
-      // Do not crash the entire app on non-fatal warnings or benign assertions
+      // Do not crash or replace screen for non-fatal layout warnings, overflow, or mouse trackers
       if (details.silent) return;
       final message = details.exceptionAsString();
       if (message.contains('ListTile background color') ||
           message.contains('overflowed by') ||
-          message.contains('mouse_tracker')) {
+          message.contains('mouse_tracker') ||
+          message.contains('RenderFlex') ||
+          message.contains('A Timer is still pending')) {
         return;
       }
 
-      if (mounted) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            setState(() {
-              _errorDetails = details;
-            });
-          }
-        });
+      // Only trigger full-screen fatal fallback if the error is truly unrecoverable
+      // (e.g. root MaterialApp widget tree failure)
+      if (details.stack != null && details.stack.toString().contains('runApp')) {
+        if (mounted) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _errorDetails = details;
+              });
+            }
+          });
+        }
       }
     };
   }

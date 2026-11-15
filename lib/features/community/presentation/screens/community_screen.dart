@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:prashnix/core/theme/app_colors.dart';
+import 'package:prashnix/core/widgets/component_error_boundary.dart';
 import 'package:prashnix/features/community/domain/models/community_item_model.dart';
 import 'package:prashnix/features/community/domain/models/community_message_model.dart';
 import 'package:prashnix/features/community/presentation/providers/community_provider.dart';
@@ -198,10 +199,22 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
             child: IndexedStack(
               index: _selectedTab,
               children: [
-                _buildLiveChatTab(context, isDark, chatState),
-                _buildNoticesTab(context, isDark),
-                _buildImagesTab(context, isDark),
-                _buildStudyTipsTab(context, isDark),
+                ComponentErrorBoundary(
+                  componentName: 'Live Chat',
+                  child: _buildLiveChatTab(context, isDark, chatState),
+                ),
+                ComponentErrorBoundary(
+                  componentName: 'Notices',
+                  child: _buildNoticesTab(context, isDark),
+                ),
+                ComponentErrorBoundary(
+                  componentName: 'Study Charts',
+                  child: _buildImagesTab(context, isDark),
+                ),
+                ComponentErrorBoundary(
+                  componentName: 'Study Tips',
+                  child: _buildStudyTipsTab(context, isDark),
+                ),
               ],
             ),
           ),

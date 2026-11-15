@@ -193,9 +193,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         ? () async {
                             if (state.currentStep == 2) {
                               final success = await notifier.submitProfile();
-                              if (success && mounted) {
+                              if (!context.mounted) return;
+                              if (success) {
                                 _navigateToHome();
-                              } else if (mounted) {
+                              } else {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(content: Text('Failed to complete onboarding. Please try again.')),
                                 );

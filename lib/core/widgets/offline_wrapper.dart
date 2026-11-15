@@ -55,7 +55,7 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
             child: Material(
               color: Colors.transparent,
               child: Container(
-                color: AppColors.background.withOpacity(0.97), // Slight transparency to show app underneath
+                color: AppColors.background.withValues(alpha: 0.97), // Slight transparency to show app underneath
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 32.0),
@@ -71,7 +71,7 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
                               width: 140,
                               height: 140,
                               decoration: BoxDecoration(
-                                color: AppColors.error.withOpacity(0.15),
+                                color: AppColors.error.withValues(alpha: 0.15),
                                 shape: BoxShape.circle,
                               ),
                             )

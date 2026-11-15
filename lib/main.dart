@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'dart:ui';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,18 +21,31 @@ import 'core/widgets/offline_wrapper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Root platform error protection
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('[Main] Intercepted unhandled async error: $error\n$stack');
+    return true; // Prevent app exit
+  };
   
-  // Initialize Database and Supabase concurrently (cuts bootstrap time in half)
+  // Initialize Database and Supabase concurrently with resilient catch blocks
   await Future.wait([
-    DatabaseService().database,
-    SupabaseConfig.initialize(),
-    WidgetSyncService.initialize(),
+    DatabaseService().database.catchError((e) {
+      debugPrint('[Main] DatabaseService init error: $e');
+      throw e;
+    }),
+    SupabaseConfig.initialize().catchError((e) {
+      debugPrint('[Main] SupabaseConfig init error (running in offline mode): $e');
+    }),
+    WidgetSyncService.initialize().catchError((e) {
+      debugPrint('[Main] WidgetSyncService init error: $e');
+    }),
   ]);
 
   // Defer non-critical hardware & SDK configurations after the first frame renders
   WidgetsBinding.instance.addPostFrameCallback((_) async {
     // Set 120Hz / High Refresh Rate on Android (non-blocking)
-    if (Platform.isAndroid) {
+    if (!kIsWeb && Platform.isAndroid) {
       try {
         await FlutterDisplayMode.setHighRefreshRate();
       } catch (e) {
@@ -38,9 +53,13 @@ void main() async {
       }
     }
 
-    if (Platform.isAndroid || Platform.isIOS) {
-      await MobileAds.instance.initialize();
-      AdMobService().preLoadAds();
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+      try {
+        await MobileAds.instance.initialize();
+        AdMobService().preLoadAds();
+      } catch (e) {
+        debugPrint('MobileAds init error: $e');
+      }
     }
     SyncQueueService().initialize();
   });

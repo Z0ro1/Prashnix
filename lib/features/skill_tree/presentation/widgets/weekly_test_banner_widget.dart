@@ -33,6 +33,7 @@ class _WeeklyTestBannerWidgetState extends State<WeeklyTestBannerWidget> {
     }
 
     final nextSunday = DateTime(now.year, now.month, now.day + daysUntilSunday);
+    if (!mounted) return;
     setState(() {
       _timeUntilSunday = nextSunday.difference(now);
     });

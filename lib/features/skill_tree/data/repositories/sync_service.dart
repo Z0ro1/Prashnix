@@ -42,7 +42,7 @@ class SyncService {
           'completed_lessons': completedLessons,
           'is_completed': isCompleted,
           'updated_at': DateTime.now().toIso8601String(),
-        });
+        }).timeout(const Duration(seconds: 10));
       }
       // Backup state into profile metadata in the background
       _progressRepo.syncAllLocalProgressToCloud();
@@ -62,7 +62,8 @@ class SyncService {
       final List<dynamic> serverProgress = await SupabaseConfig.client
           .from('user_progress')
           .select()
-          .eq('user_id', userId);
+          .eq('user_id', userId)
+          .timeout(const Duration(seconds: 10));
 
       final batch = <String, String>{};
       for (final row in serverProgress) {
@@ -86,31 +87,15 @@ class SyncService {
       final List<dynamic> serverMistakes = await SupabaseConfig.client
           .from('user_mistakes')
           .select()
-          .eq('user_id', userId);
+          .eq('user_id', userId)
+          .timeout(const Duration(seconds: 10));
       
       final db = await DatabaseService().database;
-      for (final row in serverMistakes) {
-        final qId = row['question_id'] as String;
-        final existing = await db.query(
-          DbConstants.tableMistakes,
-          where: 'question_id = ?',
-          whereArgs: [qId],
-          limit: 1,
-        );
-        if (existing.isNotEmpty) {
-          await db.update(
-            DbConstants.tableMistakes,
-            {
-              'user_answer': row['user_answer'] ?? '',
-              'mistake_count': row['mistake_count'] ?? 1,
-              'is_cleared': (row['is_cleared'] == true) ? 1 : 0,
-              'last_failed_at': row['last_failed_at'] ?? DateTime.now().toIso8601String(),
-            },
-            where: 'question_id = ?',
-            whereArgs: [qId],
-          );
-        } else {
-          await db.insert(
+      if (serverMistakes.isNotEmpty) {
+        final mistakeBatch = db.batch();
+        for (final row in serverMistakes) {
+          final qId = row['question_id'] as String;
+          mistakeBatch.insert(
             DbConstants.tableMistakes,
             {
               'id': row['id'],
@@ -123,25 +108,31 @@ class SyncService {
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
         }
+        await mistakeBatch.commit(noResult: true);
       }
 
       // Pull saved questions
       final List<dynamic> serverSaved = await SupabaseConfig.client
           .from('saved_questions')
           .select()
-          .eq('user_id', userId);
+          .eq('user_id', userId)
+          .timeout(const Duration(seconds: 10));
           
-      for (final row in serverSaved) {
-        final qId = row['question_id'] as String;
-        await db.insert(
-          DbConstants.tableSavedQuestions,
-          {
-            'id': row['id']?.toString() ?? qId,
-            'question_id': qId,
-            'saved_at': row['saved_at'] ?? DateTime.now().toIso8601String(),
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+      if (serverSaved.isNotEmpty) {
+        final savedBatch = db.batch();
+        for (final row in serverSaved) {
+          final qId = row['question_id'] as String;
+          savedBatch.insert(
+            DbConstants.tableSavedQuestions,
+            {
+              'id': row['id']?.toString() ?? qId,
+              'question_id': qId,
+              'saved_at': row['saved_at'] ?? DateTime.now().toIso8601String(),
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+        await savedBatch.commit(noResult: true);
       }
     } catch (e) {
       debugPrint('SyncService: Failed to pull progress (Offline mode). $e');

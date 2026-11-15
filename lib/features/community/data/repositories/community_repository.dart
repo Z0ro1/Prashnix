@@ -29,7 +29,8 @@ class CommunityRepository {
 
       final response = await query
           .order('is_pinned', ascending: false)
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .timeout(const Duration(seconds: 10));
 
       final List<dynamic> data = response as List<dynamic>;
       if (data.isNotEmpty) {
@@ -60,7 +61,8 @@ class CommunityRepository {
           .from('community_messages')
           .select()
           .gte('created_at', cutoff.toIso8601String())
-          .order('created_at', ascending: true);
+          .order('created_at', ascending: true)
+          .timeout(const Duration(seconds: 10));
 
       final List<dynamic> data = response as List<dynamic>;
       return data
@@ -103,7 +105,8 @@ class CommunityRepository {
           .from('community_messages')
           .insert(payload)
           .select()
-          .single();
+          .single()
+          .timeout(const Duration(seconds: 10));
 
       return CommunityMessageModel.fromJson(response);
     } catch (e) {

@@ -7,15 +7,32 @@ import 'db_constants.dart';
 class DatabaseService {
   static final DatabaseService _instance = DatabaseService._internal();
   static Database? _database;
+  static Future<Database>? _initFuture;
 
   factory DatabaseService() => _instance;
 
   DatabaseService._internal();
 
   Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDatabase();
+    if (_database != null && _database!.isOpen) return _database!;
+    
+    // Concurrency lock: memoize the initialization future so multiple callers await the same opening operation
+    _initFuture ??= _initDatabase().catchError((error, stackTrace) {
+      _initFuture = null;
+      throw error;
+    });
+
+    _database = await _initFuture;
     return _database!;
+  }
+
+  /// Safely closes the database and clears the initialization lock (useful for testing and reset flows).
+  Future<void> close() async {
+    if (_database != null) {
+      await _database!.close();
+      _database = null;
+    }
+    _initFuture = null;
   }
 
   Future<Database> _initDatabase() async {

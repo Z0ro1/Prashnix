@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../../core/state/user_state.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
@@ -148,7 +149,7 @@ class OnboardingNotifier extends _$OnboardingNotifier {
       state = state.copyWith(isSubmitting: false);
       return true;
     } catch (e) {
-      print('Onboarding Error: $e');
+      debugPrint('Onboarding Error: $e');
       state = state.copyWith(isSubmitting: false);
       return false;
     }

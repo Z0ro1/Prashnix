@@ -41,7 +41,8 @@ class QuestionRepository {
           .from('lessons')
           .select('id, title, order_index')
           .eq('node_id', subjectTag)
-          .order('order_index', ascending: true);
+          .order('order_index', ascending: true)
+          .timeout(const Duration(seconds: 5));
 
       if (lessonsResponse.isNotEmpty) {
         final safeIndex = (lessonIndex >= 0 && lessonIndex < lessonsResponse.length)
@@ -57,13 +58,15 @@ class QuestionRepository {
             .from('questions')
             .select('*')
             .eq('lesson_id', targetLessonId)
-            .limit(30);
+            .limit(30)
+            .timeout(const Duration(seconds: 5));
       } else {
         response = await SupabaseConfig.client
             .from('questions')
             .select('*, lessons!inner(node_id)')
             .eq('lessons.node_id', subjectTag)
-            .limit(50);
+            .limit(50)
+            .timeout(const Duration(seconds: 5));
       }
 
       if (response.isNotEmpty) {
@@ -208,7 +211,8 @@ class QuestionRepository {
         final response = await SupabaseConfig.client
             .from('questions')
             .select()
-            .inFilter('id', missingIds);
+            .inFilter('id', missingIds)
+            .timeout(const Duration(seconds: 5));
 
         if (response.isNotEmpty) {
           final batch = db.batch();

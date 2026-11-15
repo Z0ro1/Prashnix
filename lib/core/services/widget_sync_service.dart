@@ -19,7 +19,7 @@ class WidgetSyncService {
     int? heartCount,
   }) async {
     try {
-      if (!Platform.isAndroid && !Platform.isIOS) return;
+      if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
 
       final hour = DateTime.now().hour;
       String mascotMood;
@@ -48,7 +48,7 @@ class WidgetSyncService {
 
       final safeStreak = streakCount > 0 ? streakCount.toString() : '0';
 
-      if (Platform.isAndroid) {
+      if (!kIsWeb && Platform.isAndroid) {
         await _channel.invokeMethod('updateStreakWidget', {
           'streak_count': safeStreak,
           'is_practiced_today': isPracticedToday,

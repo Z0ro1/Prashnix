@@ -13,6 +13,7 @@ import '../providers/mistake_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/mistake_card.dart';
 import '../widgets/subject_heatmap_widget.dart';
+import '../../../../core/widgets/component_error_boundary.dart';
 import '../providers/subject_analytics_provider.dart';
 import 'retry_sprint_screen.dart';
 
@@ -218,7 +219,10 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
                       },
                       color: PrashnixColors.green,
                       backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-                      child: const SubjectHeatmapWidget(),
+                      child: const ComponentErrorBoundary(
+                        componentName: 'विषय Heatmap',
+                        child: SubjectHeatmapWidget(),
+                      ),
                     )
                   : RefreshIndicator(
                       onRefresh: () async {

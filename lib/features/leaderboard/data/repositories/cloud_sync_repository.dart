@@ -45,7 +45,10 @@ class CloudSyncRepository {
 
     try {
       // Network available: Try syncing
-      await _supabase.from('profiles').upsert({'id': user.id, ...syncData});
+      await _supabase
+          .from('profiles')
+          .upsert({'id': user.id, ...syncData})
+          .timeout(const Duration(seconds: 10));
       
       // Successfully synced, clear any pending cache
       await _progressRepository.saveLocalState(_pendingSyncKey, '');
@@ -67,7 +70,10 @@ class CloudSyncRepository {
 
     try {
       final syncData = jsonDecode(pendingDataStr) as Map<String, dynamic>;
-      await _supabase.from('profiles').upsert({'id': user.id, ...syncData});
+      await _supabase
+          .from('profiles')
+          .upsert({'id': user.id, ...syncData})
+          .timeout(const Duration(seconds: 10));
       
       // Clear cache on success
       await _progressRepository.saveLocalState(_pendingSyncKey, '');
@@ -83,7 +89,8 @@ class CloudSyncRepository {
           .select('id, username, avatar_id, district, total_xp, weekly_xp, streak_count')
           .eq('district', district)
           .order('total_xp', ascending: false)
-          .limit(limit);
+          .limit(limit)
+          .timeout(const Duration(seconds: 10));
           
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
@@ -97,7 +104,8 @@ class CloudSyncRepository {
           .from('profiles')
           .select('id, username, avatar_id, district, total_xp, weekly_xp, streak_count')
           .order('total_xp', ascending: false)
-          .limit(limit);
+          .limit(limit)
+          .timeout(const Duration(seconds: 10));
           
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
@@ -111,7 +119,8 @@ class CloudSyncRepository {
           .from('profiles')
           .select('id, username, avatar_id, district, total_xp, weekly_xp, streak_count')
           .order('streak_count', ascending: false)
-          .limit(limit);
+          .limit(limit)
+          .timeout(const Duration(seconds: 10));
           
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {

@@ -17,6 +17,7 @@ import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../../../../core/models/question_model.dart';
 import '../../../profile/presentation/providers/saved_questions_provider.dart';
 import '../../../profile/presentation/widgets/subject_heatmap_widget.dart';
+import '../../../../core/widgets/component_error_boundary.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -127,7 +128,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               children: [
                 _buildStreakCalendarTab(context).animate().fade().slideX(begin: 0.1),
                 _buildBookmarksTab(context).animate().fade().slideX(begin: 0.1),
-                const SubjectHeatmapWidget().animate().fade().slideX(begin: 0.1),
+                const ComponentErrorBoundary(
+                  componentName: 'विषय Heatmap',
+                  child: SubjectHeatmapWidget(),
+                ).animate().fade().slideX(begin: 0.1),
               ],
             ),
           ),

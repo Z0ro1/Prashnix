@@ -148,7 +148,11 @@ class ProgressRepository {
         if (hearts != null) updates['current_hearts'] = hearts;
       }
 
-      await SupabaseConfig.client.from('profiles').update(updates).eq('id', user.id);
+      await SupabaseConfig.client
+          .from('profiles')
+          .update(updates)
+          .eq('id', user.id)
+          .timeout(const Duration(seconds: 10));
       return true;
     } catch (e) {
       debugPrint('[ProgressRepository] syncAllLocalProgressToCloud error: $e');
@@ -167,7 +171,8 @@ class ProgressRepository {
           .from('profiles')
           .select('progress_data, total_xp, streak_count, current_hearts, weekly_test_level')
           .eq('id', user.id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 10));
 
       if (response == null) return false;
 
