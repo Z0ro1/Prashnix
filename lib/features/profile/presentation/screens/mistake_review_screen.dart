@@ -365,7 +365,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
                           )
                         else
                           SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 175), // Generous padding so last card clears the 3D button & nav bar
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), // Clean padding so last card clears the 3D button & nav bar
                             sliver: SliverList(
                               delegate: SliverChildBuilderDelegate(
                                 (context, index) {
@@ -381,7 +381,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
                     // Docked 3D Duolingo Action Button (Above Floating Nav Bar)
                     if (state.filteredMistakes.isNotEmpty)
                       Positioned(
-                        bottom: 88, // Sits cleanly above the floating navbar
+                        bottom: 12, // Sits cleanly above the floating navbar
                         left: 20,
                         right: 20,
                         child: Container(
