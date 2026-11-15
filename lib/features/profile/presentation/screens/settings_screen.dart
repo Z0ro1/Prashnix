@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -143,11 +144,23 @@ class SettingsScreen extends ConsumerWidget {
 
               const SizedBox(height: 32),
               
-              _buildSectionTitle('Support', context).animate().fade(delay: 450.ms).slideX(),
+              _buildSectionTitle('Support & Feedback', context).animate().fade(delay: 450.ms).slideX(),
               const SizedBox(height: 12),
               _buildSettingsCard(
                 context,
                 children: [
+                  _buildListTile(
+                    'Report a Question',
+                    Icons.flag_rounded,
+                    AppColors.red,
+                    context,
+                    subtitle: 'Found an error or wrong answer in a question?',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      context.push('/report_question');
+                    },
+                  ),
+                  _buildDivider(context),
                   _buildListTile('Report a Bug / Feedback', Icons.bug_report_rounded, textColor, context, onTap: () {}),
                   _buildDivider(context),
                   _buildListTile('Help Center', Icons.help_outline_rounded, textColor, context, onTap: () {}),

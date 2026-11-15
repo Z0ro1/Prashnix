@@ -18,6 +18,7 @@ import '../../features/gamification/presentation/screens/league_screen.dart';
 import '../../features/gamification/presentation/screens/profile_screen.dart';
 import '../../features/profile/presentation/screens/settings_screen.dart';
 import '../../features/profile/presentation/screens/saved_questions_screen.dart';
+import '../../features/profile/presentation/screens/report_question_screen.dart';
 import '../../features/quiz/presentation/screens/quiz_screen.dart';
 import '../../features/leaderboard/presentation/screens/timed_exam_screen.dart';
 import '../../features/leaderboard/presentation/screens/test_analytics_screen.dart';
@@ -283,6 +284,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/report_question',
+        builder: (context, state) {
+          final qId = state.uri.queryParameters['questionId'] ?? (state.extra as String?);
+          return ReportQuestionScreen(initialQuestionId: qId);
+        },
       ),
       GoRoute(
         path: '/saved_questions',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/models/mistake_item_model.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -292,6 +293,23 @@ class MistakeCard extends ConsumerWidget {
                               ),
                             );
                           }
+                        },
+                      ),
+
+                      // Report Question Button
+                      IconButton(
+                        tooltip: 'Report question error',
+                        icon: Icon(
+                          Icons.flag_outlined,
+                          color: isDark ? Colors.white38 : Colors.black38,
+                          size: 19,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.all(4),
+                        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          context.push('/report_question?questionId=${question.displayCode}');
                         },
                       ),
 
