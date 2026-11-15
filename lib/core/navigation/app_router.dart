@@ -233,7 +233,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/mistakes',
-                builder: (context, state) => const MistakeReviewScreen(),
+                builder: (context, state) => const MistakeReviewScreen(initialTab: 1),
               ),
             ],
           ),

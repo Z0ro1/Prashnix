@@ -36,9 +36,35 @@ class AnalyticsRepository {
     } catch (_) {}
   }
 
+  /// Automatically reconciles any uncleared user mistakes into question_attempts
+  /// so that existing and newly synced mistakes are immediately reflected in the Heatmap.
+  Future<void> _reconcileMistakesIntoAttempts(sqflite.Database db) async {
+    try {
+      await db.execute('''
+        INSERT INTO ${DbConstants.tableQuestionAttempts} 
+        (question_id, subject_tag, subtopic_tag, is_correct, attempted_at)
+        SELECT 
+          m.question_id, 
+          COALESCE(NULLIF(NULLIF(q.subject_tag, 'unknown'), ''), 'General'), 
+          q.subtopic_tag, 
+          0, 
+          COALESCE(m.last_failed_at, datetime('now'))
+        FROM ${DbConstants.tableMistakes} m
+        LEFT JOIN ${DbConstants.tableQuestions} q ON m.question_id = q.id
+        WHERE m.is_cleared = 0
+          AND m.question_id NOT IN (
+            SELECT DISTINCT question_id FROM ${DbConstants.tableQuestionAttempts} WHERE is_correct = 0
+          )
+      ''');
+    } catch (_) {}
+  }
+
   /// Retrieves high-speed aggregated subject & subtopic mastery statistics.
   Future<OverallAnalyticsSummary> getOverallSummary() async {
     final db = await _dbService.database;
+
+    // Reconcile uncleared mistakes into attempts table so analytics are always 100% up-to-date
+    await _reconcileMistakesIntoAttempts(db);
 
     // Fast aggregation grouped by subject and subtopic
     final List<Map<String, dynamic>> rawRows = await db.rawQuery('''

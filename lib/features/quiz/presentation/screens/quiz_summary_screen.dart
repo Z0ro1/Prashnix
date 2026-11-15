@@ -165,7 +165,7 @@ class QuizSummaryScreen extends ConsumerWidget {
                               onPressed: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
-                                    builder: (context) => const MistakeReviewScreen(),
+                                    builder: (context) => const MistakeReviewScreen(initialTab: 1),
                                   ),
                                 );
                               },

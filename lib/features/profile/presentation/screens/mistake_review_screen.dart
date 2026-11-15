@@ -17,14 +17,26 @@ import '../providers/subject_analytics_provider.dart';
 import 'retry_sprint_screen.dart';
 
 class MistakeReviewScreen extends ConsumerStatefulWidget {
-  const MistakeReviewScreen({super.key});
+  final int initialTab; // 0: कच्चे विषय (Heatmap), 1: सर्व चुका (Mistakes Bank)
+
+  const MistakeReviewScreen({super.key, this.initialTab = 1});
 
   @override
   ConsumerState<MistakeReviewScreen> createState() => _MistakeReviewScreenState();
 }
 
 class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
-  int _selectedTab = 0; // 0: कच्चे विषय (Heatmap), 1: सर्व चुका (Mistakes)
+  late int _selectedTab;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedTab = widget.initialTab;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(mistakeProvider.notifier).loadMistakes();
+      ref.read(subjectAnalyticsProvider.notifier).refresh();
+    });
+  }
 
   void _startSprint({List<QuestionModel>? customQuestions, int count = 5}) {
     if (ref.read(settingsProvider).hapticsEnabled) {
@@ -64,6 +76,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
         builder: (context) => RetrySprintScreen(initialQuestions: uniqueSprintQuestions),
       ),
     ).then((_) {
+      ref.read(mistakeProvider.notifier).loadMistakes();
       ref.read(subjectAnalyticsProvider.notifier).refresh();
     });
   }

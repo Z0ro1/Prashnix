@@ -13,6 +13,8 @@ import '../../../gamification/presentation/providers/heart_economy_provider.dart
 import '../../../gamification/presentation/providers/streak_provider.dart';
 import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../../../profile/data/repositories/analytics_repository.dart';
+import '../../../profile/presentation/providers/mistake_provider.dart';
+import '../../../profile/presentation/providers/subject_analytics_provider.dart';
 
 part 'quiz_provider.g.dart';
 
@@ -246,6 +248,12 @@ class QuizNotifier extends _$QuizNotifier {
       if (question.id != null) {
         final MistakeRepository mistakeRepo = MistakeRepository();
         mistakeRepo.logMistake(question.id!, state.selectedOption!);
+        Future.microtask(() {
+          try {
+            ref.read(mistakeProvider.notifier).loadMistakes();
+            ref.read(subjectAnalyticsProvider.notifier).refresh();
+          } catch (_) {}
+        });
       }
 
       // Endless Retry: Re-append the failed question to the end of the queue
@@ -316,6 +324,14 @@ class QuizNotifier extends _$QuizNotifier {
         status: QuizStatus.finished,
         streakIncrement: 1,
       );
+
+      // Real-time synchronization: ensure Mistake Bank & Analytics update instantly
+      Future.microtask(() {
+        try {
+          ref.read(mistakeProvider.notifier).loadMistakes();
+          ref.read(subjectAnalyticsProvider.notifier).refresh();
+        } catch (_) {}
+      });
     }
   }
 
