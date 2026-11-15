@@ -683,8 +683,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
 
   Widget _buildChatInputArea(bool isDark, bool isSending) {
     final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-    // Lift input area completely above the floating bottom navigation bar
-    final bottomNavClearance = MediaQuery.of(context).padding.bottom + 96.0;
+    // Scaffold in MainNavigationScreen (extendBody: true) already includes the
+    // floating bottom navigation bar height in MediaQuery padding.bottom.
+    // Adding 12.0 gives a clean, snug gap directly above the floating navbar.
+    final bottomNavClearance = MediaQuery.of(context).padding.bottom + 12.0;
 
     return Container(
       padding: EdgeInsets.only(
