@@ -10,13 +10,11 @@ import 'auth_repository_test.mocks.dart';
 void main() {
   late MockSupabaseClient mockSupabaseClient;
   late MockGoTrueClient mockAuthClient;
-  late MockUser mockUser;
   late AuthRepository authRepository;
 
   setUp(() {
     mockSupabaseClient = MockSupabaseClient();
     mockAuthClient = MockGoTrueClient();
-    mockUser = MockUser();
     
     when(mockSupabaseClient.auth).thenReturn(mockAuthClient);
     

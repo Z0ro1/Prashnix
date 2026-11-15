@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prashnix/features/profile/presentation/screens/mistake_review_screen.dart';
-import 'package:prashnix/features/profile/presentation/providers/mistake_provider.dart';
-import 'package:prashnix/features/profile/presentation/providers/subject_analytics_provider.dart';
 
 void main() {
   testWidgets('MistakeReviewScreen defaults to Tab 1 (Mistake Bank) instead of Heatmap', (tester) async {

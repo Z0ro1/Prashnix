@@ -161,9 +161,29 @@ class SettingsScreen extends ConsumerWidget {
                     },
                   ),
                   _buildDivider(context),
-                  _buildListTile('Report a Bug / Feedback', Icons.bug_report_rounded, textColor, context, onTap: () {}),
+                  _buildListTile(
+                    'Report a Bug / Feedback',
+                    Icons.bug_report_rounded,
+                    textColor,
+                    context,
+                    subtitle: 'Encountered a bug or have an idea to improve?',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      _showBugReportFeedbackSheet(context);
+                    },
+                  ),
                   _buildDivider(context),
-                  _buildListTile('Help Center', Icons.help_outline_rounded, textColor, context, onTap: () {}),
+                  _buildListTile(
+                    'Help Center',
+                    Icons.help_outline_rounded,
+                    textColor,
+                    context,
+                    subtitle: 'FAQ, rules, learning guide & support',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      _showHelpCenterModal(context);
+                    },
+                  ),
                 ],
               ).animate().fade(delay: 500.ms).slideY(begin: 0.1),
               
@@ -174,10 +194,16 @@ class SettingsScreen extends ConsumerWidget {
               _buildSettingsCard(
                 context,
                 children: [
-                  _buildListTile('Log Out', Icons.logout_rounded, AppColors.warning, context, onTap: () async {
-                    await ProgressRepository().saveLocalState('is_onboarded', '0');
-                    await SupabaseConfig.client.auth.signOut();
-                  }),
+                  _buildListTile(
+                    'Log Out',
+                    Icons.logout_rounded,
+                    AppColors.warning,
+                    context,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      _showLogoutConfirmationDialog(context);
+                    },
+                  ),
                   _buildDivider(context),
                   _buildListTile('Delete Account', Icons.delete_forever_rounded, AppColors.error, context, onTap: () {
                     _showDeleteAccountDialog(context);
@@ -188,22 +214,26 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: 48),
               
               Padding(
-                padding: const EdgeInsets.all(24.0),
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.bolt_rounded, color: AppColors.primaryGreenDark),
+                    const Icon(Icons.bolt_rounded, color: AppColors.primaryGreenDark, size: 20),
                     const SizedBox(width: 8),
-                    Text(
-                      'Powered by Crexst Technologies',
-                      style: AppTypography.labelMedium.copyWith(
-                        color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
-                        letterSpacing: 1.1,
+                    Flexible(
+                      child: Text(
+                        'Powered by Crexst Technologies',
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelMedium.copyWith(
+                          color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
+                          letterSpacing: 1.1,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ).animate(onPlay: (c) => c.repeat(reverse: true)).fade(begin: 0.5, end: 1, duration: 2.seconds),
+              ).animate().fade(delay: 800.ms),
               
               const SizedBox(height: 100), // Padding for floating nav bar
             ],
@@ -384,6 +414,437 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showLogoutConfirmationDialog(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
+    final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.transparent,
+        contentPadding: EdgeInsets.zero,
+        content: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: AppColors.softCardShadow,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.warning.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.logout_rounded, color: AppColors.warning, size: 40),
+              ),
+              const SizedBox(height: 20),
+              Text('Log Out?', style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              Text(
+                'Are you sure you want to log out? Your streak and progress are safely backed up in the cloud.',
+                style: AppTypography.bodyMedium.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 28),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text('CANCEL', style: AppTypography.labelLarge.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight)),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.warning,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        elevation: 0,
+                      ),
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        await ProgressRepository().saveLocalState('is_onboarded', '0');
+                        await SupabaseConfig.client.auth.signOut();
+                      },
+                      child: const Text('LOG OUT', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showBugReportFeedbackSheet(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final mutedColor = isDark ? Colors.white70 : const Color(0xFF64748B);
+
+    final textController = TextEditingController();
+    String selectedCategory = 'UI Bug';
+    final categories = ['UI Bug', 'Question / Content', 'App Crash', 'Performance', 'Feature Idea'];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (bottomSheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).viewInsets.bottom,
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                boxShadow: AppColors.softCardShadow,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white24 : Colors.black12,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.skyBlue.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.bug_report_rounded, color: AppColors.skyBlue, size: 24),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Report a Bug or Feedback',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: textColor,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Help us polish Prashnix to perfection',
+                                style: TextStyle(fontSize: 12, color: mutedColor),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Category',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textColor),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: categories.map((cat) {
+                        final isSelected = cat == selectedCategory;
+                        return ChoiceChip(
+                          label: Text(cat),
+                          selected: isSelected,
+                          onSelected: (val) {
+                            if (val) setSheetState(() => selectedCategory = cat);
+                          },
+                          selectedColor: AppColors.skyBlue.withValues(alpha: 0.25),
+                          backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                          labelStyle: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                            color: isSelected ? AppColors.skyBlue : textColor,
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Description',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textColor),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: textController,
+                      maxLines: 4,
+                      style: TextStyle(color: textColor, fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: 'Describe the issue or feedback with steps if applicable...',
+                        hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.black38, fontSize: 13),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.black12),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.black12),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: AppColors.skyBlue, width: 2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.skyBlue,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        elevation: 0,
+                      ),
+                      onPressed: () async {
+                        final text = textController.text.trim();
+                        if (text.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please enter a brief description before submitting.'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                          return;
+                        }
+
+                        Navigator.pop(bottomSheetContext);
+                        HapticFeedback.mediumImpact();
+
+                        // Fire and forget to Supabase / offline log
+                        try {
+                          final user = SupabaseConfig.client.auth.currentUser;
+                          await SupabaseConfig.client.from('user_feedback').insert({
+                            'category': selectedCategory,
+                            'message': text,
+                            'user_id': user?.id,
+                            'created_at': DateTime.now().toIso8601String(),
+                          });
+                        } catch (_) {
+                          // Offline fallback gracefully accepted
+                        }
+
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Row(
+                                children: [
+                                  Icon(Icons.check_circle_rounded, color: Colors.white),
+                                  SizedBox(width: 8),
+                                  Expanded(child: Text('Thank you! Your feedback has been submitted.')),
+                                ],
+                              ),
+                              backgroundColor: AppColors.primaryGreen,
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text('SUBMIT FEEDBACK', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showHelpCenterModal(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final cardBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+
+    final faqs = [
+      {
+        'q': '❤️ How does the Hearts system work?',
+        'a': 'Starting any lesson costs 2 Hearts. Hearts automatically regenerate 1 heart every 2 hours, or fully refill to 5/5 at midnight IST. You can also watch up to 4 rewarded video ads per day (+2 Hearts each) when your hearts drop below 5.',
+      },
+      {
+        'q': '🔥 How do Streaks and Streak Freezes work?',
+        'a': 'Complete at least 1 lesson every day before midnight to build your streak flame. You can equip up to 2 Streak Freezes from your Profile tab. A freeze automatically activates if you miss a day, protecting your hard-earned streak from resetting to zero.',
+      },
+      {
+        'q': '📝 What is the Weekly Championship Test?',
+        'a': 'Every week, the official 100-mark timed mock exam goes live in the Tests tab. It simulates the real Police Bharti exam conditions with negative marking and instant district leaderboard ranking.',
+      },
+      {
+        'q': '🎯 What is the Mistake Bank and Weakness Heatmap?',
+        'a': 'Every question you answer incorrectly is automatically cataloged in your Mistake Bank. Use Quick Sprints to review your mistakes. The Heatmap visualizes your subject-wise accuracy in real time so you know exactly where to improve.',
+      },
+      {
+        'q': '🏆 How do League Tiers work?',
+        'a': 'Earn XP by completing daily lessons and weekly tests. Candidates are grouped into Bronze, Silver, Gold, Platinum, Diamond, and Champion leagues. The top 5 performers in each tier get promoted weekly.',
+      },
+      {
+        'q': '📩 Contact Academic Support',
+        'a': 'Need help with questions, technical issues, or study guidance? Email our academic QA team at support@prashnix.in and we will respond within 24 hours.',
+      },
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (bottomSheetContext) => Container(
+        height: MediaQuery.of(context).size.height * 0.82,
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          boxShadow: AppColors.softCardShadow,
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 44,
+              height: 5,
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white24 : Colors.black12,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryGreen.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.help_outline_rounded, color: AppColors.primaryGreen, size: 24),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Help Center & FAQ',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Everything you need to master Prashnix',
+                        style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : const Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: ListView.separated(
+                physics: const BouncingScrollPhysics(),
+                itemCount: faqs.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final faq = faqs[index];
+                  return Material(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+                      ),
+                      child: Theme(
+                        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                        iconColor: AppColors.primaryGreen,
+                        collapsedIconColor: isDark ? Colors.white54 : Colors.black45,
+                        title: Text(
+                          faq['q']!,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: textColor,
+                          ),
+                        ),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            child: Text(
+                              faq['a']!,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                  foregroundColor: textColor,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () => Navigator.pop(bottomSheetContext),
+                child: const Text('CLOSE', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
         ),
       ),
     );

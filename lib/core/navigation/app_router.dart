@@ -16,6 +16,7 @@ import '../../features/quiz/presentation/screens/weekly_test_screen.dart';
 import '../../features/community/presentation/screens/community_screen.dart';
 import '../../features/gamification/presentation/screens/league_screen.dart';
 import '../../features/gamification/presentation/screens/profile_screen.dart';
+import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/settings_screen.dart';
 import '../../features/profile/presentation/screens/saved_questions_screen.dart';
 import '../../features/profile/presentation/screens/report_question_screen.dart';
@@ -274,8 +275,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // ── Top-Level Push Routes ──────────────────────────────────────────
       GoRoute(
-        path: '/community',
-        builder: (context, state) => const CommunityScreen(),
+        path: '/edit_profile',
+        builder: (context, state) => const EditProfileScreen(),
       ),
       GoRoute(
         path: '/hearts',

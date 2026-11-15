@@ -1,7 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../../../core/constants/district_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/state/user_state.dart';
@@ -19,9 +21,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   String _selectedAvatar = '';
   String _selectedDistrict = 'Pune'; 
 
-  final List<String> _districts = [
-    'Pune', 'Mumbai', 'Nagpur', 'Nashik', 'Aurangabad', 'Solapur'
-  ];
+  List<String> get _districts => DistrictConstants.maharashtraDistricts;
 
   final List<String> _avatars = const [
     'luffy.jpg', 'zoro.jpg', 'sanji.jpg', 'Nami.jpg',
@@ -34,6 +34,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final user = ref.read(userStoreProvider);
     _usernameController.text = user.username;
     _selectedAvatar = user.avatarId;
+    if (_districts.contains(user.selectedDistrict)) {
+      _selectedDistrict = user.selectedDistrict;
+    } else if (_districts.isNotEmpty) {
+      _selectedDistrict = _districts.first;
+    }
   }
 
   @override
@@ -43,10 +48,51 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   void _saveProfile() {
+    final trimmedUsername = _usernameController.text.trim();
+    if (trimmedUsername.isEmpty) {
+      HapticFeedback.lightImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username cannot be empty.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    if (trimmedUsername.length < 3) {
+      HapticFeedback.lightImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username must be at least 3 characters.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    HapticFeedback.mediumImpact();
     ref.read(userStoreProvider.notifier).updateProfile(
-      username: _usernameController.text.trim(),
+      username: trimmedUsername,
       avatarId: _selectedAvatar,
+      selectedDistrict: _selectedDistrict,
     );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.check_circle_rounded, color: Colors.white),
+            SizedBox(width: 8),
+            Expanded(child: Text('Profile updated successfully!')),
+          ],
+        ),
+        backgroundColor: AppColors.primaryGreen,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+
     Navigator.pop(context);
   }
 

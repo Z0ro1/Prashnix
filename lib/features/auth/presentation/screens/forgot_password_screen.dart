@@ -1,9 +1,12 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
+import '../../../../core/utils/ux_error_helper.dart';
+import '../providers/auth_provider.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -14,11 +17,85 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
+  bool _isLoading = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleSendResetLink() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      HapticFeedback.lightImpact();
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email address.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    if (!email.contains('@') || !email.contains('.')) {
+      HapticFeedback.lightImpact();
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid email address.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    HapticFeedback.lightImpact();
+    setState(() => _isLoading = true);
+
+    try {
+      final success = await ref.read(authProvider.notifier).resetPassword(email);
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      if (success) {
+        HapticFeedback.mediumImpact();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.check_circle_rounded, color: Colors.white),
+                SizedBox(width: 8),
+                Expanded(child: Text('Password reset link sent! Check your inbox.')),
+              ],
+            ),
+            backgroundColor: AppColors.primaryMint,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+        Navigator.maybePop(context);
+      } else {
+        final error = ref.read(authProvider).error;
+        if (error != null) {
+          UxErrorHelper.show(context, error);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Unable to send reset link. Please verify your email.'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      UxErrorHelper.show(context, e);
+    }
   }
 
   @override
@@ -123,29 +200,30 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   ).animate().fade(delay: 100.ms).slideY(begin: 0.2),
                   const SizedBox(height: 32),
                   ElevatedButton(
-                    onPressed: () {
-                      // TODO: Implement Supabase password reset
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text('Password reset link sent!'),
-                          backgroundColor: AppColors.primaryMint.withValues(alpha: 0.8),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      );
-                    },
+                    onPressed: _isLoading ? null : _handleSendResetLink,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryMint,
                       foregroundColor: const Color(0xFF0F1115),
+                      disabledBackgroundColor: AppColors.primaryMint.withValues(alpha: 0.5),
+                      disabledForegroundColor: const Color(0xFF0F1115).withValues(alpha: 0.7),
                       padding: const EdgeInsets.symmetric(vertical: 18),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       elevation: 8,
                       shadowColor: AppColors.primaryMint.withValues(alpha: 0.5),
                     ),
-                    child: const Text(
-                      'SEND RESET LINK',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1.2),
-                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Color(0xFF0F1115),
+                            ),
+                          )
+                        : const Text(
+                            'SEND RESET LINK',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+                          ),
                   ).animate().fade(delay: 200.ms).slideY(begin: 0.2),
                 ],
               ),

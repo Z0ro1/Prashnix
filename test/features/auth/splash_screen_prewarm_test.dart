@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prashnix/features/auth/presentation/screens/splash_screen.dart';
 import 'package:prashnix/core/navigation/app_router.dart';
-import 'package:prashnix/features/skill_tree/presentation/providers/skill_tree_provider.dart';
 
 class TestRouterNotifier extends RouterNotifier {
   TestRouterNotifier(super.ref);
