@@ -331,18 +331,53 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
   Color _getTierColor(String tier) {
     switch (_sanitizeTier(tier)) {
       case 'champion':
-        return const Color(0xFF9333EA);
+        return const Color(0xFFFF3366);
       case 'diamond':
-        return const Color(0xFF0284C7);
+        return const Color(0xFFA855F7);
       case 'platinum':
-        return const Color(0xFF0D9488);
+        return const Color(0xFF06B6D4);
       case 'gold':
-        return const Color(0xFFD97706);
+        return const Color(0xFFFFB800);
       case 'silver':
         return const Color(0xFF64748B);
       case 'bronze':
       default:
         return const Color(0xFFCD7F32);
+    }
+  }
+
+  int _getTierNumber(String tier) {
+    switch (_sanitizeTier(tier)) {
+      case 'champion':
+        return 6;
+      case 'diamond':
+        return 5;
+      case 'platinum':
+        return 4;
+      case 'gold':
+        return 3;
+      case 'silver':
+        return 2;
+      case 'bronze':
+      default:
+        return 1;
+    }
+  }
+
+  IconData _getTierIconData(String tier) {
+    switch (_sanitizeTier(tier)) {
+      case 'champion':
+        return Icons.local_fire_department_rounded;
+      case 'diamond':
+        return Icons.diamond_rounded;
+      case 'platinum':
+        return Icons.military_tech_rounded;
+      case 'gold':
+        return Icons.workspace_premium_rounded;
+      case 'silver':
+      case 'bronze':
+      default:
+        return Icons.shield_rounded;
     }
   }
 
@@ -510,41 +545,93 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                 ],
               ),
 
-              // Profile Avatar with Tier Border
+              // Profile Avatar with Hero Aura & League Tier Ring
               Center(
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
+                    // Ambient Glow Halo
                     Container(
-                      width: 92,
-                      height: 92,
+                      width: 110,
+                      height: 110,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [tierColor, tierColor.withValues(alpha: 0.4)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
                         boxShadow: [
                           BoxShadow(
                             color: tierColor.withValues(alpha: 0.35),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
+                            blurRadius: 24,
+                            spreadRadius: 2,
                           ),
                         ],
                       ),
                     ),
+                    // Outer Shimmer Tier Ring
+                    Container(
+                      width: 96,
+                      height: 96,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [
+                            tierColor,
+                            tierColor.withValues(alpha: 0.55),
+                            tierColor,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                    ),
+                    // User Avatar with Inner Boundary
                     UserAvatar(
                       avatarId: isMe ? currentUserState.avatarId : (_resolvedAvatarUrl ?? widget.avatarUrl),
                       username: widget.username,
-                      size: 84,
-                      borderColor: Colors.white,
-                      borderWidth: 3,
+                      size: 88,
+                      borderColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+                      borderWidth: 3.5,
+                    ),
+                    // Mini League Tier Badge at bottom right of avatar
+                    Positioned(
+                      bottom: 2,
+                      right: 2,
+                      child: Container(
+                        padding: const EdgeInsets.all(3.5),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.2),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [tierColor, tierColor.withValues(alpha: 0.75)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              _getTierIconData(_resolvedTier),
+                              color: Colors.white,
+                              size: 13,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
               // Cadet Username
               Row(
@@ -557,79 +644,140 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Prashnix Sans',
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
                         color: isDark ? Colors.white : const Color(0xFF0F172A),
                       ),
                     ),
                   ),
                   if (isAdmin) ...[
                     const SizedBox(width: 6),
-                    const Icon(Icons.verified_rounded, color: Color(0xFF3B82F6), size: 18),
+                    const Icon(Icons.verified_rounded, color: Color(0xFF3B82F6), size: 20),
                   ],
                 ],
               ),
-              const SizedBox(height: 4),
 
               // District & Aspirant Subtitle (Strictly in English)
-              Text(
-                isAdmin
-                    ? '🛡️ Prashnix Official • Police Bharti Cell'
-                    : '📍 ${_resolvedDistrict ?? widget.district} • Police Bharti Aspirant',
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    isAdmin
+                        ? '🛡️ Prashnix Official • Police Bharti Cell'
+                        : '📍 ${_resolvedDistrict ?? widget.district} • Police Bharti Aspirant',
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
 
               // League Banner Card
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      tierColor.withValues(alpha: isDark ? 0.25 : 0.12),
-                      tierColor.withValues(alpha: isDark ? 0.10 : 0.04),
+                      tierColor.withValues(alpha: isDark ? 0.30 : 0.16),
+                      tierColor.withValues(alpha: isDark ? 0.12 : 0.05),
+                      isDark ? const Color(0xFF1E293B) : Colors.white,
                     ],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: tierColor.withValues(alpha: 0.3)),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: tierColor.withValues(alpha: 0.38), width: 1.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: tierColor.withValues(alpha: isDark ? 0.18 : 0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
-                    Image.asset(
-                      badgeAsset,
-                      width: 44,
-                      height: 44,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Icon(Icons.shield_rounded, color: tierColor, size: 36),
+                    Container(
+                      width: 48,
+                      height: 48,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF0F172A).withValues(alpha: 0.5) : Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: tierColor.withValues(alpha: 0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        badgeAsset,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Icon(Icons.shield_rounded, color: tierColor, size: 36),
+                      ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '${_resolvedTier.toUpperCase()} LEAGUE',
-                            style: TextStyle(
-                              fontFamily: 'Prashnix Sans',
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
-                            ),
+                          Row(
+                            children: [
+                              Text(
+                                '${_resolvedTier.toUpperCase()} LEAGUE',
+                                style: TextStyle(
+                                  fontFamily: 'Prashnix Sans',
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                  letterSpacing: 0.4,
+                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                ),
+                              ),
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: tierColor.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: tierColor.withValues(alpha: 0.35)),
+                                ),
+                                child: Text(
+                                  'Tier ${_getTierNumber(_resolvedTier)}/6',
+                                  style: TextStyle(
+                                    fontFamily: 'Prashnix Sans',
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: tierColor,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             'Active Aspirant • Division Rank Standing',
                             style: TextStyle(
                               fontSize: 11,
-                              color: isDark ? Colors.white70 : const Color(0xFF475569),
+                              fontWeight: FontWeight.w500,
+                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                             ),
                           ),
                         ],
@@ -671,49 +819,129 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
               const SizedBox(height: 20),
 
               // Strongest Subjects (Strictly in English)
-              Text(
-                'Strongest Subjects',
-                style: TextStyle(
-                  fontFamily: 'Prashnix Sans',
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Strongest Subjects',
+                    style: TextStyle(
+                      fontFamily: 'Prashnix Sans',
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.2,
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryGreen.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.25)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.bolt_rounded, size: 12, color: AppColors.primaryGreen),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Exam Readiness',
+                          style: TextStyle(
+                            fontFamily: 'Prashnix Sans',
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primaryGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _buildSubjectBar(
+                title: 'Marathi Grammar & Vocabulary',
+                progress: 0.94,
+                percentText: '94%',
+                startColor: const Color(0xFF10B981),
+                endColor: const Color(0xFF059669),
+                icon: '📚',
+                masteryLabel: 'Mastery Level 5 • Elite',
+                isDark: isDark,
               ),
               const SizedBox(height: 10),
-              _buildSubjectBar('Marathi Grammar & Vocabulary', 0.94, '94%', AppColors.green, isDark),
-              const SizedBox(height: 8),
-              _buildSubjectBar('Mental Ability & Reasoning', 0.88, '88%', AppColors.blue, isDark),
-              const SizedBox(height: 8),
-              _buildSubjectBar('Police Administration & GK', 0.82, '82%', AppColors.orange, isDark),
-              const SizedBox(height: 8),
-              _buildSubjectBar('Mathematics & Numerical Ability', 0.78, '78%', const Color(0xFF8B5CF6), isDark),
+              _buildSubjectBar(
+                title: 'Mental Ability & Reasoning',
+                progress: 0.88,
+                percentText: '88%',
+                startColor: const Color(0xFF38BDF8),
+                endColor: const Color(0xFF2563EB),
+                icon: '🧠',
+                masteryLabel: 'Mastery Level 4 • Expert',
+                isDark: isDark,
+              ),
+              const SizedBox(height: 10),
+              _buildSubjectBar(
+                title: 'Police Administration & GK',
+                progress: 0.82,
+                percentText: '82%',
+                startColor: const Color(0xFFFBBF24),
+                endColor: const Color(0xFFEA580C),
+                icon: '🛡️',
+                masteryLabel: 'Mastery Level 4 • Skilled',
+                isDark: isDark,
+              ),
+              const SizedBox(height: 10),
+              _buildSubjectBar(
+                title: 'Mathematics & Numerical Ability',
+                progress: 0.78,
+                percentText: '78%',
+                startColor: const Color(0xFFA78BFA),
+                endColor: const Color(0xFF7C3AED),
+                icon: '📐',
+                masteryLabel: 'Mastery Level 3 • Proficient',
+                isDark: isDark,
+              ),
               const SizedBox(height: 20),
 
               // Earned Badges Showcase
-              Text(
-                'Earned Badges',
-                style: TextStyle(
-                  fontFamily: 'Prashnix Sans',
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Earned Badges',
+                    style: TextStyle(
+                      fontFamily: 'Prashnix Sans',
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.2,
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  Text(
+                    '5 Unlocked',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
                 child: Row(
                   children: [
                     _buildBadgePill('🏆 Centurion', '100+ Qs Solved', const Color(0xFFF59E0B), isDark),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     _buildBadgePill('⚡ Sharpshooter', 'High Accuracy Cadet', const Color(0xFF3B82F6), isDark),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     _buildBadgePill('🔥 Flame Keeper', 'Daily Streak Master', const Color(0xFFEF4444), isDark),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     _buildBadgePill('🛡️ Khaki Cadet', 'Maharashtra Police', const Color(0xFF10B981), isDark),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     _buildBadgePill('💎 Elite Vanguard', 'Division Contender', const Color(0xFF8B5CF6), isDark),
                   ],
                 ),
@@ -799,6 +1027,21 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                                   : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
                               width: 1.5,
                             ),
+                            boxShadow: _isLiked
+                                ? [
+                                    BoxShadow(
+                                      color: const Color(0xFFF43F5E).withValues(alpha: 0.25),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.03),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -851,9 +1094,13 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF10B981).withValues(alpha: 0.35),
-                                blurRadius: 10,
+                                color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                                blurRadius: 12,
                                 offset: const Offset(0, 4),
+                              ),
+                              const BoxShadow(
+                                color: Color(0xFF047857),
+                                offset: Offset(0, 2),
                               ),
                             ],
                           ),
@@ -895,42 +1142,65 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
   }) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1E293B) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-            width: 1,
+            width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 4,
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+            BoxShadow(
+              color: color.withValues(alpha: isDark ? 0.08 : 0.05),
+              blurRadius: 8,
               offset: const Offset(0, 2),
             ),
           ],
         ),
         child: Column(
           children: [
-            Text(icon, style: const TextStyle(fontSize: 20)),
-            const SizedBox(height: 4),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: isDark ? 0.2 : 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: color.withValues(alpha: 0.25),
+                  width: 1,
+                ),
+              ),
+              child: Center(
+                child: Text(icon, style: const TextStyle(fontSize: 18)),
+              ),
+            ),
+            const SizedBox(height: 8),
             Text(
               value,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Prashnix Sans',
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                fontSize: 14.5,
+                letterSpacing: -0.2,
                 color: isDark ? Colors.white : const Color(0xFF0F172A),
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
               label,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 10.5,
                 color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
               ),
             ),
           ],
@@ -939,51 +1209,188 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
     );
   }
 
-  Widget _buildSubjectBar(String title, double progress, String percentText, Color color, bool isDark) {
+  Widget _buildCustomProgressBar({
+    required double progress,
+    required Color startColor,
+    required Color endColor,
+    required bool isDark,
+  }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      height: 10,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
+        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final clamped = progress.clamp(0.0, 1.0);
+          final barWidth = constraints.maxWidth * clamped;
+          return Stack(
+            children: [
+              // Filled Gradient Capsule
+              Container(
+                width: barWidth,
+                height: 10,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [startColor, endColor],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: endColor.withValues(alpha: 0.45),
+                      blurRadius: 6,
+                      offset: const Offset(0, 1.5),
+                    ),
+                  ],
+                ),
+              ),
+              // Top Gloss Reflection (Tactile 3D Candy/Pill Highlight)
+              if (barWidth > 12)
+                Positioned(
+                  top: 1.5,
+                  left: 3,
+                  width: math.max(0, barWidth - 6),
+                  child: Container(
+                    height: 2.5,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSubjectBar({
+    required String title,
+    required double progress,
+    required String percentText,
+    required Color startColor,
+    required Color endColor,
+    required String icon,
+    required String masteryLabel,
+    required bool isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+          BoxShadow(
+            color: startColor.withValues(alpha: isDark ? 0.08 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  title,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+              // Icon Squircle with subtle gradient wash
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      startColor.withValues(alpha: isDark ? 0.28 : 0.16),
+                      endColor.withValues(alpha: isDark ? 0.14 : 0.08),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: startColor.withValues(alpha: 0.35),
+                    width: 1,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    icon,
+                    style: const TextStyle(fontSize: 17),
                   ),
                 ),
               ),
+              const SizedBox(width: 10),
+              // Subject Title and Mastery Tag
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Prashnix Sans',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      masteryLabel,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(width: 8),
-              Text(
-                percentText,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.bold,
-                  color: color,
+              // Percentage Pill Badge
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                decoration: BoxDecoration(
+                  color: startColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: startColor.withValues(alpha: 0.4),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  percentText,
+                  style: TextStyle(
+                    fontFamily: 'Prashnix Sans',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: startColor,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-                minHeight: 6,
-              backgroundColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
+          const SizedBox(height: 10),
+          // Lush Multi-Stop Capsule Progress Bar
+          _buildCustomProgressBar(
+            progress: progress,
+            startColor: startColor,
+            endColor: endColor,
+            isDark: isDark,
           ),
         ],
       ),
@@ -992,11 +1399,29 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
 
   Widget _buildBadgePill(String title, String subtitle, Color color, bool isDark) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.2 : 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        gradient: LinearGradient(
+          colors: [
+            color.withValues(alpha: isDark ? 0.22 : 0.12),
+            color.withValues(alpha: isDark ? 0.10 : 0.04),
+            isDark ? const Color(0xFF1E293B) : Colors.white,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: color.withValues(alpha: 0.35),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: isDark ? 0.12 : 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1004,16 +1429,19 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
           Text(
             title,
             style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
+              fontFamily: 'Prashnix Sans',
+              fontWeight: FontWeight.w800,
+              fontSize: 12.5,
               color: color,
             ),
           ),
+          const SizedBox(height: 2),
           Text(
             subtitle,
             style: TextStyle(
-              fontSize: 10,
-              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             ),
           ),
         ],

@@ -134,6 +134,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Cheered!'), findsOneWidget);
   });
+
+  testWidgets('UserProfileBottomSheet displays premium subject mastery bars with icons and levels', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: UserProfileBottomSheet(
+              username: 'Vikram',
+              district: 'Kolhapur',
+              leagueTier: 'gold',
+              streakDays: 7,
+              totalXp: 3000,
+              accuracyPercentage: 80,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Verify section header and badge
+    expect(find.text('Strongest Subjects'), findsOneWidget);
+    expect(find.text('Exam Readiness'), findsOneWidget);
+
+    // Verify subject icons
+    expect(find.text('📚'), findsOneWidget);
+    expect(find.text('🧠'), findsOneWidget);
+    expect(find.text('🛡️'), findsOneWidget);
+    expect(find.text('📐'), findsOneWidget);
+
+    // Verify mastery levels
+    expect(find.text('Mastery Level 5 • Elite'), findsOneWidget);
+    expect(find.text('Mastery Level 4 • Expert'), findsOneWidget);
+    expect(find.text('Mastery Level 4 • Skilled'), findsOneWidget);
+    expect(find.text('Mastery Level 3 • Proficient'), findsOneWidget);
+
+    // Verify percentages
+    expect(find.text('94%'), findsOneWidget);
+    expect(find.text('88%'), findsOneWidget);
+    expect(find.text('82%'), findsOneWidget);
+    expect(find.text('78%'), findsOneWidget);
+
+    // Verify tier indicator
+    expect(find.text('Tier 3/6'), findsOneWidget);
+  });
 }
 
 class MockUserStore extends UserStore {
