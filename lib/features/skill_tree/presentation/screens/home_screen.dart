@@ -1144,9 +1144,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
         children: [
-          // 1. Render stepping dots between node i and node i + 1
+          // 1. Render light grey connecting lines between node i and node i + 1
           for (int i = 0; i < nodes.length - 1; i++) ...[
-            _buildSteppingDotsBetween(
+            _buildNodeConnectorBetween(
               index: i,
               centerX: centerX,
               topPadding: topPadding,
@@ -1173,7 +1173,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildSteppingDotsBetween({
+  Widget _buildNodeConnectorBetween({
     required int index,
     required double centerX,
     required double topPadding,
@@ -1197,20 +1197,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final double ux = dx / dist;
     final double uy = dy / dist;
 
-    // Node outer radii with safety clearance margin
+    // Node outer radii: for active node with pulsing ring (size 114 -> r=57+5=62),
+    // and for regular 80px nodes (r=40 -> 38 to tuck seamlessly under the border)
     final bool isAActive = nodeA.status == NodeStatus.active;
     final bool isBActive = nodeB.status == NodeStatus.active;
-    final double radiusA = (isAActive ? 44.0 : 40.0) + 8.0;
-    final double radiusB = (isBActive ? 44.0 : 40.0) + 8.0;
+    final double radiusA = isAActive ? 62.0 : 38.0;
+    final double radiusB = isBActive ? 62.0 : 38.0;
 
     final Offset startPoint = Offset(cxA + ux * radiusA, cyA + uy * radiusA);
     final Offset endPoint = Offset(cxB - ux * radiusB, cyB - uy * radiusB);
 
     return Positioned.fill(
-      child: PrashnixSteppingDots(
-        count: 3,
+      child: PrashnixNodeConnector(
         startOffset: startPoint,
         endOffset: endPoint,
+        strokeWidth: 5.0,
       ),
     );
   }

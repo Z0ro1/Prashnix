@@ -1,65 +1,95 @@
 import 'package:flutter/material.dart';
-import '../theme/prashnix_colors.dart';
 
-class PrashnixSteppingDots extends StatelessWidget {
-  final int count;
+/// Connects two roadmap path nodes with a sleek, rounded light grey line.
+class PrashnixNodeConnector extends StatelessWidget {
   final Offset startOffset;
   final Offset endOffset;
+  final Color? color;
+  final double strokeWidth;
 
-  const PrashnixSteppingDots({
+  const PrashnixNodeConnector({
     super.key,
-    required this.count,
     required this.startOffset,
     required this.endOffset,
+    this.color,
+    this.strokeWidth = 5.0,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final defaultColor = isDark
+        ? const Color(0xFF2D3748)
+        : const Color(0xFFE2E8F0); // Sleek, modern light grey
+
     return CustomPaint(
-      painter: _SteppingDotsPainter(
-        count: count,
+      painter: _NodeConnectorPainter(
         start: startOffset,
         end: endOffset,
-        color: isDark ? const Color(0xFF283B46) : PrashnixColors.steppingDot,
+        color: color ?? defaultColor,
+        strokeWidth: strokeWidth,
       ),
     );
   }
 }
 
-class _SteppingDotsPainter extends CustomPainter {
-  final int count;
+class _NodeConnectorPainter extends CustomPainter {
   final Offset start;
   final Offset end;
   final Color color;
+  final double strokeWidth;
 
-  _SteppingDotsPainter({
-    required this.count,
+  _NodeConnectorPainter({
     required this.start,
     required this.end,
     required this.color,
+    required this.strokeWidth,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
-      ..style = PaintingStyle.fill;
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
-    const double radius = 4.0; // 8px diameter
-
-    for (int i = 1; i <= count; i++) {
-      final double t = i / (count + 1);
-      final double x = start.dx + (end.dx - start.dx) * t;
-      final double y = start.dy + (end.dy - start.dy) * t;
-      canvas.drawCircle(Offset(x, y), radius, paint);
-    }
+    canvas.drawLine(start, end, paint);
   }
 
   @override
-  bool shouldRepaint(covariant _SteppingDotsPainter oldDelegate) =>
+  bool shouldRepaint(covariant _NodeConnectorPainter oldDelegate) =>
       oldDelegate.start != start ||
       oldDelegate.end != end ||
-      oldDelegate.count != count ||
-      oldDelegate.color != color;
+      oldDelegate.color != color ||
+      oldDelegate.strokeWidth != strokeWidth;
+}
+
+/// Backwards compatibility alias for PrashnixNodeConnector
+class PrashnixSteppingDots extends StatelessWidget {
+  final int count;
+  final Offset startOffset;
+  final Offset endOffset;
+  final Color? color;
+  final double strokeWidth;
+
+  const PrashnixSteppingDots({
+    super.key,
+    this.count = 3,
+    required this.startOffset,
+    required this.endOffset,
+    this.color,
+    this.strokeWidth = 5.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return PrashnixNodeConnector(
+      startOffset: startOffset,
+      endOffset: endOffset,
+      color: color,
+      strokeWidth: strokeWidth,
+    );
+  }
 }
