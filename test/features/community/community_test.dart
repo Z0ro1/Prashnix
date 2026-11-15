@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prashnix/features/community/domain/models/community_item_model.dart';
 import 'package:prashnix/features/community/domain/models/community_message_model.dart';
+import 'package:prashnix/features/community/presentation/providers/community_provider.dart';
+import 'package:prashnix/features/community/presentation/screens/community_screen.dart';
 import 'package:prashnix/features/community/presentation/widgets/image_viewer_dialog.dart';
+
+class _FakeCommunityChatNotifier extends CommunityChatNotifier {
+  @override
+  CommunityChatState build() {
+    return const CommunityChatState();
+  }
+}
 
 void main() {
   group('CommunityMessageModel', () {
@@ -13,40 +23,40 @@ void main() {
       expect(CommunityMessageModel.validateTextAndEmoji('🔥💯💪'), isNull);
 
       // Rejects empty
-      expect(CommunityMessageModel.validateTextAndEmoji('   '), contains('कृपया संदेश प्रविष्ट करा'));
+      expect(CommunityMessageModel.validateTextAndEmoji('   '), contains('Please enter a message'));
 
-      // Rejects length > 280
-      final longText = 'अ' * 281;
-      expect(CommunityMessageModel.validateTextAndEmoji(longText), contains('२८० अक्षरांपेक्षा मोठा असू शकत नाही'));
+      // Rejects length > 150
+      final longText = 'A' * 151;
+      expect(CommunityMessageModel.validateTextAndEmoji(longText), contains('Message cannot exceed 150 characters'));
 
       // Rejects links/URLs
-      expect(CommunityMessageModel.validateTextAndEmoji('Visit https://example.com'), contains('कोणतीही लिंक अनुमत नाही'));
-      expect(CommunityMessageModel.validateTextAndEmoji('Check www.prashnix.in'), contains('कोणतीही लिंक अनुमत नाही'));
-      expect(CommunityMessageModel.validateTextAndEmoji('Join t.me/police_bharti'), contains('कोणतीही लिंक अनुमत नाही'));
+      expect(CommunityMessageModel.validateTextAndEmoji('Visit https://example.com'), contains('external links are not allowed'));
+      expect(CommunityMessageModel.validateTextAndEmoji('Check www.prashnix.in'), contains('external links are not allowed'));
+      expect(CommunityMessageModel.validateTextAndEmoji('Join t.me/police_bharti'), contains('external links are not allowed'));
 
       // Rejects HTML / script tags
-      expect(CommunityMessageModel.validateTextAndEmoji('Hello <script>alert(1)</script>'), contains('विशेष टॅग किंवा कोड अनुमत नाही'));
+      expect(CommunityMessageModel.validateTextAndEmoji('Hello <script>alert(1)</script>'), contains('Special tags or code are not allowed'));
     });
 
     test('blocks malicious injection, protocols and loophole exploits', () {
       // JavaScript protocol injection
-      expect(CommunityMessageModel.validateTextAndEmoji('javascript:alert(1)'), contains('कोणतीही लिंक अनुमत नाही'));
+      expect(CommunityMessageModel.validateTextAndEmoji('javascript:alert(1)'), contains('external links are not allowed'));
 
       // Data URI injection
-      expect(CommunityMessageModel.validateTextAndEmoji('data:image/png;base64,12345'), contains('कोणतीही लिंक अनुमत नाही'));
-      expect(CommunityMessageModel.validateTextAndEmoji('data:text/html,<script>alert(1)</script>'), contains('विशेष टॅग किंवा कोड अनुमत नाही'));
+      expect(CommunityMessageModel.validateTextAndEmoji('data:image/png;base64,12345'), contains('external links are not allowed'));
+      expect(CommunityMessageModel.validateTextAndEmoji('data:text/html,<script>alert(1)</script>'), contains('Special tags or code are not allowed'));
 
       // Obfuscated / alternate protocols
-      expect(CommunityMessageModel.validateTextAndEmoji('ftp://files.com/leak'), contains('कोणतीही लिंक अनुमत नाही'));
-      expect(CommunityMessageModel.validateTextAndEmoji('file:///etc/passwd'), contains('कोणतीही लिंक अनुमत नाही'));
+      expect(CommunityMessageModel.validateTextAndEmoji('ftp://files.com/leak'), contains('external links are not allowed'));
+      expect(CommunityMessageModel.validateTextAndEmoji('file:///etc/passwd'), contains('external links are not allowed'));
 
       // HTML tags evasion
-      expect(CommunityMessageModel.validateTextAndEmoji('<img src=x onerror=alert(1)>'), contains('विशेष टॅग किंवा कोड अनुमत नाही'));
-      expect(CommunityMessageModel.validateTextAndEmoji('<iframe src="evil.com"></iframe>'), contains('विशेष टॅग किंवा कोड अनुमत नाही'));
+      expect(CommunityMessageModel.validateTextAndEmoji('<img src=x onerror=alert(1)>'), contains('Special tags or code are not allowed'));
+      expect(CommunityMessageModel.validateTextAndEmoji('<iframe src="evil.com"></iframe>'), contains('Special tags or code are not allowed'));
 
       // URL shorteners and domains
-      expect(CommunityMessageModel.validateTextAndEmoji('Go to bit.ly/12345'), contains('कोणतीही लिंक अनुमत नाही'));
-      expect(CommunityMessageModel.validateTextAndEmoji('Check test.org/page'), contains('कोणतीही लिंक अनुमत नाही'));
+      expect(CommunityMessageModel.validateTextAndEmoji('Go to bit.ly/12345'), contains('external links are not allowed'));
+      expect(CommunityMessageModel.validateTextAndEmoji('Check test.org/page'), contains('external links are not allowed'));
     });
 
     test('sanitizeMessage collapses newline floods and trims whitespace', () {
@@ -69,35 +79,35 @@ void main() {
       // Message from 5 minutes ago -> NOT expired, 25 mins remaining
       final msg5Min = CommunityMessageModel(
         id: '1',
-        username: 'सत्यम',
-        message: 'सराव पूर्ण!',
+        username: 'Satyam',
+        message: 'Study done!',
         createdAt: now.subtract(const Duration(minutes: 5)),
       );
       expect(msg5Min.isExpired, isFalse);
       expect(msg5Min.remainingMinutes, 25);
-      expect(msg5Min.remainingFormatted, '२५ मि शिल्लक');
+      expect(msg5Min.remainingFormatted, '25m left');
 
       // Message from 29 minutes ago -> NOT expired, 1 min remaining
       final msg29Min = CommunityMessageModel(
         id: '2',
-        username: 'रोहित',
-        message: 'शुभ सकाळ!',
+        username: 'Rohit',
+        message: 'Good morning!',
         createdAt: now.subtract(const Duration(minutes: 29)),
       );
       expect(msg29Min.isExpired, isFalse);
       expect(msg29Min.remainingMinutes, 1);
-      expect(msg29Min.remainingFormatted, '१ मिनिट शिल्लक');
+      expect(msg29Min.remainingFormatted, '1m left');
 
       // Message from 31 minutes ago -> EXPIRED
       final msg31Min = CommunityMessageModel(
         id: '3',
-        username: 'विकास',
-        message: 'नमस्कार',
+        username: 'Vikas',
+        message: 'Hello',
         createdAt: now.subtract(const Duration(minutes: 31)),
       );
       expect(msg31Min.isExpired, isTrue);
       expect(msg31Min.remainingMinutes, 0);
-      expect(msg31Min.remainingFormatted, 'कालबाह्य');
+      expect(msg31Min.remainingFormatted, 'Expired');
     });
 
     test('serializes and deserializes JSON correctly', () {
@@ -201,7 +211,7 @@ void main() {
       expect(find.text('मराठी व्याकरण, सामान्य ज्ञान, बुद्धिमत्ता व गणित'), findsOneWidget);
 
       // Check zoom hint
-      expect(find.text('मोठे करण्यासाठी दोन बोटांनी झूम करा (Pinch to Zoom)'), findsOneWidget);
+      expect(find.text('Pinch to zoom in / out'), findsOneWidget);
 
       // Check close button and tap to dismiss
       final closeButton = find.byIcon(Icons.close_rounded);
@@ -212,6 +222,39 @@ void main() {
 
       // Dialog should be dismissed
       expect(find.text('पोलीस भरती अभ्यासक्रम तक्ता'), findsNothing);
+    });
+  });
+
+  group('CommunityScreen Quick Emoji', () {
+    testWidgets('tapping quick emoji without prior text field focus does not crash and inserts emoji', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            communityChatProvider.overrideWith(() => _FakeCommunityChatNotifier()),
+            communityItemsProvider(null).overrideWith((ref) async => []),
+            communityItemsProvider(CommunityItemType.image).overrideWith((ref) async => []),
+            communityItemsProvider(CommunityItemType.studyTip).overrideWith((ref) async => []),
+          ],
+          child: const MaterialApp(
+            home: CommunityScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Find quick emoji '👍'
+      final emojiFinder = find.text('👍');
+      expect(emojiFinder, findsOneWidget);
+
+      // Tap emoji without focusing the text field
+      await tester.tap(emojiFinder);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Verify text field now contains '👍' and no RangeError or crash happened
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.controller?.text, '👍');
     });
   });
 }

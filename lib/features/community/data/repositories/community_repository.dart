@@ -91,7 +91,7 @@ class CommunityRepository {
     final sanitizedMessage = CommunityMessageModel.sanitizeMessage(message);
     final payload = {
       if (userId != null && userId.isNotEmpty) 'user_id': userId,
-      'username': username.trim().isNotEmpty ? username.trim() : 'स्पर्धक',
+      'username': username.trim().isNotEmpty ? username.trim() : 'Aspirant',
       if (avatarUrl != null && avatarUrl.isNotEmpty) 'avatar_url': avatarUrl,
       'league_tier': leagueTier.toLowerCase(),
       'message': sanitizedMessage,

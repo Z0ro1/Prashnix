@@ -90,7 +90,7 @@ class ImageViewerDialog extends StatelessWidget {
                                   Icon(Icons.broken_image_rounded, color: Colors.white54, size: 48),
                                   SizedBox(height: 8),
                                   Text(
-                                    'प्रतिमा लोड करण्यास अडचण आली',
+                                    'Failed to load image',
                                     style: TextStyle(color: Colors.white70, fontSize: 13),
                                   ),
                                 ],
@@ -114,7 +114,7 @@ class ImageViewerDialog extends StatelessWidget {
               Icon(Icons.pinch_outlined, size: 14, color: Colors.white54),
               SizedBox(width: 4),
               Text(
-                'मोठे करण्यासाठी दोन बोटांनी झूम करा (Pinch to Zoom)',
+                'Pinch to zoom in / out',
                 style: TextStyle(color: Colors.white54, fontSize: 11),
               ),
             ],

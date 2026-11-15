@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,15 +28,30 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
 
+  int _cooldownSecondsRemaining = 0;
+  Timer? _cooldownTimer;
+
   static const List<String> _quickEmojis = [
     '👍', '🔥', '👮‍♂️', '🎯', '🇮🇳', '📚', '💪', '💯', '👏', '🙌'
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _chatController.addListener(_onTextChanged);
+  }
+
+  void _onTextChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _chatController.removeListener(_onTextChanged);
     _chatController.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
+    _cooldownTimer?.cancel();
     super.dispose();
   }
 
@@ -51,19 +67,17 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     });
   }
 
-  DateTime? _lastMessageSentAt;
-
   Future<void> _handleSendMessage() async {
     // 1. Guard against in-flight double submits
     if (ref.read(communityChatProvider).isSending) return;
 
-    // 2. Throttle against rapid spamming (minimum 1.2s between messages)
-    final now = DateTime.now();
-    if (_lastMessageSentAt != null && now.difference(_lastMessageSentAt!).inMilliseconds < 1200) {
+    // 2. Throttle against rapid spamming with 30s cooldown
+    if (_cooldownSecondsRemaining > 0) {
+      HapticFeedback.lightImpact();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('कृपया नवीन संदेश पाठवण्यापूर्वी क्षणभर थांबा.'),
-          duration: const Duration(seconds: 1),
+          content: Text('Please wait ${_cooldownSecondsRemaining}s before sending another message.'),
+          duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
@@ -89,7 +103,6 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       return;
     }
 
-    _lastMessageSentAt = now;
     HapticFeedback.lightImpact();
     PrashnixAudioService.playTap();
 
@@ -97,6 +110,27 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     final success = await ref.read(communityChatProvider.notifier).sendMessage(sanitized);
     if (success) {
       _scrollToBottom();
+      // Start 30-second cooldown timer
+      setState(() {
+        _cooldownSecondsRemaining = 30;
+      });
+      _cooldownTimer?.cancel();
+      _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
+        if (_cooldownSecondsRemaining > 1) {
+          setState(() {
+            _cooldownSecondsRemaining--;
+          });
+        } else {
+          setState(() {
+            _cooldownSecondsRemaining = 0;
+          });
+          timer.cancel();
+        }
+      });
     } else {
       final error = ref.read(communityChatProvider).errorMessage;
       if (mounted && error != null) {
@@ -114,10 +148,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   void _insertEmoji(String emoji) {
     HapticFeedback.selectionClick();
     final text = _chatController.text;
-    if (text.length + emoji.length > 280) {
+    if (text.length + emoji.length > 150) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('संदेश मर्यादा २८० अक्षरांची आहे.'),
+          content: const Text('Message limit is 150 characters.'),
           duration: const Duration(seconds: 1),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -127,10 +161,22 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     }
 
     final selection = _chatController.selection;
-    final newText = selection.textBefore(text) + emoji + selection.textAfter(text);
+    if (!selection.isValid || selection.baseOffset < 0) {
+      // Field was never focused; append emoji to the end of the text
+      final newText = text + emoji;
+      _chatController.value = TextEditingValue(
+        text: newText,
+        selection: TextSelection.collapsed(offset: newText.length),
+      );
+      return;
+    }
+
+    final start = selection.start;
+    final end = selection.end;
+    final newText = text.replaceRange(start, end, emoji);
     _chatController.value = TextEditingValue(
       text: newText,
-      selection: TextSelection.collapsed(offset: selection.baseOffset + emoji.length),
+      selection: TextSelection.collapsed(offset: start + emoji.length),
     );
   }
 
@@ -189,7 +235,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
               Row(
                 children: [
                   Text(
-                    'पोलीस समुदाय',
+                    'Police Community',
                     style: TextStyle(
                       fontFamily: 'Prashnix Sans',
                       fontSize: 18,
@@ -224,7 +270,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 ],
               ),
               Text(
-                'थेट संवाद • अभ्यास चित्रे • अधिकृत सूचना',
+                'Live Chat • Study Materials • Official Notices',
                 style: TextStyle(
                   fontSize: 11,
                   color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
@@ -252,10 +298,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
 
   Widget _buildSegmentedTabs(bool isDark) {
     final tabs = [
-      {'label': 'थेट गप्पा', 'icon': CupertinoIcons.bubble_left_bubble_right_fill},
-      {'label': 'सूचना व घोषणा', 'icon': CupertinoIcons.bell_fill},
-      {'label': 'अभ्यास चित्रे', 'icon': CupertinoIcons.photo_fill_on_rectangle_fill},
-      {'label': 'चालू घडामोडी', 'icon': CupertinoIcons.lightbulb_fill},
+      {'label': 'Live Chat', 'icon': CupertinoIcons.bubble_left_bubble_right_fill},
+      {'label': 'Notices', 'icon': CupertinoIcons.bell_fill},
+      {'label': 'Study Charts', 'icon': CupertinoIcons.photo_fill_on_rectangle_fill},
+      {'label': 'Study Tips', 'icon': CupertinoIcons.lightbulb_fill},
     ];
 
     return Container(
@@ -356,7 +402,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'सर्व संदेश ३० मिनिटांनंतर आपोआप नष्ट होतात. केवळ मजकूर आणि इमोजी अनुमत आहेत.',
+                    'All messages auto-expire after 30 minutes. Text & emojis only.',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -428,7 +474,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'सध्या चॅटमध्ये कोणताही संदेश नाही',
+                    'No messages yet',
                     style: TextStyle(
                       fontFamily: 'Prashnix Sans',
                       fontSize: 16,
@@ -438,12 +484,20 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '३० मिनिटांतील सर्व जुने संदेश कालबाह्य झाले आहेत.\nअभ्यासाबद्दल सर्वप्रथम बोला!',
+                    'Messages expire automatically after 30 minutes.\nBe the first to say hello to fellow aspirants!',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
                       color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
                       height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Pull down to refresh',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? Colors.white38 : Colors.grey.shade400,
                     ),
                   ),
                 ],
@@ -524,7 +578,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                         border: Border.all(color: tierColor.withValues(alpha: 0.3), width: 1),
                       ),
                       child: Text(
-                        _getTierMarathi(msg.leagueTier),
+                        _getTierName(msg.leagueTier),
                         style: TextStyle(
                           color: tierColor,
                           fontSize: 9.5,
@@ -609,31 +663,35 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     }
   }
 
-  String _getTierMarathi(String tier) {
+  String _getTierName(String tier) {
     switch (tier.toLowerCase()) {
       case 'champion':
-        return 'चॅम्पियन';
+        return 'Champion';
       case 'diamond':
-        return 'डायमंड';
+        return 'Diamond';
       case 'platinum':
-        return 'प्लॅटिनम';
+        return 'Platinum';
       case 'gold':
-        return 'गोल्ड';
+        return 'Gold';
       case 'silver':
-        return 'सिल्व्हर';
+        return 'Silver';
       case 'bronze':
       default:
-        return 'ब्राँझ';
+        return 'Bronze';
     }
   }
 
   Widget _buildChatInputArea(bool isDark, bool isSending) {
+    final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+    // Lift input area completely above the floating bottom navigation bar
+    final bottomNavClearance = MediaQuery.of(context).padding.bottom + 96.0;
+
     return Container(
       padding: EdgeInsets.only(
         left: 12,
         right: 12,
         top: 8,
-        bottom: MediaQuery.of(context).viewInsets.bottom > 0 ? 8 : 24,
+        bottom: isKeyboardOpen ? 10.0 : bottomNavClearance,
       ),
       decoration: BoxDecoration(
         color: isDark ? AppColors.surfaceDark : Colors.white,
@@ -675,6 +733,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
 
           // Text Field & Send Button
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Container(
@@ -687,47 +746,87 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       width: 1,
                     ),
                   ),
-                  child: TextField(
-                    controller: _chatController,
-                    focusNode: _focusNode,
-                    maxLength: 280,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: 'केवळ मजकूर किंवा इमोजी टाइप करा...',
-                      hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                      border: InputBorder.none,
-                      counterText: '',
-                      contentPadding: EdgeInsets.symmetric(vertical: 10),
-                    ),
-                    onSubmitted: (_) => _handleSendMessage(),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _chatController,
+                          focusNode: _focusNode,
+                          maxLength: 150,
+                          maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: 'Type a message or emoji...',
+                            hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                            border: InputBorder.none,
+                            counterText: '',
+                            contentPadding: EdgeInsets.symmetric(vertical: 10),
+                          ),
+                          onSubmitted: (_) => _handleSendMessage(),
+                        ),
+                      ),
+                      // Character Counter indicator
+                      Text(
+                        '${_chatController.text.length}/150',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: _chatController.text.length > 135
+                              ? AppColors.red
+                              : (isDark ? Colors.white38 : Colors.grey.shade400),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               const SizedBox(width: 8),
 
-              // Send Action Button
+              // Send Action Button with Cooldown & Progress
               GestureDetector(
-                onTap: isSending ? null : _handleSendMessage,
-                child: Container(
+                onTap: isSending || _cooldownSecondsRemaining > 0
+                    ? () {
+                        if (_cooldownSecondsRemaining > 0) {
+                          HapticFeedback.lightImpact();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Please wait ${_cooldownSecondsRemaining}s before sending again.'),
+                              duration: const Duration(seconds: 1),
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          );
+                        }
+                      }
+                    : _handleSendMessage,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFEC4899), Color(0xFFBE185D)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    gradient: _cooldownSecondsRemaining > 0
+                        ? null
+                        : const LinearGradient(
+                            colors: [Color(0xFFEC4899), Color(0xFFBE185D)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                    color: _cooldownSecondsRemaining > 0
+                        ? (isDark ? const Color(0xFF334155) : const Color(0xFF94A3B8))
+                        : null,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFEC4899).withValues(alpha: 0.35),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+                    boxShadow: _cooldownSecondsRemaining > 0
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: const Color(0xFFEC4899).withValues(alpha: 0.35),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                   ),
                   alignment: Alignment.center,
                   child: isSending
@@ -736,7 +835,16 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                           height: 18,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
-                      : const Icon(CupertinoIcons.paperplane_fill, color: Colors.white, size: 18),
+                      : _cooldownSecondsRemaining > 0
+                          ? Text(
+                              '${_cooldownSecondsRemaining}s',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            )
+                          : const Icon(CupertinoIcons.paperplane_fill, color: Colors.white, size: 18),
                 ),
               ),
             ],
@@ -774,7 +882,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       size: 40, color: Colors.red.shade300),
                   const SizedBox(height: 10),
                   Text(
-                    'माहिती आणताना अडचण आली: $e',
+                    'Failed to load notices: $e',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
@@ -790,7 +898,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     ),
                     onPressed: () => ref.invalidate(communityItemsProvider(null)),
                     icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('पुन्हा प्रयत्न करा'),
+                    label: const Text('Try Again'),
                   ),
                 ],
               ),
@@ -818,7 +926,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                           color: isDark ? Colors.white24 : Colors.grey.shade400),
                       const SizedBox(height: 12),
                       Text(
-                        'कोणतीही नवीन सूचना नाही.',
+                        'No new notices available.',
                         style: TextStyle(
                           color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
                           fontSize: 14,
@@ -826,7 +934,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'रिफ्रेश करण्यासाठी खाली ओढा',
+                        'Pull down to refresh',
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark ? Colors.white38 : Colors.grey.shade400,
@@ -841,7 +949,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
 
           return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
             itemCount: notices.length,
             itemBuilder: (context, index) {
               final item = notices[index];
@@ -947,7 +1055,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: const [
                               Text(
-                                'अधिक माहिती पहा',
+                                'View Details',
                                 style: TextStyle(
                                   color: Color(0xFF2563EB),
                                   fontWeight: FontWeight.bold,
@@ -999,7 +1107,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       size: 40, color: Colors.red.shade300),
                   const SizedBox(height: 10),
                   Text(
-                    'चित्रे आणताना अडचण आली: $e',
+                    'Failed to load charts: $e',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
@@ -1015,7 +1123,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     ),
                     onPressed: () => ref.invalidate(communityItemsProvider(CommunityItemType.image)),
                     icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('पुन्हा प्रयत्न करा'),
+                    label: const Text('Try Again'),
                   ),
                 ],
               ),
@@ -1037,7 +1145,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                           color: isDark ? Colors.white24 : Colors.grey.shade400),
                       const SizedBox(height: 12),
                       Text(
-                        'सध्या कोणतीही चित्रे उपलब्ध नाहीत.',
+                        'No study charts available right now.',
                         style: TextStyle(
                           color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
                           fontSize: 14,
@@ -1045,7 +1153,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'रिफ्रेश करण्यासाठी खाली ओढा',
+                        'Pull down to refresh',
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark ? Colors.white38 : Colors.grey.shade400,
@@ -1060,7 +1168,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
 
           return GridView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
               mainAxisSpacing: 14,
@@ -1178,7 +1286,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                                 Icon(CupertinoIcons.zoom_in, size: 12, color: Color(0xFFEC4899)),
                                 SizedBox(width: 4),
                                 Text(
-                                  'मोठे करून पहा',
+                                  'Tap to expand',
                                   style: TextStyle(
                                     color: Color(0xFFEC4899),
                                     fontSize: 10,
@@ -1229,7 +1337,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       size: 40, color: Colors.red.shade300),
                   const SizedBox(height: 10),
                   Text(
-                    'माहिती आणताना अडचण आली: $e',
+                    'Failed to load study tips: $e',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
@@ -1245,7 +1353,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     ),
                     onPressed: () => ref.invalidate(communityItemsProvider(CommunityItemType.studyTip)),
                     icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('पुन्हा प्रयत्न करा'),
+                    label: const Text('Try Again'),
                   ),
                 ],
               ),
@@ -1267,7 +1375,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                           color: isDark ? Colors.white24 : Colors.grey.shade400),
                       const SizedBox(height: 12),
                       Text(
-                        'सध्या कोणतीही माहिती उपलब्ध नाही.',
+                        'No study tips available right now.',
                         style: TextStyle(
                           color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
                           fontSize: 14,
@@ -1275,7 +1383,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'रिफ्रेश करण्यासाठी खाली ओढा',
+                        'Pull down to refresh',
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark ? Colors.white38 : Colors.grey.shade400,
@@ -1290,7 +1398,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
 
           return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
             itemCount: tips.length,
             itemBuilder: (context, index) {
               final tip = tips[index];

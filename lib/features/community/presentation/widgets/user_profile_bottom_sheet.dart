@@ -980,7 +980,7 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: progress.clamp(0.0, 1.0),
-              minHeight: 6,
+                minHeight: 6,
               backgroundColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),

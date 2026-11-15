@@ -30,17 +30,12 @@ class CommunityMessageModel {
     return left.clamp(0, 30);
   }
 
-  /// Human-friendly Marathi countdown string.
+  /// Human-friendly countdown string in English.
   String get remainingFormatted {
     final left = remainingMinutes;
-    if (left <= 0) return 'कालबाह्य';
-    if (left == 1) return '१ मिनिट शिल्लक';
-    final marathiDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
-    final leftStr = left.toString().split('').map((char) {
-      final d = int.tryParse(char);
-      return d != null ? marathiDigits[d] : char;
-    }).join('');
-    return '$leftStr मि शिल्लक';
+    if (left <= 0) return 'Expired';
+    if (left == 1) return '1m left';
+    return '${left}m left';
   }
 
   factory CommunityMessageModel.fromJson(Map<String, dynamic> json) {
@@ -49,7 +44,7 @@ class CommunityMessageModel {
       userId: json['user_id']?.toString(),
       username: json['username']?.toString().trim().isNotEmpty == true
           ? json['username'].toString().trim()
-          : 'स्पर्धक',
+          : 'Aspirant',
       avatarUrl: json['avatar_url']?.toString(),
       leagueTier: json['league_tier']?.toString().toLowerCase() ?? 'bronze',
       message: json['message']?.toString() ?? '',
@@ -78,19 +73,19 @@ class CommunityMessageModel {
 
   /// Strict validator for Community Chat:
   /// ONLY text (Devanagari, Latin, Numbers, Standard Punctuation) and Emojis are allowed.
-  /// Disallows links, raw URLs, and HTML/script code.
+  /// Disallows links, raw URLs, and HTML/script code. Max 150 chars.
   static String? validateTextAndEmoji(String text) {
     final sanitized = sanitizeMessage(text);
     if (sanitized.isEmpty) {
-      return 'कृपया संदेश प्रविष्ट करा.';
+      return 'Please enter a message.';
     }
-    if (sanitized.length > 280) {
-      return 'संदेश २८० अक्षरांपेक्षा मोठा असू शकत नाही.';
+    if (sanitized.length > 150) {
+      return 'Message cannot exceed 150 characters.';
     }
 
     // Check for HTML/Script tags
     if (sanitized.contains('<') || sanitized.contains('>')) {
-      return 'विशेष टॅग किंवा कोड अनुमत नाही.';
+      return 'Special tags or code are not allowed.';
     }
 
     // Check for links, urls, protocols and evasion schemes
@@ -99,7 +94,7 @@ class CommunityMessageModel {
       caseSensitive: false,
     );
     if (urlRegex.hasMatch(sanitized)) {
-      return 'सुरक्षेच्या कारणास्तव चॅटमध्ये कोणतीही लिंक अनुमत नाही.';
+      return 'For security, external links are not allowed.';
     }
 
     return null; // Valid
