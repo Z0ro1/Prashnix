@@ -70,8 +70,23 @@ class QuizScreen extends ConsumerWidget {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted) return;
       if (!state.isLoading && state.status == QuizStatus.finished && state.questions.isNotEmpty) {
+        final total = state.initialQuestionCount > 0
+            ? state.initialQuestionCount
+            : state.questions.length;
+        final correct = (total - state.mistakesCount).clamp(0, total);
+        final summaryArgs = QuizSummaryArgs(
+          correctAnswers: correct,
+          totalQuestions: total,
+          baseXpEarned: state.baseXpEarned,
+          streakIncrement: state.streakIncrement > 0 ? state.streakIncrement : 1,
+          mistakesCount: state.mistakesCount,
+          hasMistakes: state.mistakesCount > 0 || correct < total,
+        );
+
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const QuizSummaryScreen()),
+          MaterialPageRoute(
+            builder: (context) => QuizSummaryScreen(args: summaryArgs),
+          ),
         );
       } else if (!state.isLoading && state.status == QuizStatus.outOfHearts) {
         HeartRefillModalSheet.show(context);

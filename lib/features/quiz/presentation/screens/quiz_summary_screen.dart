@@ -10,15 +10,51 @@ import '../../../../core/services/ad_service.dart';
 import '../../../profile/presentation/screens/mistake_review_screen.dart';
 import '../providers/quiz_provider.dart';
 
+class QuizSummaryArgs {
+  final int correctAnswers;
+  final int totalQuestions;
+  final int baseXpEarned;
+  final int streakIncrement;
+  final int mistakesCount;
+  final bool hasMistakes;
+
+  const QuizSummaryArgs({
+    required this.correctAnswers,
+    required this.totalQuestions,
+    required this.baseXpEarned,
+    required this.streakIncrement,
+    this.mistakesCount = 0,
+    this.hasMistakes = false,
+  });
+}
+
 class QuizSummaryScreen extends ConsumerWidget {
-  const QuizSummaryScreen({super.key});
+  final QuizSummaryArgs? args;
+
+  const QuizSummaryScreen({super.key, this.args});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(quizProvider);
-    final int correct = state.correctAnswers;
-    final int total = state.questions.length;
-    final double progress = total > 0 ? (correct / total) : 0.0;
+
+    final int total = args?.totalQuestions ??
+        (state.initialQuestionCount > 0
+            ? state.initialQuestionCount
+            : state.questions.length);
+
+    final int correct = args?.correctAnswers ??
+        (total > 0
+            ? (total - state.mistakesCount).clamp(0, total)
+            : state.correctAnswers);
+
+    final int xp = args?.baseXpEarned ?? state.baseXpEarned;
+    final int streak = args?.streakIncrement ?? state.streakIncrement;
+    final bool showMistakesButton =
+        (args?.hasMistakes ?? false) ||
+        (args?.mistakesCount ?? state.mistakesCount) > 0 ||
+        (total > 0 && correct < total);
+
+    final double progress = total > 0 ? (correct / total).clamp(0.0, 1.0) : 0.0;
     final int accuracy = (progress * 100).round();
     
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -36,118 +72,131 @@ class QuizSummaryScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: bgColor,
         body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Sprint Complete!',
-                style: AppTypography.displayHero.copyWith(
-                  color: textColor,
-                ),
-                textAlign: TextAlign.center,
-              ).animate().fade().slideY(begin: -0.2),
-              const SizedBox(height: 48),
-              
-              // Accuracy Ring / Score using the new ProgressRing
-              Center(
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0, end: progress),
-                  duration: 1500.ms,
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, child) {
-                    return ProgressRing(
-                      progress: value,
-                      size: 220,
-                      strokeWidth: 20,
-                      activeColor: AppColors.primaryGreenDark,
-                      inactiveColor: AppColors.primaryGreen,
-                      centerContent: Column(
-                        mainAxisSize: MainAxisSize.min,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          const SizedBox(height: 12),
                           Text(
-                            '$accuracy%',
+                            'Sprint Complete!',
                             style: AppTypography.displayHero.copyWith(
-                              color: AppColors.primaryGreenDark,
+                              color: textColor,
                             ),
+                            textAlign: TextAlign.center,
+                          ).animate().fade().slideY(begin: -0.2),
+                          const SizedBox(height: 32),
+                          
+                          // Accuracy Ring / Score using the new ProgressRing
+                          Center(
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween<double>(begin: 0, end: progress),
+                              duration: 1500.ms,
+                              curve: Curves.easeOutCubic,
+                              builder: (context, value, child) {
+                                return ProgressRing(
+                                  progress: value,
+                                  size: 200,
+                                  strokeWidth: 18,
+                                  activeColor: AppColors.primaryGreenDark,
+                                  inactiveColor: AppColors.primaryGreen,
+                                  centerContent: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '$accuracy%',
+                                        style: AppTypography.displayHero.copyWith(
+                                          color: AppColors.primaryGreenDark,
+                                        ),
+                                      ),
+                                      Text(
+                                        '$correct / $total Correct',
+                                        style: AppTypography.labelLarge.copyWith(color: mutedTextColor),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ).animate().scale(duration: 500.ms, curve: Curves.easeOutBack),
                           ),
-                          Text(
-                            '$correct / $total Correct',
-                            style: AppTypography.labelLarge.copyWith(color: mutedTextColor),
-                          ),
+                          
+                          const SizedBox(height: 32),
+                          
+                          // Rewards Breakdown using the clean AppCard
+                          AppCard(
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text('Total XP Earned', style: AppTypography.headlineSmall.copyWith(color: textColor)),
+                                    Text('+$xp XP', style: AppTypography.headlineMedium.copyWith(color: AppColors.primaryGreenDark)),
+                                  ],
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 16.0),
+                                  child: Divider(color: isDark ? AppColors.borderDark : AppColors.borderLight, height: 1),
+                                ),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text('Streak Increase', style: AppTypography.headlineSmall.copyWith(color: textColor)),
+                                    Text('+$streak 🔥', style: AppTypography.headlineMedium.copyWith(color: AppColors.stepOrange)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ).animate().fade(delay: 800.ms).slideY(begin: 0.2),
+                          
+                          const Spacer(),
+                          const SizedBox(height: 24),
+                          
+                          if (showMistakesButton) ...[
+                            CustomButton(
+                              text: 'Review Mistakes',
+                              variant: ButtonVariant.outline,
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => const MistakeReviewScreen(),
+                                  ),
+                                );
+                              },
+                            ).animate().fade(delay: 1000.ms),
+                            const SizedBox(height: 16),
+                          ],
+                          
+                          CustomButton(
+                            text: 'Continue to Roadmap ➔',
+                            variant: ButtonVariant.primaryMint,
+                            onPressed: () {
+                              AdMobService().showInterstitialAd(
+                                onAdClosed: () {
+                                  if (context.mounted) {
+                                    ref.read(quizProvider.notifier).resetQuiz();
+                                    Navigator.of(context).pop(); // Pop back to roadmap
+                                  }
+                                },
+                              );
+                            },
+                          ).animate().fade(delay: 1200.ms).slideY(begin: 0.2),
                         ],
                       ),
-                    );
-                  },
-                ).animate().scale(duration: 500.ms, curve: Curves.easeOutBack),
-              ),
-              
-              const SizedBox(height: 48),
-              
-              // Rewards Breakdown using the clean AppCard
-              AppCard(
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Total XP Earned', style: AppTypography.headlineSmall.copyWith(color: textColor)),
-                        Text('+${state.baseXpEarned} XP', style: AppTypography.headlineMedium.copyWith(color: AppColors.primaryGreenDark)),
-                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16.0),
-                      child: Divider(color: isDark ? AppColors.borderDark : AppColors.borderLight, height: 1),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Streak Increase', style: AppTypography.headlineSmall.copyWith(color: textColor)),
-                        Text('+${state.streakIncrement} 🔥', style: AppTypography.headlineMedium.copyWith(color: AppColors.stepOrange)),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-              ).animate().fade(delay: 800.ms).slideY(begin: 0.2),
-              
-              const Spacer(),
-              
-              if (correct < total) ...[
-                CustomButton(
-                  text: 'Review Mistakes',
-                  variant: ButtonVariant.outline,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const MistakeReviewScreen(),
-                      ),
-                    );
-                  },
-                ).animate().fade(delay: 1000.ms),
-                const SizedBox(height: 16),
-              ],
-              
-              CustomButton(
-                text: 'Continue to Roadmap ➔',
-                variant: ButtonVariant.primaryMint,
-                onPressed: () {
-                  AdMobService().showInterstitialAd(
-                    onAdClosed: () {
-                      if (context.mounted) {
-                        ref.read(quizProvider.notifier).resetQuiz();
-                        Navigator.of(context).pop(); // Pop back to roadmap
-                      }
-                    },
-                  );
-                },
-              ).animate().fade(delay: 1200.ms).slideY(begin: 0.2),
-            ],
+              );
+            },
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

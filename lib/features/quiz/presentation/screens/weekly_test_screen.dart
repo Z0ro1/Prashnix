@@ -172,7 +172,6 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
       MaterialPageRoute(builder: (_) => const QuizScreen()),
     ).then((_) {
       if (mounted) {
-        ref.read(quizProvider.notifier).resetQuiz();
         _loadActiveTest();
       }
     });
