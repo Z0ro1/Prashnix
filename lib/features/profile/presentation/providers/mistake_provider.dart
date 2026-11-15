@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../../core/models/mistake_item_model.dart';
 import '../../../../core/models/question_model.dart';
-import '../../../gamification/presentation/providers/heart_economy_provider.dart';
 import '../../../quiz/data/repositories/mistake_repository.dart';
 import '../../../quiz/data/repositories/question_repository.dart';
 
@@ -118,9 +117,6 @@ class MistakeNotifier extends _$MistakeNotifier {
 
   Future<void> clearMistake(String questionId) async {
     await _mistakeRepo.markMistakeCleared(questionId);
-    
-    // Award heart
-    ref.read(heartEconomyProvider.notifier).addHearts(1);
 
     // Refresh list
     await _loadMistakes();

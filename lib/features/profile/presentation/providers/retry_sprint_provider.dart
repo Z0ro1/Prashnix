@@ -2,7 +2,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:flutter/services.dart';
 import 'settings_provider.dart';
 import '../../../../core/models/question_model.dart';
-import '../../../gamification/presentation/providers/heart_economy_provider.dart';
 import '../../../quiz/data/repositories/mistake_repository.dart';
 import 'mistake_provider.dart';
 import '../../../../core/state/user_state.dart';
@@ -107,11 +106,10 @@ class RetrySprintNotifier extends _$RetrySprintNotifier {
       if (ref.read(settingsProvider).hapticsEnabled) {
         HapticFeedback.mediumImpact();
       }
-      // Clear mistake and award +1 Heart immediately
+      // Clear mistake immediately
       if (question.id != null) {
         final MistakeRepository repo = MistakeRepository();
         repo.markMistakeCleared(question.id!);
-        ref.read(heartEconomyProvider.notifier).addHearts(1);
       }
 
       state = state.copyWith(

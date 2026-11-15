@@ -244,74 +244,6 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
                       ),
                       slivers: [
                         if (state.mistakes.isNotEmpty) ...[
-                          // Motivational Heart Recovery Banner
-                          SliverToBoxAdapter(
-                            child: Container(
-                              margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: isDark
-                                      ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
-                                      : [const Color(0xFFF0FDF4), const Color(0xFFDCFCE7)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: isDark ? const Color(0xFF334155) : const Color(0xFFBBF7D0),
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.06),
-                                          blurRadius: 8,
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Center(
-                                      child: Text('❤️', style: TextStyle(fontSize: 22)),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'हार्ट्स रिफिल करा • Practice & Refill',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w800,
-                                            color: isDark ? Colors.white : const Color(0xFF14532D),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          'Clear 5 mistakes to earn +1 ❤️! Keep your streak strong.',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: isDark ? Colors.white70 : const Color(0xFF166534),
-                                            height: 1.3,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-
                           // Filter Chips Bar
                           SliverToBoxAdapter(
                             child: SizedBox(
@@ -408,7 +340,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
                             ],
                           ),
                           child: _Prashnix3DButton(
-                            text: 'QUICK SPRINT ($sprintCount MISTAKES) • +1 ❤️',
+                            text: 'QUICK SPRINT ($sprintCount MISTAKES)',
                             icon: Icons.bolt_rounded,
                             onTap: () => _startSprint(count: 5),
                           ),
