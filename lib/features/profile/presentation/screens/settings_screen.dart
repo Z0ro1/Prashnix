@@ -9,8 +9,10 @@ import '../providers/settings_provider.dart';
 import '../../../../core/config/supabase_config.dart';
 import '../../../../core/state/user_state.dart';
 import '../../data/repositories/progress_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import 'package:prashnix/features/skill_tree/data/repositories/sync_service.dart';
 import 'package:prashnix/features/skill_tree/presentation/providers/skill_tree_provider.dart';
+import '../../../../core/services/crashlytics_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -67,6 +69,19 @@ class SettingsScreen extends ConsumerWidget {
                     settings.hapticsEnabled, 
                     (val) => notifier.toggleHaptics(val),
                     context,
+                  ),
+                  _buildDivider(context),
+                  _buildListTile(
+                    'App Language / भाषा',
+                    Icons.translate_rounded,
+                    textColor,
+                    context,
+                    subtitle: settings.appLanguage == 'mr' ? 'मराठी (Marathi)' : 'English',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      final newLang = settings.appLanguage == 'mr' ? 'en' : 'mr';
+                      notifier.setAppLanguage(newLang);
+                    },
                   ),
                 ],
               ).animate().fade(delay: 100.ms).slideY(begin: 0.1),
@@ -184,8 +199,94 @@ class SettingsScreen extends ConsumerWidget {
                       _showHelpCenterModal(context);
                     },
                   ),
+                  _buildDivider(context),
+                  _buildListTile(
+                    'App Tour / ॲप गाईड (इन्स्पेक्टर शिंदे)',
+                    Icons.explore_rounded,
+                    const Color(0xFF58CC02),
+                    context,
+                    subtitle: 'Re-watch the guided tour by Inspector Shinde',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      context.push('/walkthrough');
+                    },
+                  ),
+                  _buildDivider(context),
+                  _buildListTile(
+                    'Test Firebase Crashlytics',
+                    Icons.bug_report_outlined,
+                    AppColors.orange,
+                    context,
+                    subtitle: 'Trigger a test crash or error to verify reporting',
+                    onTap: () {
+                      HapticFeedback.heavyImpact();
+                      _showTestCrashConfirmationDialog(context);
+                    },
+                  ),
                 ],
               ).animate().fade(delay: 500.ms).slideY(begin: 0.1),
+              
+              const SizedBox(height: 32),
+
+              _buildSectionTitle('Legal & Compliance', context).animate().fade(delay: 520.ms).slideX(),
+              const SizedBox(height: 12),
+              _buildSettingsCard(
+                context,
+                children: [
+                  _buildListTile(
+                    'Non-Government Disclaimer',
+                    Icons.gavel_rounded,
+                    const Color(0xFFEF4444),
+                    context,
+                    subtitle: 'Independent platform transparency notice',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      context.push('/disclaimer');
+                    },
+                  ),
+                  _buildDivider(context),
+                  _buildListTile(
+                    'Privacy Policy',
+                    Icons.security_rounded,
+                    const Color(0xFF3B82F6),
+                    context,
+                    subtitle: 'How your learning data and account are protected',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      context.push('/privacy');
+                    },
+                  ),
+                  _buildDivider(context),
+                  _buildListTile(
+                    'Terms & Conditions',
+                    Icons.description_rounded,
+                    const Color(0xFF10B981),
+                    context,
+                    subtitle: 'Rules of fair play, learning, and usage',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      context.push('/terms');
+                    },
+                  ),
+                  _buildDivider(context),
+                  _buildListTile(
+                    'Open Source Licenses',
+                    Icons.code_rounded,
+                    const Color(0xFF8B5CF6),
+                    context,
+                    subtitle: 'Third-party open source software acknowledgments',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      showLicensePage(
+                        context: context,
+                        applicationName: 'Prashnix',
+                        applicationVersion: '1.0.0',
+                        applicationLegalese: '© 2026 Crexst Technologies',
+                      );
+                    },
+                  ),
+                ],
+              ).animate().fade(delay: 540.ms).slideY(begin: 0.1),
               
               const SizedBox(height: 32),
               
@@ -206,7 +307,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildListTile('Delete Account', Icons.delete_forever_rounded, AppColors.error, context, onTap: () {
-                    _showDeleteAccountDialog(context);
+                    _showDeleteAccountDialog(context, ref);
                   }),
                 ],
               ).animate().fade(delay: 700.ms).slideY(begin: 0.1),
@@ -340,7 +441,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showDeleteAccountDialog(BuildContext context) {
+  void _showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
@@ -370,11 +471,11 @@ class SettingsScreen extends ConsumerWidget {
                 child: const Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 48),
               ),
               const SizedBox(height: 24),
-              Text('Delete Account?', style: AppTypography.headlineMedium.copyWith(color: textColor)),
+              Text('Delete Account?', style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               Text(
-                'Are you sure you want to delete your account? This action cannot be undone.',
-                style: AppTypography.bodyMedium.copyWith(color: AppColors.textMutedLight),
+                'Are you sure you want to permanently delete your account? All your streak, XP, progress, saved questions, and data will be permanently wiped. This action cannot be undone.',
+                style: AppTypography.bodyMedium.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
@@ -383,7 +484,7 @@ class SettingsScreen extends ConsumerWidget {
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: Text('CANCEL', style: AppTypography.labelLarge.copyWith(color: AppColors.textMutedLight)),
+                      child: Text('CANCEL', style: AppTypography.labelLarge.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight)),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -396,16 +497,73 @@ class SettingsScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         elevation: 0,
                       ),
-                      onPressed: () {
+                      onPressed: () async {
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Please contact support to permanently delete your account.', style: AppTypography.bodyMedium.copyWith(color: Colors.white)),
-                            backgroundColor: AppColors.error,
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+
+                        // Show deleting indicator overlay
+                        showDialog(
+                          context: context,
+                          barrierDismissible: false,
+                          builder: (loadingCtx) => PopScope(
+                            canPop: false,
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: bgColor,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const CircularProgressIndicator(color: AppColors.error),
+                                    const SizedBox(height: 16),
+                                    Text('Deleting account...', style: AppTypography.bodyMedium.copyWith(color: textColor)),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                         );
+
+                        try {
+                          // Clear local database tables
+                          await ProgressRepository().clearAllLocalUserData();
+                          await ProgressRepository().saveLocalState('is_onboarded', '0');
+
+                          // Execute server-side cascade account deletion and signout
+                          await ref.read(authRepositoryProvider).deleteAccount();
+
+                          if (context.mounted) {
+                            Navigator.of(context, rootNavigator: true).pop(); // dismiss loading dialog
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Your account and data have been permanently deleted.',
+                                  style: AppTypography.bodyMedium.copyWith(color: Colors.white),
+                                ),
+                                backgroundColor: AppColors.error,
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            Navigator.of(context, rootNavigator: true).pop(); // dismiss loading dialog
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Failed to delete account: $e',
+                                  style: AppTypography.bodyMedium.copyWith(color: Colors.white),
+                                ),
+                                backgroundColor: AppColors.error,
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            );
+                          }
+                        }
                       },
                       child: Text('DELETE', style: AppTypography.labelLarge.copyWith(color: Colors.white)),
                     ),
@@ -488,6 +646,60 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _showTestCrashConfirmationDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.orange, size: 28),
+            SizedBox(width: 10),
+            Expanded(child: Text('Test Crashlytics', style: TextStyle(fontWeight: FontWeight.bold))),
+          ],
+        ),
+        content: const Text(
+          'Choose a test action to verify Firebase Crashlytics reporting in the Firebase Console:\n\n'
+          '• Record Non-Fatal: Logs an error without terminating the app.\n'
+          '• Force Crash (Fatal): Calls FirebaseCrashlytics.instance.crash() which forcefully aborts the process.',
+          style: TextStyle(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          OutlinedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await CrashlyticsService().testNonFatalError();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Non-fatal test error recorded to Firebase Crashlytics!'),
+                    backgroundColor: Color(0xFF58CC02),
+                  ),
+                );
+              }
+            },
+            child: const Text('Log Non-Fatal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              CrashlyticsService().testCrash();
+            },
+            child: const Text('Force Crash'),
+          ),
+        ],
       ),
     );
   }
@@ -604,12 +816,14 @@ class SettingsScreen extends ConsumerWidget {
                     TextField(
                       controller: textController,
                       maxLines: 4,
+                      maxLength: 500,
                       style: TextStyle(color: textColor, fontSize: 14),
                       decoration: InputDecoration(
                         hintText: 'Describe the issue or feedback with steps if applicable...',
                         hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.black38, fontSize: 13),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                        counterStyle: TextStyle(color: isDark ? Colors.white38 : Colors.black38, fontSize: 11),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.black12),
@@ -634,7 +848,13 @@ class SettingsScreen extends ConsumerWidget {
                         elevation: 0,
                       ),
                       onPressed: () async {
-                        final text = textController.text.trim();
+                        var text = textController.text.trim();
+                        // Sanitize: strip script/HTML tags and normalize whitespace
+                        text = text
+                            .replaceAll(RegExp(r'<[^>]*>'), '')
+                            .replaceAll(RegExp(r'[\r\n\t]+'), ' ')
+                            .trim();
+
                         if (text.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -643,6 +863,10 @@ class SettingsScreen extends ConsumerWidget {
                             ),
                           );
                           return;
+                        }
+
+                        if (text.length > 500) {
+                          text = text.substring(0, 500);
                         }
 
                         Navigator.pop(bottomSheetContext);
@@ -687,7 +911,7 @@ class SettingsScreen extends ConsumerWidget {
           );
         },
       ),
-    );
+    ).whenComplete(() => textController.dispose());
   }
 
   void _showHelpCenterModal(BuildContext context) {

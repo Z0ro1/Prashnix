@@ -1,8 +1,12 @@
+import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import '../../../../core/config/supabase_config.dart';
 import '../../../../core/database/database_service.dart';
 import '../../../../core/database/db_constants.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
+import '../../../gamification/domain/services/heart_engine_service.dart';
+import '../../../gamification/domain/services/xp_engine_service.dart';
 
 class ProgressRepository {
   final DatabaseService _dbService;
@@ -121,11 +125,18 @@ class ProgressRepository {
             k.startsWith('status_') ||
             k.startsWith('progress_') ||
             k.startsWith('settings_') ||
+            k.startsWith('ad_') ||
+            k.startsWith('timed_exam_') ||
+            k.startsWith('chest_claimed_') ||
             k == 'is_onboarded' ||
             k == 'highest_unlocked_level' ||
             k == 'total_xp' ||
+            k == 'weekly_xp' ||
+            k == 'current_week_key' ||
             k == 'streak_count' ||
-            k == 'current_hearts') {
+            k == 'current_hearts' ||
+            k == 'last_heart_refill_date' ||
+            k == 'last_heart_regen_time') {
           progressData[k] = entry.value;
         }
       }
@@ -138,6 +149,10 @@ class ProgressRepository {
       if (allStates.containsKey('total_xp')) {
         final xp = int.tryParse(allStates['total_xp'] ?? '');
         if (xp != null) updates['total_xp'] = xp;
+      }
+      if (allStates.containsKey('weekly_xp')) {
+        final wxp = int.tryParse(allStates['weekly_xp'] ?? '');
+        if (wxp != null) updates['weekly_xp'] = wxp;
       }
       if (allStates.containsKey('streak_count')) {
         final streak = int.tryParse(allStates['streak_count'] ?? '');
@@ -169,7 +184,7 @@ class ProgressRepository {
 
       final response = await SupabaseConfig.client
           .from('profiles')
-          .select('progress_data, total_xp, streak_count, current_hearts, weekly_test_level')
+          .select('progress_data, total_xp, weekly_xp, streak_count, current_hearts, weekly_test_level, updated_at')
           .eq('id', user.id)
           .maybeSingle()
           .timeout(const Duration(seconds: 10));
@@ -178,21 +193,7 @@ class ProgressRepository {
 
       final batch = <String, String>{};
 
-      // 1. Core numeric metrics
-      if (response['total_xp'] != null) {
-        batch['total_xp'] = response['total_xp'].toString();
-      }
-      if (response['streak_count'] != null) {
-        batch['streak_count'] = response['streak_count'].toString();
-      }
-      if (response['current_hearts'] != null) {
-        batch['current_hearts'] = response['current_hearts'].toString();
-      }
-      if (response['weekly_test_level'] != null) {
-        batch['highest_unlocked_level'] = response['weekly_test_level'].toString();
-      }
-
-      // 2. Unpack comprehensive progress_data JSONB
+      // 1. Unpack comprehensive progress_data JSONB first
       final rawProgressData = response['progress_data'];
       if (rawProgressData != null && rawProgressData is Map) {
         for (final entry in rawProgressData.entries) {
@@ -204,15 +205,137 @@ class ProgressRepository {
         }
       }
 
+      // 2. High-Water Mark Resolution for XP
+      final localXpStr = await getLocalState('total_xp');
+      final localXp = int.tryParse(localXpStr ?? '0') ?? 0;
+      final cloudXp = (response['total_xp'] as num?)?.toInt() ?? int.tryParse(batch['total_xp'] ?? '0') ?? 0;
+      final resolvedXp = math.max(localXp, cloudXp);
+      batch['total_xp'] = resolvedXp.toString();
+
+      // Weekly XP resolution
+      final xpEngine = XpEngineService();
+      final currentWeekKey = xpEngine.getCurrentWeekKey();
+      final localWeeklyXpStr = await getLocalState('weekly_xp');
+      final localWeekKey = await getLocalState('current_week_key');
+      final localWeeklyXp = int.tryParse(localWeeklyXpStr ?? '0') ?? 0;
+      final cloudWeeklyXp = (response['weekly_xp'] as num?)?.toInt() ?? int.tryParse(batch['weekly_xp'] ?? '0');
+      final reconciledWeek = xpEngine.reconcileWeeklyXp(
+        localWeeklyXp: localWeeklyXp,
+        localWeekKey: localWeekKey,
+        cloudWeeklyXp: cloudWeeklyXp,
+        currentWeekKey: currentWeekKey,
+      );
+      batch['weekly_xp'] = reconciledWeek.weeklyXp.toString();
+      batch['current_week_key'] = currentWeekKey;
+
+      // 3. High-Water Mark Resolution for Streak
+      final localStreakStr = await getLocalState('streak_count');
+      final localStreak = int.tryParse(localStreakStr ?? '0') ?? 0;
+      final cloudStreak = (response['streak_count'] as num?)?.toInt() ?? int.tryParse(batch['streak_count'] ?? '0') ?? 0;
+      final resolvedStreak = math.max(localStreak, cloudStreak);
+      batch['streak_count'] = resolvedStreak.toString();
+
+      // Longest streak high-water mark
+      final localLongestStr = await getLocalState('streak_longest');
+      final localLongest = int.tryParse(localLongestStr ?? '0') ?? 0;
+      final cloudLongest = int.tryParse(batch['streak_longest'] ?? '0') ?? 0;
+      batch['streak_longest'] = math.max(localLongest, math.max(cloudLongest, resolvedStreak)).toString();
+
+      // Set union for streak active dates (never lose practiced days)
+      final localActiveDatesStr = await getLocalState('streak_active_dates');
+      Set<String> mergedActiveDates = {};
+      if (localActiveDatesStr != null && localActiveDatesStr.isNotEmpty) {
+        try {
+          final list = jsonDecode(localActiveDatesStr) as List;
+          mergedActiveDates.addAll(list.map((e) => e.toString()));
+        } catch (_) {}
+      }
+      final cloudActiveDatesStr = batch['streak_active_dates'];
+      if (cloudActiveDatesStr != null && cloudActiveDatesStr.isNotEmpty) {
+        try {
+          final list = jsonDecode(cloudActiveDatesStr) as List;
+          mergedActiveDates.addAll(list.map((e) => e.toString()));
+        } catch (_) {}
+      }
+      if (mergedActiveDates.isNotEmpty) {
+        batch['streak_active_dates'] = jsonEncode(mergedActiveDates.toList());
+      }
+
+      // Set union for streak frozen dates
+      final localFrozenDatesStr = await getLocalState('streak_frozen_dates');
+      Set<String> mergedFrozenDates = {};
+      if (localFrozenDatesStr != null && localFrozenDatesStr.isNotEmpty) {
+        try {
+          final list = jsonDecode(localFrozenDatesStr) as List;
+          mergedFrozenDates.addAll(list.map((e) => e.toString()));
+        } catch (_) {}
+      }
+      final cloudFrozenDatesStr = batch['streak_frozen_dates'];
+      if (cloudFrozenDatesStr != null && cloudFrozenDatesStr.isNotEmpty) {
+        try {
+          final list = jsonDecode(cloudFrozenDatesStr) as List;
+          mergedFrozenDates.addAll(list.map((e) => e.toString()));
+        } catch (_) {}
+      }
+      if (mergedFrozenDates.isNotEmpty) {
+        batch['streak_frozen_dates'] = jsonEncode(mergedFrozenDates.toList());
+      }
+
+      // Most recent last active date
+      final localLastActive = await getLocalState('streak_last_active_date');
+      final cloudLastActive = batch['streak_last_active_date'];
+      if (localLastActive != null && cloudLastActive != null) {
+        batch['streak_last_active_date'] = localLastActive.compareTo(cloudLastActive) >= 0 ? localLastActive : cloudLastActive;
+      } else if (localLastActive != null) {
+        batch['streak_last_active_date'] = localLastActive;
+      }
+
+      if (response['weekly_test_level'] != null) {
+        batch['highest_unlocked_level'] = response['weekly_test_level'].toString();
+      }
+
+      // 4. Time-Aware Heart Resolution (Never blindly overwrite with stale hearts)
+      final cloudHearts = (response['current_hearts'] as num?)?.toInt();
+      final cloudUpdatedAtStr = response['updated_at'] as String?;
+      final cloudUpdatedAt = cloudUpdatedAtStr != null ? DateTime.tryParse(cloudUpdatedAtStr) : null;
+
+      final localHeartsStr = await getLocalState('current_hearts');
+      final localHearts = localHeartsStr != null ? int.tryParse(localHeartsStr) : null;
+
+      int resolvedHearts = localHearts ?? cloudHearts ?? HeartEngineService.maxHearts;
+      if (cloudHearts != null && cloudUpdatedAt != null) {
+        final engine = HeartEngineService();
+        final cloudRegen = engine.calculateRegeneratedHearts(cloudHearts, cloudUpdatedAt);
+        if (cloudRegen.updatedHearts > resolvedHearts) {
+          resolvedHearts = cloudRegen.updatedHearts;
+        }
+      }
+      batch['current_hearts'] = resolvedHearts.clamp(0, HeartEngineService.maxHearts).toString();
+
       if (batch.isNotEmpty) {
         await saveLocalStateBatch(batch);
-        debugPrint('[ProgressRepository] Successfully restored ${batch.length} progress keys from cloud!');
+        debugPrint('[ProgressRepository] Successfully restored ${batch.length} progress keys from cloud (hearts: $resolvedHearts)!');
         return true;
       }
       return false;
     } catch (e) {
       debugPrint('[ProgressRepository] restoreProgressFromCloud error: $e');
       return false;
+    }
+  }
+
+  /// Purges all local user progress, mistakes, bookmarks, and attempts from local SQLite storage.
+  Future<void> clearAllLocalUserData() async {
+    try {
+      final db = await _dbService.database;
+      await db.delete(DbConstants.tableProgress);
+      await db.delete(DbConstants.tableMistakes);
+      await db.delete(DbConstants.tableSavedQuestions);
+      await db.delete(DbConstants.tableQuestionAttempts);
+      await db.delete(DbConstants.tableLessons);
+      debugPrint('[ProgressRepository] Cleared all local user tables.');
+    } catch (e) {
+      debugPrint('[ProgressRepository] Failed to clear local tables: $e');
     }
   }
 }
