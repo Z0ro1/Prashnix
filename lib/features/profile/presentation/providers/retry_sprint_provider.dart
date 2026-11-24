@@ -50,8 +50,11 @@ class RetryState {
 
 @riverpod
 class RetrySprintNotifier extends _$RetrySprintNotifier {
+  bool _isCompleting = false;
+
   @override
   RetryState build(List<QuestionModel> initialQuestions) {
+    _isCompleting = false;
     // Deduplicate initial questions by both ID and questionText so every question is unique
     final uniqueQuestions = <QuestionModel>[];
     final seenIds = <String>{};
@@ -135,7 +138,7 @@ class RetrySprintNotifier extends _$RetrySprintNotifier {
   }
 
   void nextQuestion() {
-    if (state.status == RetryStatus.finished) return;
+    if (state.status == RetryStatus.finished || _isCompleting) return;
 
     if (state.currentIndex < state.questions.length - 1) {
       state = state.copyWith(
@@ -144,6 +147,7 @@ class RetrySprintNotifier extends _$RetrySprintNotifier {
         status: RetryStatus.unanswered,
       );
     } else {
+      _isCompleting = true;
       // Finished
       final earnedXp = state.clearedCount * 2;
       if (earnedXp > 0) {

@@ -32,14 +32,14 @@ class TopBarHUD extends ConsumerWidget {
               children: [
                 // Streak Pill
                 _buildPill(
-                  icon: '🔥',
+                  iconWidget: const Icon(Icons.local_fire_department_rounded, size: 18, color: AppColors.accentAmber),
                   text: userState.streakCount.toString(),
                   color: AppColors.accentAmber,
                 ),
                 
                 // Heart Pill
                 _buildPill(
-                  icon: '❤️',
+                  iconWidget: const Icon(Icons.favorite_rounded, size: 18, color: AppColors.accentRed),
                   text: '${userState.heartCount}/5',
                   color: AppColors.accentRed,
                 ),
@@ -83,30 +83,27 @@ class TopBarHUD extends ConsumerWidget {
     );
   }
 
-  Widget _buildPill({required String icon, required String text, required Color color}) {
+  Widget _buildPill({required Widget iconWidget, required String text, required Color color}) {
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 6,
+        horizontal: 10,
+        vertical: 4,
       ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(AppConstants.borderRadiusPill),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            icon,
-            style: const TextStyle(fontSize: 16),
-          ),
-          const SizedBox(width: 4),
+          iconWidget,
+          const SizedBox(width: 6),
           Text(
             text,
             style: AppTypography.bodyMedium.copyWith(
               color: color,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

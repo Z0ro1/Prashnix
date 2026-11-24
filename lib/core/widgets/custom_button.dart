@@ -164,7 +164,7 @@ class _CustomButtonState extends ConsumerState<CustomButton> {
         transformAlignment: Alignment.center,
         decoration: BoxDecoration(
           color: isActuallyDisabled ? (isDark ? AppColors.surfaceDimDark : AppColors.surfaceDimLight) : baseColor,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(10),
           border: _getBorder(context),
           boxShadow: isActuallyDisabled || _isPressed || widget.variant == ButtonVariant.outline
               ? null

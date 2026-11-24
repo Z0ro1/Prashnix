@@ -37,7 +37,7 @@ enum CommunityItemType {
   String get marathiLabel {
     switch (this) {
       case CommunityItemType.image:
-        return 'अभ्यास चित्रे';
+        return 'कम्युनिटी फीड';
       case CommunityItemType.notice:
         return 'सूचना';
       case CommunityItemType.announcement:
@@ -56,6 +56,7 @@ class CommunityItemModel {
   final String? imageUrl;
   final String badgeTag;
   final String? actionUrl;
+  final String fitMode; // 'cover' or 'contain'
   final bool isPinned;
   final bool isActive;
   final DateTime createdAt;
@@ -68,6 +69,7 @@ class CommunityItemModel {
     this.imageUrl,
     this.badgeTag = 'नवीन',
     this.actionUrl,
+    this.fitMode = 'cover',
     this.isPinned = false,
     this.isActive = true,
     required this.createdAt,
@@ -82,6 +84,7 @@ class CommunityItemModel {
       imageUrl: json['image_url']?.toString(),
       badgeTag: json['badge_tag']?.toString() ?? 'नवीन',
       actionUrl: json['action_url']?.toString(),
+      fitMode: json['fit_mode']?.toString() ?? 'cover',
       isPinned: json['is_pinned'] == true || json['is_pinned'] == 1,
       isActive: json['is_active'] != false && json['is_active'] != 0,
       createdAt: json['created_at'] != null
@@ -99,6 +102,7 @@ class CommunityItemModel {
       if (imageUrl != null) 'image_url': imageUrl,
       'badge_tag': badgeTag,
       if (actionUrl != null) 'action_url': actionUrl,
+      'fit_mode': fitMode,
       'is_pinned': isPinned,
       'is_active': isActive,
       'created_at': createdAt.toIso8601String(),
@@ -113,6 +117,7 @@ class CommunityItemModel {
     String? imageUrl,
     String? badgeTag,
     String? actionUrl,
+    String? fitMode,
     bool? isPinned,
     bool? isActive,
     DateTime? createdAt,
@@ -125,6 +130,7 @@ class CommunityItemModel {
       imageUrl: imageUrl ?? this.imageUrl,
       badgeTag: badgeTag ?? this.badgeTag,
       actionUrl: actionUrl ?? this.actionUrl,
+      fitMode: fitMode ?? this.fitMode,
       isPinned: isPinned ?? this.isPinned,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,

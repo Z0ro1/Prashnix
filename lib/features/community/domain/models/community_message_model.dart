@@ -97,6 +97,12 @@ class CommunityMessageModel {
       return 'For security, external links are not allowed.';
     }
 
+    // Check for phone numbers and contact solicitation
+    final phoneScamRegex = RegExp(r'(\b[6-9]\d{9}\b|\+91\s*[6-9]\d{9})');
+    if (phoneScamRegex.hasMatch(sanitized)) {
+      return 'Sharing phone numbers or contacts is not allowed for your safety.';
+    }
+
     return null; // Valid
   }
 

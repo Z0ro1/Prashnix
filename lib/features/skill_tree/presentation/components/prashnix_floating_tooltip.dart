@@ -1,95 +1,117 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../theme/prashnix_colors.dart';
 import '../theme/prashnix_text_styles.dart';
 
-class PrashnixFloatingTooltip extends StatefulWidget {
+class PrashnixFloatingTooltip extends StatelessWidget {
   final String text;
   final Color? textColor;
+  final VoidCallback? onTap;
 
   const PrashnixFloatingTooltip({
     super.key,
-    this.text = 'START +25 XP',
+    this.text = 'सराव सुरू करा',
     this.textColor,
+    this.onTap,
   });
 
   @override
-  State<PrashnixFloatingTooltip> createState() => _PrashnixFloatingTooltipState();
-}
-
-class _PrashnixFloatingTooltipState extends State<PrashnixFloatingTooltip>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    )..repeat(reverse: true);
-
-    _animation = Tween<double>(begin: 0, end: -6).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, child) {
-        return Transform.translate(
-          offset: Offset(0, _animation.value),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: PrashnixColors.cardShadow,
-                      offset: Offset(0, 4),
-                      blurRadius: 10,
-                      spreadRadius: 1,
-                    ),
-                  ],
+    final themeColor = textColor ?? PrashnixColors.green;
+
+    final content = GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: themeColor, width: 2.0),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  offset: const Offset(0, 4),
+                  blurRadius: 8,
                 ),
-                child: Text(
-                  widget.text,
-                  style: widget.textColor != null
-                      ? PrashnixTextStyles.pathTooltip.copyWith(color: widget.textColor)
-                      : PrashnixTextStyles.pathTooltip,
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  text,
+                  style: TextStyle(
+                    fontFamily: PrashnixTextStyles.dinNext,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    color: themeColor,
+                    letterSpacing: 0.4,
+                  ),
                 ),
-              ),
-              // Downward Triangle Pointer
-              CustomPaint(
-                size: const Size(14, 8),
-                painter: _TooltipArrowPainter(),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: PrashnixColors.yellow.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.bolt_rounded, size: 14, color: PrashnixColors.yellowShadow),
+                      SizedBox(width: 2),
+                      Text(
+                        '+15 XP',
+                        style: TextStyle(
+                          fontFamily: PrashnixTextStyles.dinNext,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          color: PrashnixColors.yellowShadow,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        );
-      },
+          // Downward Pointer Arrow
+          CustomPaint(
+            size: const Size(14, 7),
+            painter: _TooltipArrowPainter(color: Colors.white, borderColor: themeColor),
+          ),
+        ],
+      ),
     );
+
+    // Floating bobbing motion to feel alive and inviting
+    return content
+        .animate(onPlay: (controller) => controller.repeat(reverse: true))
+        .moveY(begin: 0, end: -4, duration: 1200.ms, curve: Curves.easeInOut);
   }
 }
 
 class _TooltipArrowPainter extends CustomPainter {
+  final Color color;
+  final Color borderColor;
+
+  _TooltipArrowPainter({required this.color, required this.borderColor});
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
+    final fillPaint = Paint()
+      ..color = color
       ..style = PaintingStyle.fill;
+
+    final borderPaint = Paint()
+      ..color = borderColor
+      ..strokeWidth = 2.0
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
     final path = Path()
       ..moveTo(0, 0)
@@ -97,9 +119,17 @@ class _TooltipArrowPainter extends CustomPainter {
       ..lineTo(size.width / 2, size.height)
       ..close();
 
-    canvas.drawPath(path, paint);
+    canvas.drawPath(path, fillPaint);
+
+    final borderPath = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..lineTo(size.width, 0);
+
+    canvas.drawPath(borderPath, borderPaint);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _TooltipArrowPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.borderColor != borderColor;
 }

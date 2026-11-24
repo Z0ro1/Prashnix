@@ -55,6 +55,12 @@ class AuthNotifier extends _$AuthNotifier {
     );
   }
 
+  void setMode(AuthMode mode) {
+    if (state.mode != mode) {
+      state = state.copyWith(mode: mode, error: null);
+    }
+  }
+
   Future<bool> authenticate({
     required String identifier,
     required String password,

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,14 +11,13 @@ import '../../../../core/state/user_state.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../providers/streak_provider.dart';
 import '../../domain/models/streak_model.dart';
+import '../../domain/services/streak_engine_service.dart';
 import '../../domain/models/league_tier.dart';
 import '../../../profile/presentation/screens/edit_profile_screen.dart';
 import '../../../profile/presentation/screens/settings_screen.dart';
 import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../../../../core/models/question_model.dart';
 import '../../../profile/presentation/providers/saved_questions_provider.dart';
-import '../../../profile/presentation/widgets/subject_heatmap_widget.dart';
-import '../../../../core/widgets/component_error_boundary.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -34,7 +34,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -64,7 +64,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const EditProfileScreen()),
+                CupertinoPageRoute(builder: (context) => const EditProfileScreen()),
               );
             },
           ).animate().fade(),
@@ -73,7 +73,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const SettingsScreen()),
+                CupertinoPageRoute(builder: (context) => const SettingsScreen()),
               );
             },
           ).animate().fade().rotate(duration: 400.ms),
@@ -115,7 +115,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       tabs: const [
                         Tab(icon: Icon(Icons.local_fire_department_rounded, size: 28)),
                         Tab(icon: Icon(Icons.bookmark_rounded, size: 28)),
-                        Tab(icon: Icon(Icons.insights_rounded, size: 28)),
                       ],
                     ),
                   ),
@@ -128,10 +127,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               children: [
                 _buildStreakCalendarTab(context).animate().fade().slideX(begin: 0.1),
                 _buildBookmarksTab(context).animate().fade().slideX(begin: 0.1),
-                const ComponentErrorBoundary(
-                  componentName: 'विषय Heatmap',
-                  child: SubjectHeatmapWidget(),
-                ).animate().fade().slideX(begin: 0.1),
               ],
             ),
           ),
@@ -261,7 +256,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   }
 
   String _dayToKey(DateTime day) {
-    return '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+    return StreakEngineService().getIstDateString(day);
   }
 
   Widget _buildStreakCalendarTab(BuildContext context) {

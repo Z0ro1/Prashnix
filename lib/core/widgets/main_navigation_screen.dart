@@ -1,16 +1,17 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:app_links/app_links.dart';
 import '../../features/profile/presentation/providers/settings_provider.dart';
 import '../../features/gamification/presentation/providers/streak_provider.dart';
+import '../../features/gamification/presentation/providers/heart_economy_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/user_state.dart';
 import '../../features/skill_tree/data/repositories/sync_service.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_colors.dart';
+import '../navigation/app_router.dart';
+import '../../features/skill_tree/presentation/components/prashnix_audio_service.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -24,12 +25,27 @@ class MainNavigationScreen extends ConsumerStatefulWidget {
   ConsumerState<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
+class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadUserProfile();
     _initHomeWidgetListener();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(heartEconomyProvider.notifier).checkAndApplyRegeneration();
+      ref.read(streakProvider.notifier).reconcileStreak();
+    }
   }
 
   void _initHomeWidgetListener() {
@@ -68,46 +84,33 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
       body: widget.navigationShell,
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
+          padding: const EdgeInsets.only(bottom: 12, left: 16, right: 16),
           child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
+              color: isDark ? const Color(0xFF131F24) : Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: isDark ? const Color(0xFF283B46) : const Color(0xFFE5E5E5),
+                width: 2.0,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 20,
-                  spreadRadius: 0,
-                  offset: const Offset(0, 8),
+                  color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.08),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.surfaceDark.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(
-                      color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.05),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildNavItem(CupertinoIcons.home, 'Home', 0, context),
-                      _buildNavItem(CupertinoIcons.doc_text, 'Review', 1, context),
-                      _buildNavItem(CupertinoIcons.bell, 'Tests', 2, context),
-                      _buildNavItem(CupertinoIcons.chat_bubble_2_fill, 'Community', 3, context),
-                      _buildNavItem(CupertinoIcons.flame, 'Streaks', 4, context),
-                      _buildNavItem(CupertinoIcons.person, 'Profile', 5, context),
-                    ],
-                  ),
-                ),
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildNavItem(Icons.home_rounded, 'Home', 0, context),
+                _buildNavItem(Icons.auto_stories_rounded, 'Mistakes', 1, context),
+                _buildNavItem(Icons.emoji_events_rounded, 'League', 2, context),
+                _buildNavItem(Icons.assignment_turned_in_rounded, 'Weekly Test', 3, context),
+                _buildNavItem(Icons.person_rounded, 'Profile', 4, context),
+              ],
             ),
           ),
         ),
@@ -120,19 +123,34 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
     final color = isSelected 
-        ? AppColors.primaryGreenDark 
-        : (isDark ? AppColors.textMutedDark : AppColors.textMutedLight);
+        ? AppColors.green 
+        : (isDark ? const Color(0xFF8B9D9F) : const Color(0xFFAFAFAF));
 
     return GestureDetector(
       onTap: () {
-        if (index != widget.navigationShell.currentIndex) {
-          if (ref.read(settingsProvider).hapticsEnabled) {
-            HapticFeedback.selectionClick();
+        if (ref.read(settingsProvider).hapticsEnabled) {
+          HapticFeedback.selectionClick();
+        }
+        PrashnixAudioService.playTap();
+
+        // 1. Pop any modal bottom sheets or dialogs on the root navigator
+        final rootNav = rootNavigatorKey.currentState;
+        if (rootNav != null && rootNav.canPop()) {
+          rootNav.pop();
+        }
+
+        // 2. Pop all pushed child routes in ALL branch navigators so no tab is trapped on a sub-screen
+        for (final key in branchNavigatorKeys) {
+          final branchNav = key.currentState;
+          while (branchNav != null && branchNav.canPop()) {
+            branchNav.pop();
           }
         }
+
+        // 3. Switch branch to target index and reset to initialLocation
         widget.navigationShell.goBranch(
           index,
-          initialLocation: index == widget.navigationShell.currentIndex,
+          initialLocation: true,
         );
       },
       behavior: HitTestBehavior.opaque,
@@ -140,19 +158,24 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
         message: label,
         preferBelow: false,
         verticalOffset: 24,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Removed Morphing Glass Bubble Background
-                 
-              // Icon
-              Icon(iconData, size: 26, color: color)
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: 48,
+          height: 48,
+          decoration: isSelected
+              ? BoxDecoration(
+                  color: AppColors.green.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.green.withValues(alpha: 0.35),
+                    width: 1.5,
+                  ),
+                )
+              : null,
+          child: Center(
+            child: Icon(iconData, size: 26, color: color)
                 .animate(target: isSelected ? 1 : 0)
-                .scale(begin: const Offset(1, 1), end: const Offset(1.15, 1.15), duration: 200.ms, curve: Curves.easeOutBack),
-            ],
+                .scale(begin: const Offset(1, 1), end: const Offset(1.12, 1.12), duration: 200.ms, curve: Curves.easeOutBack),
           ),
         ),
       ),

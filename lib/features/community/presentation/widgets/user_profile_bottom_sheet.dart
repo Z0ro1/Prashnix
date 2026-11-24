@@ -55,6 +55,12 @@ class UserProfileBottomSheet extends ConsumerStatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      sheetAnimationStyle: AnimationStyle(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        reverseDuration: const Duration(milliseconds: 240),
+        reverseCurve: Curves.easeInCubic,
+      ),
       builder: (ctx) => UserProfileBottomSheet(
         username: username,
         userId: userId,
@@ -630,61 +636,64 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                     ),
                   ],
                 ),
-              ),
+              ).animate().scale(begin: const Offset(0.85, 0.85), end: const Offset(1.0, 1.0), duration: 320.ms, curve: Curves.easeOutBack).fadeIn(duration: 220.ms),
               const SizedBox(height: 14),
 
-              // Cadet Username
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              // Cadet Username & District Subtitle
+              Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(
-                    child: Text(
-                      widget.username,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Prashnix Sans',
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          widget.username,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Prashnix Sans',
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      if (isAdmin) ...[
+                        const SizedBox(width: 6),
+                        const Icon(Icons.verified_rounded, color: Color(0xFF3B82F6), size: 20),
+                      ],
+                    ],
+                  ),
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                          width: 1,
+                        ),
+                      ),
+                      child: Text(
+                        isAdmin
+                            ? '🛡️ Prashnix Official • Police Bharti Cell'
+                            : '📍 ${_resolvedDistrict ?? widget.district} • Police Bharti Aspirant',
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                        ),
                       ),
                     ),
                   ),
-                  if (isAdmin) ...[
-                    const SizedBox(width: 6),
-                    const Icon(Icons.verified_rounded, color: Color(0xFF3B82F6), size: 20),
-                  ],
                 ],
-              ),
-
-              // District & Aspirant Subtitle (Strictly in English)
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                      width: 1,
-                    ),
-                  ),
-                  child: Text(
-                    isAdmin
-                        ? '🛡️ Prashnix Official • Police Bharti Cell'
-                        : '📍 ${_resolvedDistrict ?? widget.district} • Police Bharti Aspirant',
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
-                    ),
-                  ),
-                ),
-              ),
+              ).animate().fadeIn(duration: 250.ms, delay: 50.ms).slideY(begin: 0.12, end: 0, duration: 250.ms, curve: Curves.easeOutCubic),
               const SizedBox(height: 16),
 
               // League Banner Card
@@ -741,17 +750,20 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                         children: [
                           Row(
                             children: [
-                              Text(
-                                '${_resolvedTier.toUpperCase()} LEAGUE',
-                                style: TextStyle(
-                                  fontFamily: 'Prashnix Sans',
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14.5,
-                                  letterSpacing: 0.4,
-                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              Flexible(
+                                child: Text(
+                                  '${_resolvedTier.toUpperCase()} LEAGUE',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Prashnix Sans',
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.5,
+                                    letterSpacing: 0.4,
+                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                 decoration: BoxDecoration(
@@ -785,7 +797,7 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                     ),
                   ],
                 ),
-              ),
+              ).animate().fadeIn(duration: 260.ms, delay: 90.ms).slideY(begin: 0.12, end: 0, duration: 260.ms, curve: Curves.easeOutCubic),
               const SizedBox(height: 16),
 
               // Performance Stats Grid (Streak, Total XP, Accuracy)
@@ -815,45 +827,52 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                     isDark: isDark,
                   ),
                 ],
-              ),
+              ).animate().fadeIn(duration: 280.ms, delay: 130.ms).slideY(begin: 0.12, end: 0, duration: 280.ms, curve: Curves.easeOutCubic),
               const SizedBox(height: 20),
 
               // Strongest Subjects (Strictly in English)
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Strongest Subjects',
-                    style: TextStyle(
-                      fontFamily: 'Prashnix Sans',
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.2,
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  Flexible(
+                    child: Text(
+                      'Strongest Subjects',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Prashnix Sans',
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.2,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryGreen.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.25)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.bolt_rounded, size: 12, color: AppColors.primaryGreen),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Exam Readiness',
-                          style: TextStyle(
-                            fontFamily: 'Prashnix Sans',
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryGreen,
+                  const SizedBox(width: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryGreen.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.25)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.bolt_rounded, size: 12, color: AppColors.primaryGreen),
+                          const SizedBox(width: 3),
+                          Text(
+                            'Exam Readiness',
+                            style: TextStyle(
+                              fontFamily: 'Prashnix Sans',
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primaryGreen,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -959,7 +978,7 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                           HapticFeedback.lightImpact();
                           Navigator.of(context).pop();
                           Navigator.of(context).push(
-                            MaterialPageRoute(
+                            CupertinoPageRoute(
                               builder: (context) => const EditProfileScreen(),
                             ),
                           );
@@ -1002,7 +1021,7 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                       ),
                     ),
                   ],
-                ),
+                ).animate().fadeIn(duration: 300.ms, delay: 170.ms).slideY(begin: 0.12, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
               ] else ...[
                 // Other Cadets: ONLY Like & Cheer Actions
                 Row(
@@ -1108,14 +1127,19 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               const Text('👏', style: TextStyle(fontSize: 18)),
-                              const SizedBox(width: 8),
-                              Text(
-                                _hasCheered ? 'Cheered! ($_cheerCount)' : 'Send Cheers ($_cheerCount)',
-                                style: const TextStyle(
-                                  fontFamily: 'Prashnix Sans',
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    _hasCheered ? 'Cheered! ($_cheerCount)' : 'Send Cheers ($_cheerCount)',
+                                    style: const TextStyle(
+                                      fontFamily: 'Prashnix Sans',
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -1124,7 +1148,7 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
                       ),
                     ),
                   ],
-                ),
+                ).animate().fadeIn(duration: 300.ms, delay: 170.ms).slideY(begin: 0.12, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
               ],
             ],
           ),

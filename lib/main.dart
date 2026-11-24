@@ -12,23 +12,33 @@ import 'core/database/database_service.dart';
 import 'core/services/sync_queue_service.dart';
 import 'core/services/widget_sync_service.dart';
 import 'core/services/ad_service.dart';
+import 'core/notifications/notification_service.dart';
 import 'core/widgets/global_error_boundary.dart';
 import 'core/navigation/app_router.dart';
 import 'features/profile/presentation/providers/settings_provider.dart';
 import 'features/gamification/presentation/widgets/app_lifecycle_heart_handler.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/offline_wrapper.dart';
+import 'core/services/crashlytics_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Root platform error protection
+  // Root Flutter framework error handling (records to Firebase Crashlytics & presents error)
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('[Main] Framework error: ${details.exceptionAsString()}');
+    CrashlyticsService().recordFlutterError(details);
+  };
+
+  // Root platform error protection (records uncaught async errors to Firebase Crashlytics)
   PlatformDispatcher.instance.onError = (error, stack) {
     debugPrint('[Main] Intercepted unhandled async error: $error\n$stack');
+    CrashlyticsService().recordAsyncError(error, stack, fatal: true);
     return true; // Prevent app exit
   };
   
-  // Initialize Database and Supabase concurrently with resilient catch blocks
+  // Initialize Database, Supabase, and Firebase concurrently with resilient catch blocks
   await Future.wait([
     DatabaseService().database.catchError((e) {
       debugPrint('[Main] DatabaseService init error: $e');
@@ -36,6 +46,9 @@ void main() async {
     }),
     SupabaseConfig.initialize().catchError((e) {
       debugPrint('[Main] SupabaseConfig init error (running in offline mode): $e');
+    }),
+    CrashlyticsService().initialize().catchError((e) {
+      debugPrint('[Main] CrashlyticsService init error: $e');
     }),
     WidgetSyncService.initialize().catchError((e) {
       debugPrint('[Main] WidgetSyncService init error: $e');
@@ -62,6 +75,7 @@ void main() async {
       }
     }
     SyncQueueService().initialize();
+    NotificationService().initialize();
   });
 
   runApp(

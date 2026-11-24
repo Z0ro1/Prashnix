@@ -4,17 +4,54 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:prashnix/core/config/supabase_config.dart';
+import 'package:prashnix/core/state/user_state.dart';
 import 'package:prashnix/core/theme/app_colors.dart';
 import 'package:prashnix/core/widgets/component_error_boundary.dart';
 import 'package:prashnix/features/community/domain/models/community_item_model.dart';
 import 'package:prashnix/features/community/domain/models/community_message_model.dart';
 import 'package:prashnix/features/community/presentation/providers/community_provider.dart';
-import 'package:prashnix/features/community/presentation/widgets/image_viewer_dialog.dart';
+import 'package:prashnix/features/community/presentation/widgets/community_feed_card.dart';
 import 'package:prashnix/features/community/presentation/widgets/user_profile_bottom_sheet.dart';
 import 'package:prashnix/features/gamification/presentation/widgets/user_avatar.dart';
 import 'package:prashnix/features/skill_tree/presentation/components/prashnix_audio_service.dart';
 import 'package:prashnix/features/skill_tree/presentation/theme/prashnix_colors.dart';
+
+/// Telegram UI Colors and Design Tokens for Community Screen
+abstract final class TelegramColors {
+  // Telegram Signature Cyan-Blue Accent
+  static const Color primary = Color(0xFF24A1DE);
+  static const Color primaryDark = Color(0xFF1E88E5);
+  static const Color primaryLight = Color(0xFF52B6E8);
+  static const Color primaryPressed = Color(0xFF1976D2);
+
+  // Backgrounds
+  static const Color chatBgDark = Color(0xFF0E1621); // Telegram Dark Chat Wallpaper
+  static const Color chatBgLight = Color(0xFFF1F5F9); // Telegram Light Wallpaper
+  static const Color surfaceDark = Color(0xFF17212B); // Telegram Dark Header / Bars
+  static const Color surfaceDimDark = Color(0xFF202B36); // Telegram Input / Secondary
+  static const Color borderDark = Color(0xFF243447);
+
+  // Bubbles - Incoming (Other users)
+  static const Color bubbleInDark = Color(0xFF182533);
+  static const Color bubbleInLight = Color(0xFFFFFFFF);
+  static const Color bubbleInBorderDark = Color(0xFF223244);
+  static const Color bubbleInBorderLight = Color(0xFFE2E8F0);
+
+  // Bubbles - Outgoing (Current user)
+  static const Color bubbleOutDark = Color(0xFF2B5278);
+  static const Color bubbleOutLight = Color(0xFFDFF0FE);
+  static const Color bubbleOutBorderDark = Color(0xFF386899);
+  static const Color bubbleOutBorderLight = Color(0xFFBCE0FD);
+
+  // Pinned Banner
+  static const Color bannerBgDark = Color(0xFF15222E);
+  static const Color bannerBgLight = Color(0xFFE8F4FD);
+  static const Color bannerBorderDark = Color(0xFF1F3547);
+  static const Color bannerBorderLight = Color(0xFFBFDBFE);
+}
 
 class CommunityScreen extends ConsumerStatefulWidget {
   const CommunityScreen({super.key});
@@ -181,13 +218,25 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     );
   }
 
+  bool _isMe(CommunityMessageModel msg) {
+    final currentUserId = SupabaseConfig.client.auth.currentUser?.id;
+    final currentUsername = ref.read(userStoreProvider).username.trim().toLowerCase();
+    if (msg.userId != null && currentUserId != null && msg.userId == currentUserId) {
+      return true;
+    }
+    if (currentUsername.isNotEmpty && msg.username.trim().toLowerCase() == currentUsername) {
+      return true;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final chatState = ref.watch(communityChatProvider);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.backgroundDark : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? TelegramColors.chatBgDark : TelegramColors.chatBgLight,
       appBar: _buildAppBar(context, isDark),
       body: Column(
         children: [
@@ -224,20 +273,44 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context, bool isDark) {
+    final canPop = Navigator.of(context).canPop();
     return AppBar(
       elevation: 0,
-      backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
+      backgroundColor: isDark ? TelegramColors.surfaceDark : Colors.white,
+      leading: IconButton(
+        icon: Icon(
+          canPop ? Icons.arrow_back_ios_new_rounded : Icons.home_rounded,
+          color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
+          size: 20,
+        ),
+        tooltip: canPop ? 'Back' : 'Home',
+        onPressed: () {
+          if (canPop) {
+            Navigator.of(context).pop();
+          } else {
+            context.go('/home');
+          }
+        },
+      ),
+      titleSpacing: 0,
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          color: isDark ? TelegramColors.borderDark : const Color(0xFFE2E8F0),
+          height: 1,
+        ),
+      ),
       title: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFFEC4899).withValues(alpha: 0.12),
+              color: TelegramColors.primary.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
-              CupertinoIcons.chat_bubble_2_fill,
-              color: Color(0xFFEC4899),
+              CupertinoIcons.paperplane_fill,
+              color: TelegramColors.primary,
               size: 20,
             ),
           ),
@@ -251,7 +324,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     'Police Community',
                     style: TextStyle(
                       fontFamily: 'Prashnix Sans',
-                      fontSize: 18,
+                      fontSize: 17,
                       fontWeight: FontWeight.bold,
                       color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
                     ),
@@ -259,10 +332,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   const SizedBox(width: 8),
                   // Live indicator
                   Container(
-                    width: 8,
-                    height: 8,
+                    width: 7,
+                    height: 7,
                     decoration: const BoxDecoration(
-                      color: AppColors.green,
+                      color: Color(0xFF4ADE80),
                       shape: BoxShape.circle,
                     ),
                   ).animate(onPlay: (c) => c.repeat(reverse: true)).scale(
@@ -274,7 +347,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   const Text(
                     'LIVE',
                     style: TextStyle(
-                      color: AppColors.green,
+                      color: Color(0xFF4ADE80),
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
@@ -286,7 +359,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 'Live Chat • Study Materials • Official Notices',
                 style: TextStyle(
                   fontSize: 11,
-                  color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
+                  color: isDark ? const Color(0xFF8294A6) : AppColors.textSecondary,
                 ),
               ),
             ],
@@ -297,12 +370,16 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
         IconButton(
           icon: Icon(
             Icons.refresh_rounded,
-            color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
+            color: isDark ? const Color(0xFF8294A6) : PrashnixColors.textPrimary,
           ),
           onPressed: () {
             HapticFeedback.lightImpact();
             ref.read(communityChatProvider.notifier).loadMessages();
-            ref.invalidate(communityItemsProvider);
+            ref.invalidate(communityItemsProvider(CommunityItemType.image));
+            ref.invalidate(communityItemsProvider(CommunityItemType.notice));
+            ref.invalidate(communityItemsProvider(CommunityItemType.announcement));
+            ref.invalidate(communityItemsProvider(CommunityItemType.studyTip));
+            ref.invalidate(communityItemsProvider(null));
           },
         ),
       ],
@@ -313,17 +390,17 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     final tabs = [
       {'label': 'Live Chat', 'icon': CupertinoIcons.bubble_left_bubble_right_fill},
       {'label': 'Notices', 'icon': CupertinoIcons.bell_fill},
-      {'label': 'Study Charts', 'icon': CupertinoIcons.photo_fill_on_rectangle_fill},
+      {'label': 'Feed 📸', 'icon': CupertinoIcons.sparkles},
       {'label': 'Study Tips', 'icon': CupertinoIcons.lightbulb_fill},
     ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: isDark ? AppColors.surfaceDark : Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: isDark ? TelegramColors.surfaceDark : Colors.white,
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDimDark : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(16),
+          color: isDark ? TelegramColors.surfaceDimDark : const Color(0xFFEDF2F7),
+          borderRadius: BorderRadius.circular(14),
         ),
         padding: const EdgeInsets.all(4),
         child: Row(
@@ -342,14 +419,14 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? (isDark ? const Color(0xFFEC4899) : Colors.white)
+                        ? TelegramColors.primary
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: isSelected && !isDark
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 4,
+                              color: TelegramColors.primary.withValues(alpha: 0.3),
+                              blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
                           ]
@@ -362,8 +439,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                         tabs[index]['icon'] as IconData,
                         size: 16,
                         color: isSelected
-                            ? (isDark ? Colors.white : const Color(0xFFEC4899))
-                            : (isDark ? AppColors.textMutedDark : const Color(0xFF64748B)),
+                            ? Colors.white
+                            : (isDark ? const Color(0xFF8294A6) : const Color(0xFF64748B)),
                       ),
                       const SizedBox(height: 3),
                       Text(
@@ -372,8 +449,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                           fontSize: 10.5,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                           color: isSelected
-                              ? (isDark ? Colors.white : const Color(0xFF0F172A))
-                              : (isDark ? AppColors.textMutedDark : const Color(0xFF64748B)),
+                              ? Colors.white
+                              : (isDark ? const Color(0xFF8294A6) : const Color(0xFF64748B)),
                         ),
                       ),
                     ],
@@ -397,29 +474,38 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       behavior: HitTestBehavior.translucent,
       child: Column(
         children: [
-          // 30-min Notice Pill Banner
+          // 30-min Notice Pill Banner (Telegram Pinned Style)
           Container(
             margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFEC4899).withValues(alpha: isDark ? 0.15 : 0.08),
-              borderRadius: BorderRadius.circular(12),
+              color: isDark ? TelegramColors.bannerBgDark : TelegramColors.bannerBgLight,
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: const Color(0xFFEC4899).withValues(alpha: 0.25),
+                color: isDark ? TelegramColors.bannerBorderDark : TelegramColors.bannerBorderLight,
                 width: 1,
               ),
             ),
             child: Row(
               children: [
-                const Icon(CupertinoIcons.stopwatch, color: Color(0xFFEC4899), size: 16),
+                Container(
+                  width: 3.5,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: TelegramColors.primary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(CupertinoIcons.stopwatch_fill, color: TelegramColors.primary, size: 16),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'All messages auto-expire after 30 minutes. Text & emojis only.',
+                    'All messages auto-expire after 30 minutes • Text & emojis only',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? const Color(0xFFF472B6) : const Color(0xFFBE185D),
+                      color: isDark ? const Color(0xFF70B6E8) : const Color(0xFF1E88E5),
                     ),
                   ),
                 ),
@@ -430,13 +516,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           // Message List with Pull-To-Refresh
           Expanded(
             child: RefreshIndicator(
-              color: const Color(0xFFEC4899),
+              color: TelegramColors.primary,
               onRefresh: () async {
                 HapticFeedback.lightImpact();
                 await ref.read(communityChatProvider.notifier).loadMessages();
               },
               child: chatState.isLoading
-                  ? const Center(child: CircularProgressIndicator(color: Color(0xFFEC4899)))
+                  ? const Center(child: CircularProgressIndicator(color: TelegramColors.primary))
                   : chatState.messages.isEmpty
                       ? _buildEmptyChatState(isDark)
                       : ListView.builder(
@@ -476,12 +562,12 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEC4899).withValues(alpha: 0.1),
+                      color: TelegramColors.primary.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
-                      CupertinoIcons.chat_bubble_2,
-                      color: Color(0xFFEC4899),
+                      CupertinoIcons.paperplane_fill,
+                      color: TelegramColors.primary,
                       size: 40,
                     ),
                   ),
@@ -523,10 +609,83 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   }
 
   Widget _buildChatMessageItem(CommunityMessageModel msg, bool isDark) {
+    final isMe = _isMe(msg);
     final tierColor = _getTierColor(msg.leagueTier);
 
+    if (isMe) {
+      // Outgoing Message (Self - Telegram Style)
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10, left: 52, right: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Flexible(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  color: isDark ? TelegramColors.bubbleOutDark : TelegramColors.bubbleOutLight,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    topRight: Radius.circular(16),
+                    bottomLeft: Radius.circular(16),
+                    bottomRight: Radius.circular(4),
+                  ),
+                  border: Border.all(
+                    color: isDark ? TelegramColors.bubbleOutBorderDark : TelegramColors.bubbleOutBorderLight,
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      msg.message,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          msg.remainingFormatted,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: isDark ? const Color(0xFFA5C4E5) : const Color(0xFF1E88E5),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.done_all,
+                          size: 13,
+                          color: isDark ? const Color(0xFFA5C4E5) : TelegramColors.primary,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Incoming Message (Others - Telegram Style)
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 12, right: 40),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -553,12 +712,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           const SizedBox(width: 10),
 
           // Message content bubble
-          Expanded(
+          Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Header (Name + League Tier + Countdown)
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     GestureDetector(
                       onTap: () {
@@ -577,7 +737,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                           fontFamily: 'Prashnix Sans',
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
-                          color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
+                          color: tierColor,
                         ),
                       ),
                     ),
@@ -599,38 +759,23 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    // 30-min countdown chip
-                    Row(
-                      children: [
-                        const Icon(CupertinoIcons.time, size: 10, color: Color(0xFF94A3B8)),
-                        const SizedBox(width: 3),
-                        Text(
-                          msg.remainingFormatted,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: Color(0xFF94A3B8),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
 
-                // Bubble
+                // Incoming Bubble
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.surfaceDark : Colors.white,
+                    color: isDark ? TelegramColors.bubbleInDark : TelegramColors.bubbleInLight,
                     borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(4),
                       topRight: Radius.circular(16),
                       bottomLeft: Radius.circular(16),
                       bottomRight: Radius.circular(16),
                     ),
                     border: Border.all(
-                      color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                      color: isDark ? TelegramColors.bubbleInBorderDark : TelegramColors.bubbleInBorderLight,
                       width: 1,
                     ),
                     boxShadow: [
@@ -641,13 +786,34 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       ),
                     ],
                   ),
-                  child: Text(
-                    msg.message,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: isDark ? AppColors.textPrimaryDark : const Color(0xFF1E293B),
-                      height: 1.35,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        msg.message,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: isDark ? Colors.white : const Color(0xFF1E293B),
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(CupertinoIcons.time, size: 10, color: Color(0xFF7E8B98)),
+                          const SizedBox(width: 3),
+                          Text(
+                            msg.remainingFormatted,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: Color(0xFF7E8B98),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -709,10 +875,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
         bottom: isKeyboardOpen ? 10.0 : bottomNavClearance,
       ),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
+        color: isDark ? TelegramColors.surfaceDark : Colors.white,
         border: Border(
           top: BorderSide(
-            color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+            color: isDark ? TelegramColors.borderDark : const Color(0xFFE2E8F0),
             width: 1,
           ),
         ),
@@ -734,7 +900,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.surfaceDimDark : const Color(0xFFF1F5F9),
+                      color: isDark ? TelegramColors.surfaceDimDark : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
@@ -746,7 +912,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           ),
           const SizedBox(height: 8),
 
-          // Text Field & Send Button
+          // Text Field & Telegram Blue Send Button
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -754,15 +920,21 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.surfaceDimDark : const Color(0xFFF1F5F9),
+                    color: isDark ? TelegramColors.surfaceDimDark : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: isDark ? Colors.white10 : const Color(0xFFCBD5E1),
+                      color: isDark ? TelegramColors.borderDark : const Color(0xFFCBD5E1),
                       width: 1,
                     ),
                   ),
                   child: Row(
                     children: [
+                      Icon(
+                        Icons.sentiment_satisfied_alt_outlined,
+                        size: 20,
+                        color: isDark ? const Color(0xFF8294A6) : const Color(0xFF64748B),
+                      ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
                           controller: _chatController,
@@ -774,8 +946,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                             color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
                           ),
                           decoration: const InputDecoration(
-                            hintText: 'Type a message or emoji...',
-                            hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                            hintText: 'Write a message...',
+                            hintStyle: TextStyle(fontSize: 13, color: Color(0xFF8294A6)),
                             border: InputBorder.none,
                             counterText: '',
                             contentPadding: EdgeInsets.symmetric(vertical: 10),
@@ -800,7 +972,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
               ),
               const SizedBox(width: 8),
 
-              // Send Action Button with Cooldown & Progress
+              // Telegram Blue Send Button
               GestureDetector(
                 onTap: isSending || _cooldownSecondsRemaining > 0
                     ? () {
@@ -825,7 +997,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     gradient: _cooldownSecondsRemaining > 0
                         ? null
                         : const LinearGradient(
-                            colors: [Color(0xFFEC4899), Color(0xFFBE185D)],
+                            colors: [TelegramColors.primary, TelegramColors.primaryDark],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -837,7 +1009,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                         ? null
                         : [
                             BoxShadow(
-                              color: const Color(0xFFEC4899).withValues(alpha: 0.35),
+                              color: TelegramColors.primary.withValues(alpha: 0.35),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),
@@ -877,13 +1049,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     final itemsAsync = ref.watch(communityItemsProvider(null));
 
     return RefreshIndicator(
-      color: AppColors.green,
+      color: TelegramColors.primary,
       onRefresh: () async {
         ref.invalidate(communityItemsProvider(null));
       },
       child: itemsAsync.when(
         loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.green),
+          child: CircularProgressIndicator(color: TelegramColors.primary),
         ),
         error: (e, _) => SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -907,7 +1079,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.green,
+                      backgroundColor: TelegramColors.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -974,12 +1146,12 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.surfaceDark : Colors.white,
-                  borderRadius: BorderRadius.circular(18),
+                  color: isDark ? TelegramColors.surfaceDark : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: item.isPinned
                         ? const Color(0xFFF59E0B)
-                        : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
+                        : (isDark ? TelegramColors.borderDark : const Color(0xFFE2E8F0)),
                     width: item.isPinned ? 1.5 : 1,
                   ),
                   boxShadow: [
@@ -999,14 +1171,14 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: isNotice
-                                ? const Color(0xFFEC4899).withValues(alpha: 0.12)
+                                ? TelegramColors.primary.withValues(alpha: 0.12)
                                 : const Color(0xFF3B82F6).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             item.badgeTag,
                             style: TextStyle(
-                              color: isNotice ? const Color(0xFFEC4899) : const Color(0xFF2563EB),
+                              color: isNotice ? TelegramColors.primary : const Color(0xFF2563EB),
                               fontWeight: FontWeight.bold,
                               fontSize: 11,
                             ),
@@ -1072,13 +1244,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                               Text(
                                 'View Details',
                                 style: TextStyle(
-                                  color: Color(0xFF2563EB),
+                                  color: TelegramColors.primary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
                                 ),
                               ),
                               SizedBox(width: 4),
-                              Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF2563EB)),
+                              Icon(Icons.arrow_forward_rounded, size: 14, color: TelegramColors.primary),
                             ],
                           ),
                         ),
@@ -1102,13 +1274,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     final itemsAsync = ref.watch(communityItemsProvider(CommunityItemType.image));
 
     return RefreshIndicator(
-      color: AppColors.green,
+      color: TelegramColors.primary,
       onRefresh: () async {
         ref.invalidate(communityItemsProvider(CommunityItemType.image));
       },
       child: itemsAsync.when(
         loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.green),
+          child: CircularProgressIndicator(color: TelegramColors.primary),
         ),
         error: (e, _) => SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -1132,7 +1304,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.green,
+                      backgroundColor: TelegramColors.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -1155,18 +1327,31 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(CupertinoIcons.photo_on_rectangle,
-                          size: 44,
-                          color: isDark ? Colors.white24 : Colors.grey.shade400),
+                      Icon(
+                        CupertinoIcons.sparkles,
+                        size: 48,
+                        color: isDark ? const Color(0xFF24A1DE).withValues(alpha: 0.4) : Colors.grey.shade400,
+                      ),
                       const SizedBox(height: 12),
                       Text(
-                        'No study charts available right now.',
+                        'No community posts yet',
                         style: TextStyle(
-                          color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
-                          fontSize: 14,
+                          fontFamily: 'Prashnix Sans',
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
+                          fontSize: 16,
                         ),
                       ),
                       const SizedBox(height: 6),
+                      Text(
+                        'Festival greetings and motivational updates will appear here!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       Text(
                         'Pull down to refresh',
                         style: TextStyle(
@@ -1181,141 +1366,14 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
             );
           }
 
-          return GridView.builder(
+          return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 14,
-              crossAxisSpacing: 14,
-              childAspectRatio: 0.76,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
             itemCount: images.length,
             itemBuilder: (context, index) {
-              final item = images[index];
-
-              return GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  ImageViewerDialog.show(context, item);
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.surfaceDark : Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-                      width: 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Image Banner
-                      Expanded(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
-                              Image.network(
-                                item.imageUrl!,
-                                fit: BoxFit.cover,
-                                loadingBuilder: (context, child, loadingProgress) {
-                                  if (loadingProgress == null) return child;
-                                  return Container(
-                                    color: isDark ? AppColors.surfaceDimDark : Colors.grey.shade100,
-                                    child: const Center(
-                                      child: SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: AppColors.green,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                                errorBuilder: (context, error, stackTrace) => Container(
-                                  color: isDark ? AppColors.surfaceDimDark : Colors.grey.shade200,
-                                  child: const Icon(Icons.broken_image_rounded, color: Colors.grey),
-                                ),
-                              )
-                            else
-                              Container(
-                                color: isDark ? AppColors.surfaceDimDark : Colors.grey.shade200,
-                                child: const Icon(Icons.image, color: Colors.grey),
-                              ),
-                            // Badge overlay
-                            Positioned(
-                              top: 8,
-                              left: 8,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEC4899),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  item.badgeTag,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 9.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Title
-                      Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'Prashnix Sans',
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            const Row(
-                              children: [
-                                Icon(CupertinoIcons.zoom_in, size: 12, color: Color(0xFFEC4899)),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Tap to expand',
-                                  style: TextStyle(
-                                    color: Color(0xFFEC4899),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              return CommunityFeedCard(
+                item: images[index],
+                isDark: isDark,
               );
             },
           );
@@ -1332,13 +1390,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     final itemsAsync = ref.watch(communityItemsProvider(CommunityItemType.studyTip));
 
     return RefreshIndicator(
-      color: AppColors.green,
+      color: TelegramColors.primary,
       onRefresh: () async {
         ref.invalidate(communityItemsProvider(CommunityItemType.studyTip));
       },
       child: itemsAsync.when(
         loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.green),
+          child: CircularProgressIndicator(color: TelegramColors.primary),
         ),
         error: (e, _) => SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -1362,7 +1420,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.green,
+                      backgroundColor: TelegramColors.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -1422,10 +1480,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.surfaceDark : Colors.white,
-                  borderRadius: BorderRadius.circular(18),
+                  color: isDark ? TelegramColors.surfaceDark : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                    color: isDark ? TelegramColors.borderDark : const Color(0xFFE2E8F0),
                     width: 1,
                   ),
                   boxShadow: [
@@ -1442,10 +1500,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                        color: TelegramColors.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(CupertinoIcons.lightbulb_fill, color: Color(0xFFF59E0B), size: 22),
+                      child: const Icon(CupertinoIcons.lightbulb_fill, color: TelegramColors.primary, size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1457,13 +1515,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                                  color: TelegramColors.primary.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   tip.badgeTag,
                                   style: const TextStyle(
-                                    color: Color(0xFFD97706),
+                                    color: TelegramColors.primary,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 10,
                                   ),

@@ -2,16 +2,17 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/state/user_state.dart';
 import '../../../../features/gamification/presentation/providers/heart_economy_provider.dart';
 import '../../../../features/gamification/domain/services/heart_engine_service.dart';
+import '../../../../features/gamification/presentation/providers/streak_provider.dart';
 import '../../../../core/services/ad_service.dart';
 import '../../../../features/gamification/presentation/widgets/heart_refill_modal_sheet.dart';
 import '../../../../features/gamification/presentation/widgets/heart_regen_timer_widget.dart';
 import '../../../../features/quiz/presentation/providers/quiz_provider.dart';
 import '../../../../features/quiz/presentation/screens/quiz_screen.dart';
-import '../../../../features/leaderboard/presentation/providers/leaderboard_provider.dart';
 import '../../../../features/profile/presentation/providers/settings_provider.dart';
 import '../components/prashnix_audio_service.dart';
 import '../components/prashnix_floating_tooltip.dart';
@@ -25,6 +26,8 @@ import '../../data/repositories/sync_service.dart';
 import '../theme/prashnix_colors.dart';
 import '../theme/prashnix_text_styles.dart';
 import '../../../profile/data/repositories/progress_repository.dart';
+import '../../../gamification/domain/models/league_tier.dart';
+import '../../../../core/widgets/xp_lightning_icon.dart';
 
 /// Pixel-perfect Prashnix Home / Learning Path Screen integrated with full backend logic.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -46,83 +49,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     -55.0,  // Left
     -55.0,  // Left
   ];
-
-  void _showDistrictSelector() {
-    final currentDistrict = ref.read(userStoreProvider).selectedDistrict;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Select Target District',
-                    style: TextStyle(
-                      fontFamily: PrashnixTextStyles.prashnixSans,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close, color: isDark ? AppColors.textMutedDark : PrashnixColors.textSecondary),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: LeaderboardNotifier.maharashtraDistricts.length,
-                  itemBuilder: (context, index) {
-                    final district = LeaderboardNotifier.maharashtraDistricts[index];
-                    final isSelected = district == currentDistrict;
-
-                    return ListTile(
-                      leading: const Icon(Icons.location_on_rounded, color: PrashnixColors.green),
-                      title: Text(
-                        district,
-                        style: TextStyle(
-                          fontFamily: PrashnixTextStyles.dinNext,
-                          fontSize: 16,
-                          fontWeight: isSelected ? FontWeight.w900 : FontWeight.bold,
-                          color: isSelected 
-                              ? PrashnixColors.green 
-                              : (isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary),
-                        ),
-                      ),
-                      trailing: isSelected
-                          ? const Icon(Icons.check_circle_rounded, color: PrashnixColors.green)
-                          : null,
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        PrashnixAudioService.playTap();
-                        ref.read(userStoreProvider.notifier).updateProfile(selectedDistrict: district);
-                        Navigator.of(ctx).pop();
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Future<void> _showInsufficientHeartsPopup() async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -507,6 +433,355 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showStreakModal(int currentStreak) async {
+    await ref.read(streakProvider.notifier).reconcileStreak();
+    if (!mounted) return;
+    final streakInfo = ref.read(streakProvider);
+    final todayStr = ref.read(streakProvider.notifier).getIstTodayString();
+    final isDoneToday = streakInfo.isPracticedOn(todayStr);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          final liveStreak = ref.watch(streakProvider);
+          final liveFreezes = liveStreak.streakFreezes;
+          final liveFull = liveFreezes >= 2;
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('🔥', style: TextStyle(fontSize: 48)),
+                    const SizedBox(height: 8),
+                    Text(
+                      '$currentStreak Day Streak!',
+                      style: TextStyle(
+                        fontFamily: PrashnixTextStyles.prashnixSans,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isDoneToday 
+                            ? PrashnixColors.green.withValues(alpha: 0.12)
+                            : PrashnixColors.orange.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDoneToday 
+                              ? PrashnixColors.green.withValues(alpha: 0.3)
+                              : PrashnixColors.orange.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isDoneToday ? Icons.check_circle_rounded : Icons.timer_rounded,
+                            size: 18,
+                            color: isDoneToday ? PrashnixColors.green : PrashnixColors.orange,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            isDoneToday
+                                ? 'आजचा सराव पूर्ण! Streak सुरक्षित आहे! 🎉'
+                                : 'Streak वाचवा! १२:०० AM आधी १ धडा सोडवा ⏳',
+                            style: TextStyle(
+                              fontFamily: PrashnixTextStyles.dinNext,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: isDoneToday ? PrashnixColors.green : PrashnixColors.orange,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // Streak Freeze Card
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.surfaceDimDark : AppColors.surfaceLight,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isDark ? AppColors.borderDark : PrashnixColors.border,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('❄️', style: TextStyle(fontSize: 32)),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Streak Freeze ($liveFreezes / 2)',
+                                  style: TextStyle(
+                                    fontFamily: PrashnixTextStyles.prashnixSans,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w900,
+                                    color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Protects your streak if you miss a day.',
+                                  style: TextStyle(
+                                    fontFamily: PrashnixTextStyles.dinNext,
+                                    fontSize: 12,
+                                    color: isDark ? AppColors.textMutedDark : PrashnixColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (!liveFull)
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.waterBlue,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              onPressed: () async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                await ref.read(streakProvider.notifier).equipOrRefillFreeze();
+                                setModalState(() {});
+                                if (mounted) {
+                                  messenger.showSnackBar(
+                                    const SnackBar(
+                                      content: Text('+1 Streak Freeze Equipped! ❄️'),
+                                      backgroundColor: AppColors.waterBlue,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              },
+                              child: const Text(
+                                'EQUIP',
+                                style: TextStyle(
+                                  fontFamily: PrashnixTextStyles.dinNext,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            )
+                          else
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.waterBlue.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                'FULL ❄️',
+                                style: TextStyle(
+                                  fontFamily: PrashnixTextStyles.dinNext,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 11,
+                                  color: AppColors.waterBlue,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: PrashnixColors.green,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        elevation: 0,
+                      ),
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        PrashnixAudioService.playTap();
+                      },
+                      child: const Text(
+                        'KEEP IT UP!',
+                        style: TextStyle(
+                          fontFamily: PrashnixTextStyles.dinNext,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+
+
+  void _showXpModal(UserModel userState) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final currentTier = LeagueTier.fromXp(userState.totalXp);
+    final nextTier = currentTier.nextTier;
+    final progress = currentTier.progress(userState.totalXp);
+    final xpNeeded = currentTier.xpNeededForNext(userState.totalXp);
+
+    showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const XpLightningIcon(size: 54, hasShadow: true),
+                const SizedBox(height: 8),
+                Text(
+                  '${userState.totalXp} Total XP',
+                  style: TextStyle(
+                    fontFamily: PrashnixTextStyles.prashnixSans,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                    color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Earn XP by completing daily lessons, weekly tests, and milestone chests.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: PrashnixTextStyles.dinNext,
+                    fontSize: 13,
+                    color: isDark ? AppColors.textMutedDark : PrashnixColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // League Tier Card
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: currentTier.primaryColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: currentTier.primaryColor.withValues(alpha: 0.3),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Icon(currentTier.icon, color: currentTier.primaryColor, size: 28),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  currentTier.name,
+                                  style: TextStyle(
+                                    fontFamily: PrashnixTextStyles.prashnixSans,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                    color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'This Week: ${userState.weeklyXp} XP earned',
+                                  style: TextStyle(
+                                    fontFamily: PrashnixTextStyles.dinNext,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: currentTier.primaryColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (nextTier != null) ...[
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 8,
+                            backgroundColor: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
+                            valueColor: AlwaysStoppedAnimation<Color>(currentTier.primaryColor),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '$xpNeeded XP needed to reach ${nextTier.name}',
+                          style: TextStyle(
+                            fontFamily: PrashnixTextStyles.dinNext,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? AppColors.textMutedDark : PrashnixColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: PrashnixColors.green,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 0,
+                  ),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    PrashnixAudioService.playTap();
+                    context.push('/leagues');
+                  },
+                  child: const Text(
+                    'VIEW LEAGUE LEADERBOARD',
+                    style: TextStyle(
+                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -949,34 +1224,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         streakDays: userState.streakCount,
         gems: userState.totalXp,
         hearts: userState.heartCount,
-        languageFlag: '📍 ${userState.selectedDistrict}',
-        onFlagTap: _showDistrictSelector,
+        // onCommunityTap: () => context.push('/community'), // Commented out for Community v2
         onHeartsTap: () => _showHeartsModal(userState.heartCount),
         onGemsTap: () {
           PrashnixAudioService.playGemsReward();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: PrashnixColors.blue,
-              content: Text(
-                'Total XP: ${userState.totalXp} XP! Keep earning XP to climb the ranks.',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          );
+          _showXpModal(userState);
         },
         onStreakTap: () {
           PrashnixAudioService.playStreakFlame();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: PrashnixColors.orange,
-              content: Text(
-                '🔥 ${userState.streakCount} Day Streak! Practice daily to protect your flame.',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          );
+          _showStreakModal(userState.streakCount);
         },
       ),
       body: RefreshIndicator(
@@ -1076,7 +1332,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     PrashnixUnitHeader(
                       unitNumber: units[u].unitNumber,
                       title: units[u].title,
-                      description: 'Master your skills, level up, and prepare for exams.',
+                      description: 'सामान्य ज्ञान • मराठी व्याकरण • बुद्धिमत्ता चाचणी',
                       color: _parseHexColor(units[u].colorHex),
                       onGuidebookTap: () {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -1131,11 +1387,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (nodes.isEmpty) return const SizedBox.shrink();
 
     // Constant geometry configuration
-    const double topPadding = 90.0;
-    const double nodeSpacing = 135.0;
-    final double pathHeight = topPadding + (nodes.length * nodeSpacing) + 20.0;
+    const double topPadding = 55.0;
+    const double nodeSpacing = 145.0;
+    final double pathHeight = topPadding + (nodes.length * nodeSpacing) + 40.0;
     final double screenWidth = MediaQuery.of(context).size.width;
     final double centerX = screenWidth / 2;
+
+    // Find active node index for mascot placement
+    final int activeNodeIndex = nodes.indexWhere((n) => n.status == NodeStatus.active);
+    final bool allCompleted = nodes.isNotEmpty && nodes.every((n) => n.status == NodeStatus.completed);
 
     return SizedBox(
       height: pathHeight,
@@ -1144,7 +1404,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
         children: [
-          // 1. Render light grey connecting lines between node i and node i + 1
+          // 1. Render tactile 3D connecting road & stepping stones between nodes
           for (int i = 0; i < nodes.length - 1; i++) ...[
             _buildNodeConnectorBetween(
               index: i,
@@ -1156,7 +1416,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
 
-          // 2. Render each Node on the path
+          // 2. Render Prashnix Mascot Companion along the path (Duolingo style)
+          if (activeNodeIndex != -1) ...[
+            _buildMascotOnPath(
+              index: activeNodeIndex,
+              centerX: centerX,
+              topPadding: topPadding,
+              nodeSpacing: nodeSpacing,
+              isCompleted: false,
+            ),
+          ] else if (allCompleted && nodes.isNotEmpty) ...[
+            _buildMascotOnPath(
+              index: nodes.length - 1,
+              centerX: centerX,
+              topPadding: topPadding,
+              nodeSpacing: nodeSpacing,
+              isCompleted: true,
+            ),
+          ],
+
+          // 3. Render each Node on the path
           for (int i = 0; i < nodes.length; i++) ...[
             _buildPathNodeItem(
               context: context,
@@ -1168,6 +1447,85 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               unitColor: unitColor,
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMascotOnPath({
+    required int index,
+    required double centerX,
+    required double topPadding,
+    required double nodeSpacing,
+    required bool isCompleted,
+  }) {
+    final double offset = _pathCurveOffsets[index % _pathCurveOffsets.length];
+    final double cy = topPadding + (index * nodeSpacing);
+    // If the node is on the right or center (offset >= 0), place mascot on the left
+    final bool placeOnLeft = offset >= 0;
+    final double mascotX = placeOnLeft ? (centerX - 165) : (centerX + 65);
+
+    return Positioned(
+      top: cy - 40,
+      left: mascotX,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Speech Bubble
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: PrashnixColors.green, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.15),
+                  offset: const Offset(0, 2),
+                  blurRadius: 4,
+                ),
+              ],
+            ),
+            child: Text(
+              isCompleted ? 'अभिनंदन! 🎉' : 'तयार आहात का? 🔥',
+              style: const TextStyle(
+                fontFamily: PrashnixTextStyles.prashnixSans,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: PrashnixColors.greenDarkBevel,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          // 3D Police Mascot with clean rounded border
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isCompleted ? PrashnixColors.yellow : PrashnixColors.green,
+                width: 2.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  offset: const Offset(0, 3),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                width: 80,
+                height: 80,
+                child: Image.asset(
+                  isCompleted ? 'assets/mascot/mascot_completed.png' : 'assets/mascot/mascot_morning.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Center(child: Text('🦁', style: TextStyle(fontSize: 40))),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -1197,21 +1555,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final double ux = dx / dist;
     final double uy = dy / dist;
 
-    // Node outer radii: for active node with pulsing ring (size 114 -> r=57+5=62),
-    // and for regular 80px nodes (r=40 -> 38 to tuck seamlessly under the border)
     final bool isAActive = nodeA.status == NodeStatus.active;
     final bool isBActive = nodeB.status == NodeStatus.active;
-    final double radiusA = isAActive ? 62.0 : 38.0;
-    final double radiusB = isBActive ? 62.0 : 38.0;
+    final double radiusA = isAActive ? 60.0 : 38.0;
+    final double radiusB = isBActive ? 60.0 : 38.0;
 
     final Offset startPoint = Offset(cxA + ux * radiusA, cyA + uy * radiusA);
     final Offset endPoint = Offset(cxB - ux * radiusB, cyB - uy * radiusB);
+    final bool isBothCompleted = nodeA.status == NodeStatus.completed && nodeB.status == NodeStatus.completed;
 
     return Positioned.fill(
       child: PrashnixNodeConnector(
         startOffset: startPoint,
         endOffset: endPoint,
-        strokeWidth: 5.0,
+        strokeWidth: 9.0,
+        isCompleted: isBothCompleted,
       ),
     );
   }
@@ -1246,11 +1604,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final currentLessonNumber = (completedLessons + 1).clamp(1, totalLessons);
 
       final String tooltipText = completedLessons > 0
-          ? 'LESSON $currentLessonNumber OF $totalLessons'
-          : 'START LESSON';
+          ? 'धडा $currentLessonNumber / $totalLessons'
+          : 'सराव सुरू करा';
 
       return Positioned(
-        top: cy - 119, // Centers the 80px node button at cy with 10px ring spacing
+        top: cy - 105,
         left: cx - 110,
         width: 220,
         child: Column(
@@ -1259,10 +1617,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             PrashnixFloatingTooltip(
               text: tooltipText,
               textColor: unitColor,
+              onTap: () => _onActiveNodeTap(node),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             PrashnixPulsingRing(
-              size: 114, // 10px clean breathing space between node button (80px) and ring
+              size: 114,
               totalLessons: totalLessons,
               completedLessons: completedLessons,
               pulseColor: unitColor,

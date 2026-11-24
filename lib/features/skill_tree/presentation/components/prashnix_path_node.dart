@@ -19,7 +19,7 @@ class PrashnixPathNode extends StatefulWidget {
   const PrashnixPathNode({
     super.key,
     required this.type,
-    this.size = 78,
+    this.size = 80,
     this.activeColor,
     this.onTap,
   });
@@ -39,7 +39,7 @@ class _PrashnixPathNodeState extends State<PrashnixPathNode> {
       case PrashnixNodeType.activeStar:
         return widget.activeColor ?? PrashnixColors.green;
       case PrashnixNodeType.locked:
-        return isDark ? const Color(0xFF283B46) : const Color(0xFFE5E5E5);
+        return isDark ? const Color(0xFF2B3A44) : const Color(0xFFE5E7EB);
     }
   }
 
@@ -51,11 +51,11 @@ class _PrashnixPathNodeState extends State<PrashnixPathNode> {
       case PrashnixNodeType.activeStar:
         if (widget.activeColor != null) {
           final hsl = HSLColor.fromColor(widget.activeColor!);
-          return hsl.withLightness((hsl.lightness - 0.15).clamp(0.0, 1.0)).toColor();
+          return hsl.withLightness((hsl.lightness - 0.16).clamp(0.0, 1.0)).toColor();
         }
         return PrashnixColors.greenDarkBevel;
       case PrashnixNodeType.locked:
-        return isDark ? const Color(0xFF1B2830) : const Color(0xFFCDCDCD);
+        return isDark ? const Color(0xFF1E2830) : const Color(0xFFCBD5E1);
     }
   }
 
@@ -77,13 +77,13 @@ class _PrashnixPathNodeState extends State<PrashnixPathNode> {
         return const Icon(
           Icons.star_rounded,
           color: Colors.white,
-          size: 48,
+          size: 46,
         );
       case PrashnixNodeType.locked:
         return Icon(
           Icons.lock_rounded,
-          color: isDark ? const Color(0xFF8B9D9F) : const Color(0xFFAFAFAF),
-          size: 36,
+          color: isDark ? const Color(0xFF6E828D) : const Color(0xFF94A3B8),
+          size: 34,
         );
     }
   }
@@ -105,7 +105,7 @@ class _PrashnixPathNodeState extends State<PrashnixPathNode> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const double bevelDepth = 6.0;
+    const double bevelDepth = 8.0;
     final double currentTopOffset = _isPressed ? bevelDepth : 0.0;
 
     return GestureDetector(
@@ -122,7 +122,7 @@ class _PrashnixPathNodeState extends State<PrashnixPathNode> {
           alignment: Alignment.topCenter,
           clipBehavior: Clip.none,
           children: [
-            // 3D Shadow Base
+            // 3D Shadow Base (Solid Bevel)
             Positioned(
               top: bevelDepth,
               child: Container(
@@ -137,6 +137,7 @@ class _PrashnixPathNodeState extends State<PrashnixPathNode> {
             // Tactile Top Face
             AnimatedPositioned(
               duration: const Duration(milliseconds: 60),
+              curve: Curves.easeOut,
               top: currentTopOffset,
               child: Container(
                 width: widget.size,
@@ -146,7 +147,27 @@ class _PrashnixPathNodeState extends State<PrashnixPathNode> {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: _buildIcon(isDark),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Duolingo Iconic Top-Edge Gloss Highlight
+                    if (widget.type != PrashnixNodeType.locked)
+                      Positioned(
+                        top: 6,
+                        left: widget.size * 0.18,
+                        right: widget.size * 0.18,
+                        height: 14,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.28),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    // Centered Icon
+                    _buildIcon(isDark),
+                  ],
+                ),
               ),
             ),
           ],

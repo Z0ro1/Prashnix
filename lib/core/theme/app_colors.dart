@@ -108,12 +108,12 @@ class AppColors {
 
   static const Color textInverse = surfaceLight;
   
-  // Soft Shadows
+  // Clean Surface Depth Shadows (No Colored Glows)
   static const List<BoxShadow> softCardShadow = [
     BoxShadow(
-      color: Color(0x1A000000),
-      blurRadius: 16,
-      offset: Offset(0, 4),
+      color: Color(0x14000000),
+      blurRadius: 4,
+      offset: Offset(0, 2),
     ),
   ];
 

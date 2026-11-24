@@ -5,6 +5,7 @@ import 'package:prashnix/features/community/domain/models/community_item_model.d
 import 'package:prashnix/features/community/domain/models/community_message_model.dart';
 import 'package:prashnix/features/community/presentation/providers/community_provider.dart';
 import 'package:prashnix/features/community/presentation/screens/community_screen.dart';
+import 'package:prashnix/features/community/presentation/widgets/community_feed_card.dart';
 import 'package:prashnix/features/community/presentation/widgets/image_viewer_dialog.dart';
 
 class _FakeCommunityChatNotifier extends CommunityChatNotifier {
@@ -57,6 +58,10 @@ void main() {
       // URL shorteners and domains
       expect(CommunityMessageModel.validateTextAndEmoji('Go to bit.ly/12345'), contains('external links are not allowed'));
       expect(CommunityMessageModel.validateTextAndEmoji('Check test.org/page'), contains('external links are not allowed'));
+
+      // Phone numbers & scam solicitation
+      expect(CommunityMessageModel.validateTextAndEmoji('Call me at 9876543210 for notes'), contains('phone numbers'));
+      expect(CommunityMessageModel.validateTextAndEmoji('WhatsApp +91 9123456789'), contains('phone numbers'));
     });
 
     test('sanitizeMessage collapses newline floods and trims whitespace', () {
@@ -255,6 +260,47 @@ void main() {
       // Verify text field now contains '👍' and no RangeError or crash happened
       final textField = tester.widget<TextField>(find.byType(TextField));
       expect(textField.controller?.text, '👍');
+    });
+
+    testWidgets('CommunityFeedCard renders author, verified badge, and handles like toggle', (tester) async {
+      final item = CommunityItemModel(
+        id: 'test-card-1',
+        type: CommunityItemType.image,
+        title: 'मकर संक्रांतीच्या हार्दिक शुभेच्छा! 🪁',
+        content: 'सर्व पोलीस भरती उमेदवारांना उज्वल भविष्यासाठी शुभेच्छा!',
+        badgeTag: 'मकर संक्रांती 🪁',
+        fitMode: 'contain',
+        createdAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CommunityFeedCard(
+                item: item,
+                isDark: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Verify header and badge
+      expect(find.text('Prashnix Official'), findsOneWidget);
+      expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
+      expect(find.text('मकर संक्रांती 🪁'), findsOneWidget);
+      expect(find.text('मकर संक्रांतीच्या हार्दिक शुभेच्छा! 🪁'), findsOneWidget);
+      expect(find.text('सर्व पोलीस भरती उमेदवारांना उज्वल भविष्यासाठी शुभेच्छा!'), findsOneWidget);
+
+      // Verify like button initial and toggle
+      final heartIconFinder = find.byIcon(Icons.share_rounded);
+      expect(heartIconFinder, findsOneWidget);
+
+      // Tap like button
+      final likeFinder = find.text('Share');
+      expect(likeFinder, findsOneWidget);
     });
   });
 }

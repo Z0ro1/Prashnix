@@ -29,14 +29,14 @@ class TopBarHUD extends ConsumerWidget implements PreferredSizeWidget {
           children: [
             // Streak counter
             _buildStatChip(
-              icon: '🔥',
+              iconWidget: const Icon(Icons.local_fire_department_rounded, size: 18, color: AppColors.stepOrange),
               value: state.streakCount.toString(),
               color: AppColors.stepOrange,
             ),
             
             // Heart counter
             _buildStatChip(
-              icon: '❤️',
+              iconWidget: const Icon(Icons.favorite_rounded, size: 18, color: AppColors.error),
               value: state.heartCount.toString(),
               color: AppColors.error,
               onTap: () {
@@ -46,7 +46,7 @@ class TopBarHUD extends ConsumerWidget implements PreferredSizeWidget {
 
             // XP / Level
             _buildStatChip(
-              icon: '💎',
+              iconWidget: const Icon(Icons.electric_bolt_rounded, size: 18, color: AppColors.waterBlue),
               value: state.totalXp.toString(),
               color: AppColors.waterBlue,
             ),
@@ -78,7 +78,7 @@ class TopBarHUD extends ConsumerWidget implements PreferredSizeWidget {
   }
 
   Widget _buildStatChip({
-    required String icon,
+    required Widget iconWidget,
     required String value,
     required Color color,
     VoidCallback? onTap,
@@ -86,22 +86,22 @@ class TopBarHUD extends ConsumerWidget implements PreferredSizeWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(icon, style: const TextStyle(fontSize: 16)),
+            iconWidget,
             const SizedBox(width: 6),
             Text(
               value,
               style: AppTypography.labelMedium.copyWith(
                 color: color,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

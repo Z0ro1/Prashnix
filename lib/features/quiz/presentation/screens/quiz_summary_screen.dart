@@ -147,8 +147,14 @@ class QuizSummaryScreen extends ConsumerWidget {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text('Streak Increase', style: AppTypography.headlineSmall.copyWith(color: textColor)),
-                                    Text('+$streak 🔥', style: AppTypography.headlineMedium.copyWith(color: AppColors.stepOrange)),
+                                    Text(
+                                      streak > 0 ? 'Streak Extended' : 'Streak Maintained',
+                                      style: AppTypography.headlineSmall.copyWith(color: textColor),
+                                    ),
+                                    Text(
+                                      streak > 0 ? '+$streak 🔥' : 'Maintained 🔥',
+                                      style: AppTypography.headlineMedium.copyWith(color: AppColors.stepOrange),
+                                    ),
                                   ],
                                 ),
                               ],

@@ -56,14 +56,25 @@ class _AppCardState extends State<AppCard> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardWidget = Container(
       padding: widget.padding,
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark 
+        color: isDark 
             ? AppColors.surfaceDark 
             : AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: AppColors.softCardShadow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF283B46) : const Color(0xFFE5E7EB),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? const Color(0xFF1B2830) : const Color(0xFFCBD5E1),
+            offset: const Offset(0, 3.5),
+            blurRadius: 0,
+          ),
+        ],
       ),
       child: widget.child,
     );

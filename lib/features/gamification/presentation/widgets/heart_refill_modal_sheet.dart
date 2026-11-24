@@ -36,6 +36,7 @@ class _HeartRefillModalSheetState extends ConsumerState<HeartRefillModalSheet> {
   }
 
   Future<void> _loadDailyAdCount() async {
+    await ref.read(heartEconomyProvider.notifier).checkAndApplyRegeneration();
     final count = await ref.read(heartEconomyProvider.notifier).getDailyHeartAdCount();
     if (mounted) {
       setState(() => _dailyAdCount = count);

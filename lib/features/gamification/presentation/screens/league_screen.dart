@@ -14,6 +14,7 @@ import '../../domain/models/league_tier.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/district_selection_modal.dart';
 import '../../../community/presentation/widgets/user_profile_bottom_sheet.dart';
+import '../../../skill_tree/presentation/components/prashnix_audio_service.dart';
 
 /// Pixel-perfect, UX-friendly League / Leaderboard screen designed with 100% aesthetic
 /// parity to the Profile Screen, featuring the unified Prashnix design system.
@@ -284,6 +285,16 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
+        leading: Navigator.of(context).canPop()
+            ? IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: textColor,
+                  size: 20,
+                ),
+                onPressed: () => Navigator.of(context).pop(),
+              )
+            : null,
         title: Text(
           'Leagues',
           style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold),
@@ -940,9 +951,10 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
         ? AppColors.primaryGreen
         : (isDark ? AppColors.borderDark : AppColors.borderLight);
 
-    return GestureDetector(
+    return _AnimatedLeaderboardTile(
       onTap: () {
         HapticFeedback.lightImpact();
+        PrashnixAudioService.playTap();
         final tier = totalXp != null
             ? LeagueTier.fromXp(totalXp).name.replaceAll(' League', '').toLowerCase()
             : 'bronze';
@@ -1166,5 +1178,42 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_SliverAppBarDelegate oldDelegate) {
     return false;
+  }
+}
+
+/// Interactive leaderboard tile with tactile spring press scale feedback
+class _AnimatedLeaderboardTile extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+
+  const _AnimatedLeaderboardTile({
+    required this.child,
+    required this.onTap,
+  });
+
+  @override
+  State<_AnimatedLeaderboardTile> createState() => _AnimatedLeaderboardTileState();
+}
+
+class _AnimatedLeaderboardTileState extends State<_AnimatedLeaderboardTile> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) {
+        setState(() => _isPressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _isPressed = false),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedScale(
+        scale: _isPressed ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
   }
 }

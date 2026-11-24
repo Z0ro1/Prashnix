@@ -1,12 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:timezone/timezone.dart' as tz;
 import '../../../../core/services/widget_sync_service.dart';
+import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/state/user_state.dart';
 import '../../domain/models/streak_model.dart';
-import '../../domain/services/heart_engine_service.dart';
+import '../../domain/services/streak_engine_service.dart';
 import '../../../profile/data/repositories/progress_repository.dart';
 import '../../../leaderboard/data/repositories/cloud_sync_repository.dart';
 
@@ -15,32 +16,27 @@ final streakProvider = NotifierProvider<StreakNotifier, StreakInfo>(StreakNotifi
 class StreakNotifier extends Notifier<StreakInfo> {
   final ProgressRepository _repo = ProgressRepository();
   final CloudSyncRepository _cloudSync = CloudSyncRepository();
-  late final tz.Location _istLocation;
+  final StreakEngineService _engine = StreakEngineService();
+  Completer<void>? _initCompleter;
 
   @override
   StreakInfo build() {
-    _istLocation = HeartEngineService().istLocation;
+    _initCompleter = Completer<void>();
     Future.microtask(() => _loadStreakData());
     return const StreakInfo();
   }
 
-  String getIstTodayString([DateTime? date]) {
-    final ist = tz.TZDateTime.from((date ?? DateTime.now()).toUtc(), _istLocation);
-    return '${ist.year}-${ist.month.toString().padLeft(2, '0')}-${ist.day.toString().padLeft(2, '0')}';
-  }
+  String getIstTodayString([DateTime? date]) => _engine.getIstDateString(date);
 
-  String getIstYesterdayString() {
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    return getIstTodayString(yesterday);
-  }
+  String getIstYesterdayString() => _engine.getYesterdayString(_engine.getIstDateString());
 
-  DateTime parseIstDate(String dateStr) {
-    final parts = dateStr.split('-');
-    return DateTime.utc(
-      int.parse(parts[0]),
-      int.parse(parts[1]),
-      int.parse(parts[2]),
-    );
+  DateTime parseIstDate(String dateStr) => _engine.parseIstDate(dateStr);
+
+  /// Ensures initial SQLite load completes before any state mutations run.
+  Future<void> _ensureInitialized() async {
+    if (_initCompleter != null && !_initCompleter!.isCompleted) {
+      await _initCompleter!.future;
+    }
   }
 
   Future<void> _loadStreakData() async {
@@ -56,7 +52,7 @@ class StreakNotifier extends Notifier<StreakInfo> {
 
       int currentStreak = int.tryParse(currentStreakStr) ?? 0;
       int longestStreak = int.tryParse(longestStreakStr) ?? 0;
-      int freezes = int.tryParse(freezesStr) ?? 2;
+      int freezes = (int.tryParse(freezesStr) ?? 2).clamp(0, 2);
       bool isEquipped = isEquippedStr == '1';
 
       Set<String> activeDates = {};
@@ -86,40 +82,35 @@ class StreakNotifier extends Notifier<StreakInfo> {
         } catch (_) {}
       }
 
-      // Reconcile streak state based on calendar days elapsed
-      final todayStr = getIstTodayString();
-      final yesterdayStr = getIstYesterdayString();
+      // Reconcile streak state against missed days using pure engine service
+      final todayStr = _engine.getIstDateString();
+      final recon = _engine.reconcileStreakState(
+        currentStreak: currentStreak,
+        longestStreak: longestStreak,
+        streakFreezes: freezes,
+        isFreezeEquipped: isEquipped,
+        activeDates: activeDates,
+        frozenDates: frozenDates,
+        lastActiveDate: lastActiveDate,
+        todayStr: todayStr,
+      );
 
-      if (lastActiveDate != null && lastActiveDate != todayStr) {
-        final lastDate = parseIstDate(lastActiveDate);
-        final todayDate = parseIstDate(todayStr);
-        final differenceInDays = todayDate.difference(lastDate).inDays;
+      currentStreak = recon.newStreak;
+      longestStreak = recon.newLongestStreak;
+      freezes = recon.newFreezes;
+      frozenDates = recon.newFrozenDates;
 
-        if (differenceInDays == 1) {
-          // Practiced yesterday - streak is active and waiting for today's lesson
-        } else if (differenceInDays == 2) {
-          // Missed exactly yesterday: Check if Streak Freeze protects it!
-          if (isEquipped && freezes > 0) {
-            freezes--;
-            frozenDates.add(yesterdayStr);
-            await _repo.saveLocalState('streak_freezes', freezes.toString());
-            await _repo.saveLocalState('streak_frozen_dates', jsonEncode(frozenDates.toList()));
-            debugPrint('[StreakNotifier] Streak freeze consumed to protect yesterday ($yesterdayStr)');
-          } else {
-            // No freeze available: streak broken
-            currentStreak = 0;
-            await _repo.saveLocalState('streak_count', '0');
-            ref.read(userStoreProvider.notifier).updateStreak(0);
-          }
-        } else if (differenceInDays > 2) {
-          // Missed multiple days: Streak broken
-          currentStreak = 0;
-          await _repo.saveLocalState('streak_count', '0');
-          ref.read(userStoreProvider.notifier).updateStreak(0);
-        }
+      // If freezes were consumed or streak was broken, persist changes to SQLite immediately
+      if (recon.freezesUsed || recon.streakBroken) {
+        await _repo.saveLocalStateBatch({
+          'streak_count': currentStreak.toString(),
+          'streak_longest': longestStreak.toString(),
+          'streak_freezes': freezes.toString(),
+          'streak_frozen_dates': jsonEncode(frozenDates.toList()),
+        });
+        ref.read(userStoreProvider.notifier).updateStreak(currentStreak);
+        _repo.syncAllLocalProgressToCloud();
       }
-
-      longestStreak = math.max(longestStreak, currentStreak);
 
       state = StreakInfo(
         currentStreak: currentStreak,
@@ -140,43 +131,81 @@ class StreakNotifier extends Notifier<StreakInfo> {
         isPracticedToday: isDoneToday,
         heartCount: user.heartCount,
       );
+
+      // Evaluate streak danger notification (Scheduled at 9:00 PM if not practiced today)
+      NotificationService().evaluateAndScheduleStreakReminder(completedToday: isDoneToday);
     } catch (e) {
       debugPrint('[StreakNotifier] Error loading streak data: $e');
+    } finally {
+      if (_initCompleter != null && !_initCompleter!.isCompleted) {
+        _initCompleter!.complete();
+      }
+    }
+  }
+
+  /// Public method called on app resume to reconcile streak when crossing midnight.
+  Future<void> reconcileStreak() async {
+    await _ensureInitialized();
+    final todayStr = _engine.getIstDateString();
+
+    final recon = _engine.reconcileStreakState(
+      currentStreak: state.currentStreak,
+      longestStreak: state.longestStreak,
+      streakFreezes: state.streakFreezes,
+      isFreezeEquipped: state.isFreezeEquipped,
+      activeDates: state.activeDates,
+      frozenDates: state.frozenDates,
+      lastActiveDate: state.lastActiveDate,
+      todayStr: todayStr,
+    );
+
+    if (recon.freezesUsed || recon.streakBroken) {
+      state = state.copyWith(
+        currentStreak: recon.newStreak,
+        longestStreak: recon.newLongestStreak,
+        streakFreezes: recon.newFreezes,
+        frozenDates: recon.newFrozenDates,
+      );
+
+      await _repo.saveLocalStateBatch({
+        'streak_count': recon.newStreak.toString(),
+        'streak_longest': recon.newLongestStreak.toString(),
+        'streak_freezes': recon.newFreezes.toString(),
+        'streak_frozen_dates': jsonEncode(recon.newFrozenDates.toList()),
+      });
+
+      ref.read(userStoreProvider.notifier).updateStreak(recon.newStreak);
+      _repo.syncAllLocalProgressToCloud();
+
+      final user = ref.read(userStoreProvider);
+      final isDoneToday = state.activeDates.contains(todayStr);
+      WidgetSyncService.syncStreakWidget(
+        streakCount: recon.newStreak,
+        isPracticedToday: isDoneToday,
+        heartCount: user.heartCount,
+      );
+      NotificationService().evaluateAndScheduleStreakReminder(completedToday: isDoneToday);
     }
   }
 
   /// Records practice activity (completing a lesson or quiz).
   /// Automatically computes streak progression, IST date, and cloud sync.
+  /// Returns `true` if this practice legitimately incremented the streak count.
   Future<bool> recordDailyActivity({int xpEarned = 30}) async {
-    final todayStr = getIstTodayString();
-    final yesterdayStr = getIstYesterdayString();
+    await _ensureInitialized();
 
-    final activeDates = Set<String>.from(state.activeDates);
+    final todayStr = _engine.getIstDateString();
+    final eval = _engine.evaluatePractice(
+      currentStreak: state.currentStreak,
+      longestStreak: state.longestStreak,
+      activeDates: state.activeDates,
+      frozenDates: state.frozenDates,
+      lastActiveDate: state.lastActiveDate,
+      practiceDate: todayStr,
+    );
+
     final dailyActivity = Map<String, DailyActivityRecord>.from(state.dailyActivity);
     final currentRecord = dailyActivity[todayStr] ?? const DailyActivityRecord();
-
-    final isFirstPracticeToday = !activeDates.contains(todayStr);
-
-    int newStreak = state.currentStreak;
-    if (isFirstPracticeToday) {
-      activeDates.add(todayStr);
-
-      if (state.lastActiveDate == yesterdayStr || state.frozenDates.contains(yesterdayStr)) {
-        // Consecutive day
-        newStreak = state.currentStreak + 1;
-      } else if (state.lastActiveDate == null && state.currentStreak > 0) {
-        // Restored from cloud profile on fresh installation: preserve and extend existing streak!
-        newStreak = state.currentStreak + 1;
-      } else if (state.lastActiveDate == null || state.currentStreak == 0) {
-        // First practice ever or starting fresh
-        newStreak = 1;
-      } else {
-        // Gap occurred earlier and restarted today
-        newStreak = 1;
-      }
-    }
-
-    final newLongest = math.max(state.longestStreak, newStreak);
 
     final updatedRecord = DailyActivityRecord(
       lessonsCompleted: currentRecord.lessonsCompleted + 1,
@@ -185,49 +214,55 @@ class StreakNotifier extends Notifier<StreakInfo> {
     dailyActivity[todayStr] = updatedRecord;
 
     state = state.copyWith(
-      currentStreak: newStreak,
-      longestStreak: newLongest,
-      activeDates: activeDates,
+      currentStreak: eval.newStreak,
+      longestStreak: eval.newLongestStreak,
+      activeDates: eval.newActiveDates,
       dailyActivity: dailyActivity,
-      lastActiveDate: todayStr,
+      lastActiveDate: eval.newLastActiveDate,
     );
 
     // Save ground truth to SQLite in a single batch
     await _repo.saveLocalStateBatch({
-      'streak_count': newStreak.toString(),
-      'streak_longest': newLongest.toString(),
-      'streak_active_dates': jsonEncode(activeDates.toList()),
+      'streak_count': eval.newStreak.toString(),
+      'streak_longest': eval.newLongestStreak.toString(),
+      'streak_active_dates': jsonEncode(eval.newActiveDates.toList()),
       'streak_daily_activity': jsonEncode(
         dailyActivity.map((k, v) => MapEntry(k, v.toMap())),
       ),
-      'streak_last_active_date': todayStr,
+      'streak_last_active_date': eval.newLastActiveDate,
     });
+
     // Immediately persist full streak state to cloud for uninstall protection
     _repo.syncAllLocalProgressToCloud();
 
     // Update UserStore ground truth
-    ref.read(userStoreProvider.notifier).updateStreak(newStreak);
+    ref.read(userStoreProvider.notifier).updateStreak(eval.newStreak);
 
     // Sync to Supabase
     final user = ref.read(userStoreProvider);
     _cloudSync.syncProgressToCloud(
       xp: user.totalXp,
-      streak: newStreak,
+      weeklyXp: user.weeklyXp,
+      streak: eval.newStreak,
       hearts: user.heartCount,
     );
 
     // Sync real-time streak extension to home screen widget
-    final isDoneToday = activeDates.contains(todayStr);
     WidgetSyncService.syncStreakWidget(
-      streakCount: newStreak,
-      isPracticedToday: isDoneToday,
+      streakCount: eval.newStreak,
+      isPracticedToday: true,
       heartCount: user.heartCount,
     );
 
-    return isFirstPracticeToday;
+    // Cancel 9 PM streak alarm since daily practice is secured
+    NotificationService().evaluateAndScheduleStreakReminder(completedToday: true);
+
+    return eval.streakIncremented;
   }
 
   Future<void> equipOrRefillFreeze() async {
+    await _ensureInitialized();
+
     const maxFreezes = 2;
     if (state.streakFreezes >= maxFreezes && state.isFreezeEquipped) {
       return;
@@ -239,7 +274,11 @@ class StreakNotifier extends Notifier<StreakInfo> {
       isFreezeEquipped: true,
     );
 
-    await _repo.saveLocalState('streak_freezes', newFreezes.toString());
-    await _repo.saveLocalState('streak_freeze_equipped', '1');
+    await _repo.saveLocalStateBatch({
+      'streak_freezes': newFreezes.toString(),
+      'streak_freeze_equipped': '1',
+    });
+
+    _repo.syncAllLocalProgressToCloud();
   }
 }

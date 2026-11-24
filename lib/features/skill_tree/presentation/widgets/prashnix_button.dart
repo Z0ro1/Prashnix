@@ -33,38 +33,8 @@ class PrashnixButton extends StatefulWidget {
   State<PrashnixButton> createState() => _PrashnixButtonState();
 }
 
-class _PrashnixButtonState extends State<PrashnixButton> with SingleTickerProviderStateMixin {
+class _PrashnixButtonState extends State<PrashnixButton> {
   bool _isPressed = false;
-  late final AnimationController _pulseController;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    );
-    if (widget.isActive) {
-      _pulseController.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void didUpdateWidget(PrashnixButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isActive && !oldWidget.isActive) {
-      _pulseController.repeat(reverse: true);
-    } else if (!widget.isActive && oldWidget.isActive) {
-      _pulseController.stop();
-      _pulseController.reset();
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
-  }
 
   void _onPointerDown(PointerDownEvent event) {
     if (widget.onPressed == null || widget.isLocked) return;
@@ -98,6 +68,10 @@ class _PrashnixButtonState extends State<PrashnixButton> with SingleTickerProvid
         color: actualBaseColor,
         shape: widget.shape,
         borderRadius: widget.shape == BoxShape.rectangle ? widget.borderRadius : null,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 1.0,
+        ),
         boxShadow: [
           // The solid 3D shadow
           BoxShadow(
@@ -114,49 +88,16 @@ class _PrashnixButtonState extends State<PrashnixButton> with SingleTickerProvid
       ),
     );
 
-    return AnimatedBuilder(
-      animation: _pulseController,
-      builder: (context, child) {
-        final scale = widget.isActive ? 1.0 + (_pulseController.value * 0.05) : 1.0;
-        final glowOpacity = widget.isActive ? 0.3 + (_pulseController.value * 0.7) : 0.0;
-        
-        return Transform.scale(
-          scale: scale,
-          child: Listener(
-            onPointerDown: _onPointerDown,
-            onPointerUp: _onPointerUp,
-            onPointerCancel: _onPointerCancel,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Outer glow ring for active nodes
-                if (widget.isActive)
-                  Container(
-                    margin: EdgeInsets.only(top: widget.elevation - currentElevation),
-                    width: widget.width + 30,
-                    height: widget.height + 30,
-                    decoration: BoxDecoration(
-                      shape: widget.shape,
-                      borderRadius: widget.shape == BoxShape.rectangle ? widget.borderRadius : null,
-                      border: Border.all(
-                        color: const Color(0xFFFFD700).withValues(alpha: glowOpacity),
-                        width: 10,
-                      ),
-                    ),
-                  ),
-                  
-                // The button itself
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 100),
-                  curve: Curves.easeOut,
-                  margin: EdgeInsets.only(top: widget.elevation - currentElevation),
-                  child: buttonContent,
-                ),
-              ],
-            ),
-          ),
-        );
-      }
+    return Listener(
+      onPointerDown: _onPointerDown,
+      onPointerUp: _onPointerUp,
+      onPointerCancel: _onPointerCancel,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        margin: EdgeInsets.only(top: widget.elevation - currentElevation),
+        child: buttonContent,
+      ),
     );
   }
 }

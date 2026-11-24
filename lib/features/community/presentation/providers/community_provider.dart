@@ -51,12 +51,18 @@ class CommunityChatState {
 class CommunityChatNotifier extends Notifier<CommunityChatState> {
   Timer? _evictionTimer;
   RealtimeChannel? _realtimeChannel;
+  DateTime? _lastSentTime;
 
   @override
   CommunityChatState build() {
     ref.onDispose(() {
       _evictionTimer?.cancel();
-      _realtimeChannel?.unsubscribe();
+      if (_realtimeChannel != null) {
+        _realtimeChannel?.unsubscribe();
+        try {
+          SupabaseConfig.client.removeChannel(_realtimeChannel!);
+        } catch (_) {}
+      }
     });
 
     _startEvictionTimer();
@@ -114,6 +120,16 @@ class CommunityChatNotifier extends Notifier<CommunityChatState> {
 
   /// Sends a live chat message
   Future<bool> sendMessage(String text) async {
+    // 1. Anti-flood cooldown check: minimum 3 seconds between messages
+    if (_lastSentTime != null) {
+      final elapsed = DateTime.now().difference(_lastSentTime!);
+      if (elapsed.inSeconds < 3) {
+        final waitSeconds = 3 - elapsed.inSeconds;
+        state = state.copyWith(errorMessage: 'Please wait ${waitSeconds}s before sending another message.');
+        return false;
+      }
+    }
+
     final validation = CommunityMessageModel.validateTextAndEmoji(text);
     if (validation != null) {
       state = state.copyWith(errorMessage: validation);
@@ -134,6 +150,8 @@ class CommunityChatNotifier extends Notifier<CommunityChatState> {
         avatarUrl: user.avatarId.isNotEmpty ? user.avatarId : null,
         leagueTier: userTierName,
       );
+
+      _lastSentTime = DateTime.now();
 
       if (!state.messages.any((m) => m.id == newMsg.id)) {
         state = state.copyWith(

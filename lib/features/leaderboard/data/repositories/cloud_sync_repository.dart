@@ -23,16 +23,20 @@ class CloudSyncRepository {
     required int xp,
     required int streak,
     required int hearts,
+    int? weeklyXp,
   }) async {
     final user = _supabase.auth.currentUser;
     if (user == null) return; // Cannot sync without auth
 
-    final syncData = {
+    final syncData = <String, dynamic>{
       'total_xp': xp,
       'streak_count': streak,
       'current_hearts': hearts,
       'updated_at': DateTime.now().toIso8601String(),
     };
+    if (weeklyXp != null) {
+      syncData['weekly_xp'] = weeklyXp;
+    }
 
     final connectivityResult = await _connectivity.checkConnectivity();
     

@@ -47,3 +47,30 @@ app.*.map.json
 
 # Web Admin Dashboard (tracked in its own separate repository)
 /admin_dashboard/
+
+# Environment and sensitive keys
+.env
+.env.*
+*.env
+*.env.local
+!.env.example
+
+# Google Services and Firebase credentials
+**/google-services.json
+**/GoogleService-Info.plist
+lib/core/config/firebase_options.dart
+firebase_options.dart
+
+# Android & iOS Signing Keys and Keystores
+*.jks
+*.keystore
+key.properties
+*.p8
+*.p12
+*.mobileprovision
+
+# Cloud credentials and secret files
+*secret*.json
+service-account*.json
+credentials.json
+client_secret*.json

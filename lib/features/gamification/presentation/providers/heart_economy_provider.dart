@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../../../../core/state/user_state.dart';
+import '../../../../core/notifications/notification_service.dart';
 import '../../domain/services/heart_engine_service.dart';
 import '../../../leaderboard/data/repositories/cloud_sync_repository.dart';
 import '../../../profile/data/repositories/progress_repository.dart';
@@ -60,14 +61,34 @@ class HeartEconomy extends _$HeartEconomy {
 
     try {
       final user = ref.read(userStoreProvider);
-      final todayIstStr = _getIstDateString();
+      final nowUtc = DateTime.now().toUtc();
+      final todayIstStr = _getIstDateString(nowUtc);
       final lastRefillDate = await _progressRepo.getLocalState('last_heart_refill_date');
+      final lastRegenStr = await _progressRepo.getLocalState('last_heart_regen_time');
+      final localHeartsStr = await _progressRepo.getLocalState('current_hearts');
+      
+      // Ground truth: Use local SQLite if present, fallback to in-memory state
+      final effectiveHearts = localHeartsStr != null 
+          ? (int.tryParse(localHeartsStr) ?? user.heartCount) 
+          : user.heartCount;
+
+      final istLocation = _engine.istLocation;
+      final nowIst = tz.TZDateTime.from(nowUtc, istLocation);
+      final todayMidnightIst = tz.TZDateTime(istLocation, nowIst.year, nowIst.month, nowIst.day);
+
+      DateTime? lastRegenTime = lastRegenStr != null ? DateTime.tryParse(lastRegenStr) : null;
+      final lastRegenIst = lastRegenTime != null ? tz.TZDateTime.from(lastRegenTime.toUtc(), istLocation) : null;
 
       // 1. Midnight IST Daily Reset
-      // If we crossed into a new day (IST), refill hearts completely to 5 and reset ad counters.
-      if (lastRefillDate == null) {
-        await _progressRepo.saveLocalState('last_heart_refill_date', todayIstStr);
-      } else if (lastRefillDate != todayIstStr) {
+      // Triggered if:
+      // - lastRefillDate was never recorded (first launch / fresh update)
+      // - OR lastRefillDate is from a previous calendar day (IST)
+      // - OR lastRegenIst was before today's IST midnight
+      final isNewDay = lastRefillDate == null || 
+                       lastRefillDate != todayIstStr || 
+                       (lastRegenIst != null && lastRegenIst.isBefore(todayMidnightIst));
+
+      if (isNewDay) {
         debugPrint('[HeartEconomy] Midnight IST triggered! Resetting to 5 hearts and resetting ad limits.');
         await _progressRepo.saveLocalState('last_heart_refill_date', todayIstStr);
         await _progressRepo.saveLocalState('current_hearts', '${HeartEngineService.maxHearts}');
@@ -75,9 +96,11 @@ class HeartEconomy extends _$HeartEconomy {
         await _progressRepo.saveLocalState('ad_hearts_count', '0');
         await _progressRepo.saveLocalState('ad_date', todayIstStr);
         await _progressRepo.saveLocalState('ad_count', '0');
-        await _progressRepo.saveLocalState('last_heart_regen_time', DateTime.now().toUtc().toIso8601String());
+        await _progressRepo.saveLocalState('last_heart_regen_time', nowUtc.toIso8601String());
 
         ref.read(userStoreProvider.notifier).updateHearts(HeartEngineService.maxHearts);
+        NotificationService().cancelNotification(NotificationService.idHeartsRestored);
+
         _cloudSync.syncProgressToCloud(
           xp: user.totalXp,
           streak: user.streakCount,
@@ -86,22 +109,14 @@ class HeartEconomy extends _$HeartEconomy {
         state = 0;
         return HeartEngineResult(
           updatedHearts: HeartEngineService.maxHearts,
-          nextRegenTime: DateTime.now().toUtc(),
+          nextRegenTime: nowUtc,
           secondsUntilNextRegen: 0,
         );
       }
 
       // 2. Rolling 2-Hour Passive Regeneration
-      final lastRegenStr = await _progressRepo.getLocalState('last_heart_regen_time');
-      DateTime lastRegenTime;
-      if (lastRegenStr != null) {
-        lastRegenTime = DateTime.tryParse(lastRegenStr) ?? DateTime.now().toUtc();
-      } else {
-        lastRegenTime = DateTime.now().toUtc();
-        await _progressRepo.saveLocalState('last_heart_regen_time', lastRegenTime.toIso8601String());
-      }
-
-      final result = _engine.calculateRegeneratedHearts(user.heartCount, lastRegenTime);
+      lastRegenTime ??= nowUtc;
+      final result = _engine.calculateRegeneratedHearts(effectiveHearts, lastRegenTime, nowTime: nowUtc);
 
       if (result.updatedHearts != user.heartCount) {
         ref.read(userStoreProvider.notifier).updateHearts(result.updatedHearts);
@@ -116,6 +131,15 @@ class HeartEconomy extends _$HeartEconomy {
 
       await _progressRepo.saveLocalState('last_heart_regen_time', result.nextRegenTime.toUtc().toIso8601String());
       state = result.secondsUntilNextRegen;
+
+      // Manage Heart Restored notification (schedule if low, cancel if full)
+      if (result.updatedHearts >= HeartEngineService.maxHearts) {
+        NotificationService().cancelNotification(NotificationService.idHeartsRestored);
+      } else {
+        final totalSeconds = _engine.calculateSecondsUntilFull(result.updatedHearts, result.nextRegenTime, nowTime: nowUtc);
+        NotificationService().scheduleHeartsRestoredNotification(secondsRemaining: totalSeconds);
+      }
+
       return result;
     } catch (e) {
       debugPrint('[HeartEconomy] Error during heart regeneration check: $e');
@@ -134,22 +158,26 @@ class HeartEconomy extends _$HeartEconomy {
   }
 
   /// Deducts 2 hearts when starting a lesson.
-  /// If hearts drop below max (from 5 to 3), starts the 2-hour regeneration timer.
+  /// If hearts drop below max, starts or maintains the regeneration timer.
   bool attemptLessonLaunch() {
     final user = ref.read(userStoreProvider);
     if (_engine.canLaunchLesson(user.heartCount)) {
       final previousHearts = user.heartCount;
-      final newHearts = previousHearts - HeartEngineService.heartCostPerLesson;
+      final newHearts = (previousHearts - HeartEngineService.heartCostPerLesson).clamp(0, HeartEngineService.maxHearts);
+      final nowUtc = DateTime.now().toUtc();
       
       ref.read(userStoreProvider.notifier).updateHearts(newHearts);
       _progressRepo.saveLocalState('current_hearts', newHearts.toString());
       
-      // If we just dropped from max hearts, start the regen timer from right now
+      // If we just dropped from max hearts (or last_heart_regen_time wasn't initialized), start timer from right now
       if (previousHearts >= HeartEngineService.maxHearts) {
-        final nowUtc = DateTime.now().toUtc();
         _progressRepo.saveLocalState('last_heart_regen_time', nowUtc.toIso8601String());
         state = HeartEngineService.regenIntervalMinutes * 60;
       }
+
+      // Schedule heart restored notification accurately
+      final totalSeconds = _engine.calculateSecondsUntilFull(newHearts, nowUtc, nowTime: nowUtc);
+      NotificationService().scheduleHeartsRestoredNotification(secondsRemaining: totalSeconds);
 
       _cloudSync.syncProgressToCloud(
         xp: user.totalXp,
@@ -168,25 +196,24 @@ class HeartEconomy extends _$HeartEconomy {
   void applyStreakBonus(int consecutiveCorrect) {
     final bonus = _engine.calculateStreakBonus(consecutiveCorrect);
     if (bonus > 0) {
-      final user = ref.read(userStoreProvider);
-      final newHearts = (user.heartCount + bonus).clamp(0, HeartEngineService.maxHearts);
-      ref.read(userStoreProvider.notifier).updateHearts(newHearts);
-      _progressRepo.saveLocalState('current_hearts', newHearts.toString());
-      if (newHearts >= HeartEngineService.maxHearts) {
-        state = 0;
-      }
+      addHearts(bonus);
     }
   }
 
   void addHearts(int amount) {
     final user = ref.read(userStoreProvider);
     final newHearts = (user.heartCount + amount).clamp(0, HeartEngineService.maxHearts);
+    final nowUtc = DateTime.now().toUtc();
     ref.read(userStoreProvider.notifier).updateHearts(newHearts);
     _progressRepo.saveLocalState('current_hearts', newHearts.toString());
     
     if (newHearts >= HeartEngineService.maxHearts) {
       state = 0;
-      _progressRepo.saveLocalState('last_heart_regen_time', DateTime.now().toUtc().toIso8601String());
+      _progressRepo.saveLocalState('last_heart_regen_time', nowUtc.toIso8601String());
+      NotificationService().cancelNotification(NotificationService.idHeartsRestored);
+    } else {
+      final totalSeconds = _engine.calculateSecondsUntilFull(newHearts, nowUtc, nowTime: nowUtc);
+      NotificationService().scheduleHeartsRestoredNotification(secondsRemaining: totalSeconds);
     }
     
     _cloudSync.syncProgressToCloud(
@@ -243,18 +270,18 @@ class HeartEconomy extends _$HeartEconomy {
     await _progressRepo.saveLocalState('ad_count', newCount.toString());
     
     final newHearts = (user.heartCount + 2).clamp(0, HeartEngineService.maxHearts);
+    final nowUtc = DateTime.now().toUtc();
     ref.read(userStoreProvider.notifier).updateHearts(newHearts);
     await _progressRepo.saveLocalState('current_hearts', newHearts.toString());
     
     if (newHearts >= HeartEngineService.maxHearts) {
       state = 0;
-      await _progressRepo.saveLocalState('last_heart_regen_time', DateTime.now().toUtc().toIso8601String());
+      await _progressRepo.saveLocalState('last_heart_regen_time', nowUtc.toIso8601String());
+      NotificationService().cancelNotification(NotificationService.idHeartsRestored);
     } else {
-      // Still below max: recalculate timer
-      final lastRegenStr = await _progressRepo.getLocalState('last_heart_regen_time');
-      final lastRegenTime = lastRegenStr != null ? (DateTime.tryParse(lastRegenStr) ?? DateTime.now().toUtc()) : DateTime.now().toUtc();
-      final eval = _engine.calculateRegeneratedHearts(newHearts, lastRegenTime);
-      state = eval.secondsUntilNextRegen;
+      final totalSeconds = _engine.calculateSecondsUntilFull(newHearts, nowUtc, nowTime: nowUtc);
+      state = totalSeconds % (HeartEngineService.regenIntervalMinutes * 60);
+      NotificationService().scheduleHeartsRestoredNotification(secondsRemaining: totalSeconds);
     }
 
     _cloudSync.syncProgressToCloud(

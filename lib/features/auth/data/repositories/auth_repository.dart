@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_sign_in/google_sign_in.dart' as gsignin;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -68,18 +69,22 @@ class AuthRepository {
   // ─── Google Sign In ──────────────────────────────────────────────────
 
   Future<AuthResponse?> signInWithGoogle() async {
-    try {
-      final webClientId = dotenv.env['GOOGLE_WEB_CLIENT_ID'] ?? '';
-      if (webClientId.isEmpty) {
-        throw const AuthException(
-          'Google Web Client ID is not configured. '
-          'Add GOOGLE_WEB_CLIENT_ID to your .env file.',
-        );
-      }
-      
-      final googleSignIn = gsignin.GoogleSignIn(
-        serverClientId: webClientId,
+    final webClientId = dotenv.env['GOOGLE_WEB_CLIENT_ID'] ?? '';
+    if (webClientId.isEmpty) {
+      throw const AuthException(
+        'Google Web Client ID is not configured. '
+        'Add GOOGLE_WEB_CLIENT_ID to your .env file.',
       );
+    }
+
+    final googleSignIn = gsignin.GoogleSignIn(
+      serverClientId: webClientId,
+      scopes: const ['email', 'profile'],
+    );
+
+    try {
+      // 1. Clear any prior stale session to ensure clean account selection
+      await googleSignIn.signOut().catchError((_) => null);
 
       final googleUser = await googleSignIn.signIn();
       if (googleUser == null) {
@@ -100,6 +105,24 @@ class AuthRepository {
         accessToken: accessToken,
       );
     } catch (e) {
+      debugPrint('[AuthRepository] Native Google Sign-In encountered error: $e');
+
+      // If native Google Play Services fails (e.g. missing SHA-1 / ApiException 10),
+      // attempt graceful fallback to Supabase browser-based OAuth flow.
+      try {
+        debugPrint('[AuthRepository] Attempting Supabase browser OAuth fallback...');
+        final launched = await _supabase.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: 'com.crexst.streak://login-callback',
+        );
+        if (launched) {
+          // Browser opened; auth state change will complete authentication via deep link
+          return null;
+        }
+      } catch (oauthError) {
+        debugPrint('[AuthRepository] OAuth fallback also failed: $oauthError');
+      }
+
       if (e is AuthException) rethrow;
       throw AuthException('Google sign in failed: ${_extractMessage(e)}');
     }
@@ -168,6 +191,24 @@ class AuthRepository {
 
   Future<void> signOut() async {
     await _supabase.auth.signOut();
+  }
+
+  // ─── Delete Account ──────────────────────────────────────────────────
+
+  Future<void> deleteAccount() async {
+    try {
+      final user = _supabase.auth.currentUser;
+      if (user == null) {
+        throw const AuthException('No user is currently signed in');
+      }
+
+      // Execute secure server-side RPC to wipe all user data across all tables and auth
+      await _supabase.rpc('delete_user_account');
+      await signOut();
+    } catch (e) {
+      debugPrint('Error deleting account: $e');
+      throw AuthException('Failed to delete account: ${_extractMessage(e)}');
+    }
   }
 
   // ─── Helpers ─────────────────────────────────────────────────────────

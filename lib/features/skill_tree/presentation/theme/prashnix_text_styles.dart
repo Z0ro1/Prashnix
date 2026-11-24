@@ -10,74 +10,74 @@ class PrashnixTextStyles {
   // Headings
   static const TextStyle unitTitle = TextStyle(
     fontFamily: prashnixSans,
-    fontSize: 22,
-    fontWeight: FontWeight.w900,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
     color: Colors.white,
     letterSpacing: -0.2,
-    height: 1.2,
+    height: 1.25,
   );
 
   static const TextStyle unitSubtext = TextStyle(
     fontFamily: prashnixSans,
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    color: Colors.white,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    color: Color(0xFF94A3B8),
     height: 1.35,
   );
 
   static const TextStyle unitTag = TextStyle(
-    fontFamily: dinNext,
+    fontFamily: prashnixSans,
     fontSize: 12,
-    fontWeight: FontWeight.w900,
-    color: Color(0xCCFFFFFF),
-    letterSpacing: 1.2,
+    fontWeight: FontWeight.w500,
+    color: Color(0xFFCBD5E1),
+    letterSpacing: 0.2,
   );
 
   // Stats Bar Text
   static const TextStyle statStreak = TextStyle(
     fontFamily: dinNext,
-    fontSize: 16,
-    fontWeight: FontWeight.w900,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
     color: PrashnixColors.orange,
   );
 
   static const TextStyle statGems = TextStyle(
     fontFamily: dinNext,
-    fontSize: 16,
-    fontWeight: FontWeight.w900,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
     color: PrashnixColors.blue,
   );
 
   static const TextStyle statHearts = TextStyle(
     fontFamily: dinNext,
-    fontSize: 16,
-    fontWeight: FontWeight.w900,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
     color: PrashnixColors.red,
   );
 
   // Path Tooltip
   static const TextStyle pathTooltip = TextStyle(
     fontFamily: dinNext,
-    fontSize: 15,
-    fontWeight: FontWeight.w900,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
     color: PrashnixColors.green,
-    letterSpacing: 0.5,
+    letterSpacing: 0.2,
   );
 
   // Bottom Navigation
   static const TextStyle navItemActive = TextStyle(
     fontFamily: dinNext,
     fontSize: 12,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w600,
     color: PrashnixColors.green,
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
   );
 
   static const TextStyle navItemInactive = TextStyle(
     fontFamily: dinNext,
     fontSize: 12,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w400,
     color: PrashnixColors.textMuted,
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
   );
 }

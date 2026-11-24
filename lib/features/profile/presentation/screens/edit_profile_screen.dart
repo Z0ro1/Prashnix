@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +49,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   void _saveProfile() {
-    final trimmedUsername = _usernameController.text.trim();
+    var trimmedUsername = _usernameController.text.trim();
+    // Sanitize: strip HTML tags, line breaks, and control characters
+    trimmedUsername = trimmedUsername
+        .replaceAll(RegExp(r'<[^>]*>'), '')
+        .replaceAll(RegExp(r'[\r\n\t]+'), ' ')
+        .trim();
+
     if (trimmedUsername.isEmpty) {
       HapticFeedback.lightImpact();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -71,10 +78,21 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       return;
     }
 
+    if (trimmedUsername.length > 25) {
+      HapticFeedback.lightImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username cannot exceed 25 characters.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
     HapticFeedback.mediumImpact();
     ref.read(userStoreProvider.notifier).updateProfile(
       username: trimmedUsername,
-      avatarId: _selectedAvatar,
+      avatarId: _selectedAvatar.isNotEmpty ? _selectedAvatar : 'luffy.jpg',
       selectedDistrict: _selectedDistrict,
     );
 
@@ -115,7 +133,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const SettingsScreen()),
+                CupertinoPageRoute(builder: (context) => const SettingsScreen()),
               );
             },
           )
@@ -273,8 +291,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: TextField(
           controller: controller,
+          maxLength: 25,
           style: AppTextStyles.body.copyWith(color: Colors.white),
           decoration: InputDecoration(
+            counterText: '',
             filled: true,
             fillColor: Colors.white.withValues(alpha: 0.05),
             hintText: hint,

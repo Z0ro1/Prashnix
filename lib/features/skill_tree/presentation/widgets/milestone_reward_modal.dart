@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/state/user_state.dart';
+import '../../../profile/data/repositories/progress_repository.dart';
 import '../providers/skill_tree_provider.dart';
 
 class MilestoneRewardModal extends ConsumerStatefulWidget {
@@ -47,7 +48,16 @@ class _MilestoneRewardModalState extends ConsumerState<MilestoneRewardModal> wit
     super.dispose();
   }
 
-  void _openChest() {
+  void _openChest() async {
+    final repo = ProgressRepository();
+    final claimKey = 'chest_claimed_${widget.node.id}';
+    final alreadyClaimed = (await repo.getLocalState(claimKey)) == '1';
+    if (alreadyClaimed) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    await repo.saveLocalState(claimKey, '1');
+    if (!mounted) return;
     setState(() {
       _isOpened = true;
     });

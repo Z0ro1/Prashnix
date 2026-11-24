@@ -11,6 +11,7 @@ import '../../../../core/config/supabase_config.dart';
 import '../../data/repositories/weekly_test_repository.dart';
 import '../../../gamification/presentation/providers/heart_economy_provider.dart';
 import '../../../gamification/presentation/providers/streak_provider.dart';
+import '../../../gamification/domain/services/xp_engine_service.dart';
 import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../../../profile/data/repositories/analytics_repository.dart';
 import '../../../profile/presentation/providers/mistake_provider.dart';
@@ -225,7 +226,7 @@ class QuizNotifier extends _$QuizNotifier {
       }
 
       // Security check: Only award +2 XP once per unique question to prevent retry farming
-      final questionKey = question.id ?? 'q_${state.currentIndex}';
+      final questionKey = XpEngineService().getQuestionKey(question.id, question.questionText, state.currentIndex);
       final maxAllowedQuestionXp = state.initialQuestionCount > 0 ? state.initialQuestionCount * 2 : 20;
       final isNewQuestion = !state.awardedQuestionKeys.contains(questionKey);
       final canAwardXp = isNewQuestion && (state.baseXpEarned + 2 <= maxAllowedQuestionXp);
@@ -266,7 +267,7 @@ class QuizNotifier extends _$QuizNotifier {
     }
   }
 
-  void nextQuestion() {
+  Future<void> nextQuestion() async {
     // Double-tap race condition guard
     if (state.status == QuizStatus.finished || _isCompleting) return;
 
@@ -283,22 +284,16 @@ class QuizNotifier extends _$QuizNotifier {
       _isCompleting = true;
       final isWeeklyTest = state.nodeId?.startsWith('weekly_test') ?? false;
 
-      int completionBonus = 0;
-      if (isWeeklyTest) {
-        // Weekly test rewards (+1000 XP & Heart Refill) are guarded inside _completeLessonAndSync
-        completionBonus = 1000;
-      } else if (state.mistakesCount == 0) {
-        // Perfect Lesson bonus (0 mistakes on first try): +100 XP
-        if (ref.read(settingsProvider).hapticsEnabled) {
+      final completionBonus = XpEngineService().calculateCompletionBonus(
+        isWeeklyTest: isWeeklyTest,
+        mistakesCount: state.mistakesCount,
+      );
+      if (ref.read(settingsProvider).hapticsEnabled) {
+        if (state.mistakesCount == 0 || isWeeklyTest) {
           HapticFeedback.heavyImpact();
-        }
-        completionBonus = 100;
-      } else {
-        // Standard completion reward with retries: +30 XP
-        if (ref.read(settingsProvider).hapticsEnabled) {
+        } else {
           HapticFeedback.mediumImpact();
         }
-        completionBonus = 30;
       }
 
       final totalXpForLesson = state.baseXpEarned + completionBonus;
@@ -310,7 +305,7 @@ class QuizNotifier extends _$QuizNotifier {
       }
       
       // Update streak and record daily activity
-      ref.read(streakProvider.notifier).recordDailyActivity(xpEarned: totalXpForLesson);
+      final wasStreakIncremented = await ref.read(streakProvider.notifier).recordDailyActivity(xpEarned: totalXpForLesson);
       
       // Tell SkillTreeNotifier to progress the fractional lesson (regular lessons only)
       if (state.nodeId != null && !isWeeklyTest) {
@@ -318,11 +313,11 @@ class QuizNotifier extends _$QuizNotifier {
       }
       
       // Mark lesson / weekly test complete and trigger cloud sync
-      _completeLessonAndSync(isWeeklyTest: isWeeklyTest);
+      await _completeLessonAndSync(isWeeklyTest: isWeeklyTest);
 
       state = state.copyWith(
         status: QuizStatus.finished,
-        streakIncrement: 1,
+        streakIncrement: wasStreakIncremented ? 1 : 0,
       );
 
       // Real-time synchronization: ensure Mistake Bank & Analytics update instantly

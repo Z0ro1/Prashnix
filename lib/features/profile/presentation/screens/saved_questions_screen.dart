@@ -16,40 +16,30 @@ class SavedQuestionsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final savedQuestionsAsync = ref.watch(savedQuestionsProvider);
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
+    final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1115),
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: Text('Saved Questions', style: AppTextStyles.h2.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.transparent,
+        title: Text(
+          'Saved Questions',
+          style: AppTextStyles.h2.copyWith(
+            color: textColor,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: bgColor,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      extendBodyBehindAppBar: true,
-      body: Stack(
-        children: [
-          // Ambient Glow Background
-          Positioned(
-            top: 50,
-            left: -100,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 100, sigmaY: 100),
-              child: Container(
-                width: 300,
-              height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.canaryYellow.withValues(alpha: 0.1),
-                ),
-              ),
-            ),
-          ),
-
-          SafeArea(
-            child: RefreshIndicator(
+      body: SafeArea(
+        child: RefreshIndicator(
               onRefresh: () async {
                 HapticFeedback.mediumImpact();
                 await SyncService().pullProgress();
@@ -96,9 +86,7 @@ class SavedQuestionsScreen extends ConsumerWidget {
               ),
             ),
           ),
-        ],
-      ),
-    );
+        );
   }
 
   Widget _buildEmptyState() {
@@ -113,16 +101,17 @@ class SavedQuestionsScreen extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.canaryYellow.withValues(alpha: 0.1),
+                color: const Color(0xFF1E293B),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                 boxShadow: [
-                  BoxShadow(color: AppColors.canaryYellow.withValues(alpha: 0.2), blurRadius: 40)
-                ]
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 2))
+                ],
               ),
-              child: const Icon(Icons.bookmark_border_rounded, size: 80, color: AppColors.canaryYellow),
-            ).animate(onPlay: (c) => c.repeat(reverse: true)).scale(begin: const Offset(1, 1), end: const Offset(1.05, 1.05), duration: 2.seconds),
+              child: const Icon(Icons.bookmark_border_rounded, size: 64, color: Color(0xFFF59E0B)),
+            ).animate().fade(duration: 300.ms, curve: Curves.easeOut),
             const SizedBox(height: 32),
             Text(
               'No saved questions yet.',

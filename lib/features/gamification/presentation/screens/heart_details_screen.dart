@@ -28,6 +28,7 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
   }
 
   Future<void> _loadAdCount() async {
+    await ref.read(heartEconomyProvider.notifier).checkAndApplyRegeneration();
     final count = await ref.read(heartEconomyProvider.notifier).getDailyHeartAdCount();
     if (mounted) {
       setState(() {

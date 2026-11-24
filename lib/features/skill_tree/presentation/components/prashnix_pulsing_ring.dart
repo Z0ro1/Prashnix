@@ -2,13 +2,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/prashnix_colors.dart';
 
-class PrashnixPulsingRing extends StatefulWidget {
+class PrashnixPulsingRing extends StatelessWidget {
   final double size;
   final Widget child;
   final Color? pulseColor;
   final int totalLessons;
   final int completedLessons;
-  final double? progress; // Backwards compatibility if passed directly
+  final double? progress;
   final Color? progressColor;
   final Color? trackColor;
   final double strokeWidth;
@@ -18,7 +18,7 @@ class PrashnixPulsingRing extends StatefulWidget {
     required this.size,
     required this.child,
     this.pulseColor,
-    this.totalLessons = 5,
+    this.totalLessons = 4,
     this.completedLessons = 0,
     this.progress,
     this.progressColor,
@@ -27,99 +27,47 @@ class PrashnixPulsingRing extends StatefulWidget {
   });
 
   @override
-  State<PrashnixPulsingRing> createState() => _PrashnixPulsingRingState();
-}
-
-class _PrashnixPulsingRingState extends State<PrashnixPulsingRing>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _opacityAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    )..repeat();
-
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.3).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
-
-    _opacityAnimation = Tween<double>(begin: 0.45, end: 0.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final coreColor = widget.pulseColor ?? PrashnixColors.green;
 
-    final arcProgressColor = widget.progressColor ?? PrashnixColors.yellow;
-    final arcTrackColor = widget.trackColor ??
-        (isDark ? Colors.white.withValues(alpha: 0.22) : const Color(0xFFE2E4E9));
+    final arcProgressColor = progressColor ?? PrashnixColors.yellow;
+    final arcTrackColor = trackColor ??
+        (isDark ? const Color(0xFF283B46) : const Color(0xFFE2E8F0));
 
-    final safeTotalLessons = math.max(1, widget.totalLessons);
-    final targetCompleted = widget.progress != null && widget.completedLessons == 0
-        ? (widget.progress! * safeTotalLessons).clamp(0.0, safeTotalLessons.toDouble())
-        : widget.completedLessons.clamp(0, safeTotalLessons).toDouble();
+    final safeTotalLessons = math.max(1, totalLessons);
+    final targetCompleted = progress != null && completedLessons == 0
+        ? (progress! * safeTotalLessons).clamp(0.0, safeTotalLessons.toDouble())
+        : completedLessons.clamp(0, safeTotalLessons).toDouble();
+
+    final outerDimension = size + 16.0;
 
     return SizedBox(
-      width: widget.size * 1.35,
-      height: widget.size * 1.35,
+      width: outerDimension,
+      height: outerDimension,
       child: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          // Outer Pulsing Glow Wave (Pulses cleanly outside the progress ring)
-          AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) {
-              return Transform.scale(
-                scale: _scaleAnimation.value,
-                child: Container(
-                  width: widget.size + 8,
-                  height: widget.size + 8,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: coreColor.withValues(alpha: _opacityAnimation.value),
-                      width: 4,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-          // Segmented Circular Progress Ring (Duolingo-style with gaps between lessons)
+          // Segmented Circular Progress Ring
           TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0.0, end: targetCompleted),
-            duration: const Duration(milliseconds: 900),
-            curve: Curves.easeOutCubic,
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOut,
             builder: (context, animatedCompleted, _) {
               return CustomPaint(
-                size: Size(widget.size, widget.size),
+                size: Size(size, size),
                 painter: _SegmentedProgressRingPainter(
                   totalLessons: safeTotalLessons,
                   completedLessons: animatedCompleted,
                   trackColor: arcTrackColor,
                   progressColor: arcProgressColor,
-                  strokeWidth: widget.strokeWidth,
+                  strokeWidth: strokeWidth,
                 ),
               );
             },
           ),
           // The Center Node Button
-          widget.child,
+          child,
         ],
       ),
     );
@@ -160,7 +108,6 @@ class _SegmentedProgressRingPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     if (totalLessons <= 1) {
-      // Single continuous track ring
       canvas.drawCircle(center, radius, trackPaint);
 
       if (completedLessons > 0.0) {
@@ -176,27 +123,17 @@ class _SegmentedProgressRingPainter extends CustomPainter {
       return;
     }
 
-    // Segmented ring with Duolingo-style gaps between lessons
     final slotAngle = (2 * math.pi) / totalLessons;
-
-    // For StrokeCap.round, each cap extends outward by strokeWidth / 2 along the tangent.
-    // Between two adjacent rounded caps, the tips get closer by strokeWidth (strokeWidth / 2 * 2).
-    // To ensure an actual visible space of ~9px between the rounded cap tips:
     const desiredVisibleGap = 9.0;
     final desiredGapAngle = (desiredVisibleGap + strokeWidth) / radius;
 
-    // Clamp gapAngle so that segments don't vanish if totalLessons is unusually large (e.g. 10+)
     final gapAngle = desiredGapAngle.clamp(0.12, slotAngle * 0.40);
     final segmentSweep = slotAngle - gapAngle;
-
-    // Start with a gap centered at the top (12 o'clock, -pi / 2).
-    // Lesson 1 starts immediately clockwise after the top gap.
     final baseStartAngle = -math.pi / 2 + (gapAngle / 2);
 
     for (int i = 0; i < totalLessons; i++) {
       final startAngle = baseStartAngle + (i * slotAngle);
 
-      // 1. Draw background track segment
       canvas.drawArc(
         rect,
         startAngle,
@@ -205,7 +142,6 @@ class _SegmentedProgressRingPainter extends CustomPainter {
         trackPaint,
       );
 
-      // 2. Draw completed / animated progress segment
       if (completedLessons > i) {
         final fillRatio = (completedLessons - i).clamp(0.0, 1.0);
         if (fillRatio > 0.001) {

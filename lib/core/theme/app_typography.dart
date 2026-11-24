@@ -9,72 +9,72 @@ class AppTypography {
 
   static TextStyle get displayHero => const TextStyle(
         fontFamily: prashnixSans,
-        fontSize: 40,
-        height: 48 / 40,
-        fontWeight: FontWeight.w900,
+        fontSize: 36,
+        height: 44 / 36,
+        fontWeight: FontWeight.w600,
       );
 
   static TextStyle get headlineLarge => const TextStyle(
         fontFamily: prashnixSans,
-        fontSize: 28,
-        height: 36 / 28,
-        fontWeight: FontWeight.w900,
+        fontSize: 26,
+        height: 32 / 26,
+        fontWeight: FontWeight.w600,
       );
 
   static TextStyle get headlineMedium => const TextStyle(
         fontFamily: prashnixSans,
-        fontSize: 22,
-        height: 28 / 22,
-        fontWeight: FontWeight.w800,
+        fontSize: 20,
+        height: 26 / 20,
+        fontWeight: FontWeight.w500,
       );
 
   static TextStyle get headlineSmall => const TextStyle(
         fontFamily: dinNext,
         fontSize: 18,
         height: 24 / 18,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w500,
       );
 
   static TextStyle get bodyLarge => const TextStyle(
         fontFamily: dinNext,
-        fontSize: 18,
-        height: 26 / 18,
-        fontWeight: FontWeight.w600,
+        fontSize: 17,
+        height: 24 / 17,
+        fontWeight: FontWeight.w400,
       );
 
   static TextStyle get bodyMedium => const TextStyle(
         fontFamily: dinNext,
-        fontSize: 16,
-        height: 24 / 16,
-        fontWeight: FontWeight.w500,
+        fontSize: 15,
+        height: 22 / 15,
+        fontWeight: FontWeight.w400,
       );
 
   static TextStyle get bodySmall => const TextStyle(
         fontFamily: dinNext,
-        fontSize: 14,
-        height: 20 / 14,
-        fontWeight: FontWeight.w500,
+        fontSize: 13,
+        height: 18 / 13,
+        fontWeight: FontWeight.w400,
       );
 
   static TextStyle get labelLarge => const TextStyle(
         fontFamily: dinNext,
-        fontSize: 16,
-        height: 20 / 16,
-        fontWeight: FontWeight.w800,
+        fontSize: 15,
+        height: 20 / 15,
+        fontWeight: FontWeight.w600,
       );
 
   static TextStyle get labelMedium => const TextStyle(
         fontFamily: dinNext,
-        fontSize: 14,
-        height: 18 / 14,
-        fontWeight: FontWeight.w700,
+        fontSize: 13,
+        height: 18 / 13,
+        fontWeight: FontWeight.w500,
       );
 
   static TextStyle get labelSmall => const TextStyle(
         fontFamily: dinNext,
         fontSize: 12,
         height: 16 / 12,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w400,
       );
 
   // Legacy aliases for backward compatibility

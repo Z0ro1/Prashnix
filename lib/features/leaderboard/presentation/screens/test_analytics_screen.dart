@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -9,6 +8,7 @@ import '../../../gamification/presentation/providers/heart_economy_provider.dart
 import '../../../../core/state/user_state.dart';
 import '../../../profile/data/repositories/progress_repository.dart';
 import '../../data/repositories/cloud_sync_repository.dart';
+import '../../../gamification/domain/services/xp_engine_service.dart';
 import '../providers/timed_exam_provider.dart';
 import 'leaderboard_screen.dart';
 
@@ -39,15 +39,16 @@ class _TestAnalyticsScreenState extends ConsumerState<TestAnalyticsScreen> {
     }
 
     final repo = ProgressRepository();
-    const claimedKey = 'timed_exam_weekly_reward_claimed';
+    final weekKey = XpEngineService().getCurrentWeekKey();
+    final claimedKey = 'timed_exam_weekly_reward_claimed_$weekKey';
     final alreadyClaimed = await repo.getLocalState(claimedKey) == '1';
 
     if (!alreadyClaimed) {
       await repo.saveLocalState(claimedKey, '1');
 
-      // 1. Reset Hearts to 5 & Give 500 XP exactly once
+      // 1. Reset Hearts to 5 & Give 500 XP exactly once per week
       final userNotifier = ref.read(userStoreProvider.notifier);
-      userNotifier.addXp(500);
+      await userNotifier.addXp(500);
       ref.read(heartEconomyProvider.notifier).refillFull();
 
       // 2. Cloud Sync
@@ -55,6 +56,7 @@ class _TestAnalyticsScreenState extends ConsumerState<TestAnalyticsScreen> {
       final syncRepo = CloudSyncRepository();
       await syncRepo.syncProgressToCloud(
         xp: user.totalXp,
+        weeklyXp: user.weeklyXp,
         streak: user.streakCount,
         hearts: user.heartCount,
       );
@@ -80,140 +82,124 @@ class _TestAnalyticsScreenState extends ConsumerState<TestAnalyticsScreen> {
     final accuracy = answered > 0 ? (correct / answered * 100).round() : 0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1115),
-      body: Stack(
-        children: [
-          // Ambient Glow Background
-          Positioned(
-            top: 100,
-            left: -50,
-            right: -50,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 120, sigmaY: 120),
-              child: Container(
-                height: 400,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primaryMint.withValues(alpha: 0.15),
+      backgroundColor: const Color(0xFF0F172A),
+      body: SafeArea(
+        child: _isProcessing
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(color: AppColors.primaryMint),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Analyzing Score & Syncing to Cloud...',
+                      style: AppTextStyles.body.copyWith(color: AppColors.primaryMint),
+                    ),
+                  ],
+                ),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(
+                      child: Icon(
+                        Icons.workspace_premium_rounded,
+                        size: 72,
+                        color: Color(0xFFF59E0B),
+                      ),
+                    ).animate().scale(delay: 200.ms, duration: 400.ms, curve: Curves.easeOut),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Exam Submitted',
+                      style: AppTextStyles.h1.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+                      textAlign: TextAlign.center,
+                    ).animate().fade(delay: 300.ms).slideY(begin: 0.1, curve: Curves.easeOut),
+                    const SizedBox(height: 32),
+                    
+                    // Score Card
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E293B),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.25),
+                            offset: const Offset(0, 2),
+                            blurRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Text('Final Score', style: AppTextStyles.label.copyWith(color: Colors.white70)),
+                          const SizedBox(height: 8),
+                          Text(
+                            score.toStringAsFixed(2),
+                            style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w600, color: AppColors.canaryYellow),
+                          ).animate().fade(delay: 500.ms).scale(curve: Curves.easeOut),
+                          Text('out of $total', style: AppTextStyles.label.copyWith(color: Colors.white54)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
+                            child: Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _StatItem(label: 'Accuracy', value: '$accuracy%'),
+                              _StatItem(label: 'Attempted', value: '$answered'),
+                              _StatItem(label: 'Correct', value: '$correct', valueColor: AppColors.primaryMint),
+                              _StatItem(label: 'Incorrect', value: '$incorrect', valueColor: AppColors.accentRed),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ).animate().fade(delay: 400.ms).slideY(begin: 0.1, curve: Curves.easeOut),
+
+                    const SizedBox(height: 32),
+                    Text('Rewards Earned', style: AppTextStyles.h3.copyWith(color: Colors.white, fontWeight: FontWeight.w600)).animate().fade(delay: 600.ms),
+                    const SizedBox(height: 16),
+
+                    // Rewards
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _RewardCard(
+                            iconWidget: const Icon(Icons.electric_bolt_rounded, size: 24, color: Color(0xFFF59E0B)),
+                            title: '+500 XP',
+                            subtitle: 'Weekly score points',
+                            color: const Color(0xFFF59E0B),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _RewardCard(
+                            iconWidget: const Icon(Icons.favorite_rounded, size: 24, color: Color(0xFFEF4444)),
+                            title: 'Full Reset',
+                            subtitle: 'Hearts restored',
+                            color: const Color(0xFFEF4444),
+                          ),
+                        ),
+                      ],
+                    ).animate().fade(delay: 700.ms).slideY(begin: 0.1, curve: Curves.easeOut),
+
+                    const SizedBox(height: 32),
+
+                    CustomButton(
+                      text: 'View Leaderboard Standings',
+                      variant: ButtonVariant.primaryMint,
+                      onPressed: () {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(builder: (context) => const LeaderboardScreen()),
+                        );
+                      },
+                    ).animate().fade(delay: 800.ms).slideY(begin: 0.1, curve: Curves.easeOut),
+                  ],
                 ),
               ),
-            ),
-          ),
-          
-          SafeArea(
-            child: _isProcessing
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CircularProgressIndicator(color: AppColors.primaryMint),
-                        const SizedBox(height: 24),
-                        Text(
-                          'Analyzing Score & Syncing to Cloud...',
-                          style: AppTextStyles.body.copyWith(color: AppColors.primaryMint),
-                        ).animate(onPlay: (controller) => controller.repeat()).shimmer(duration: 1500.ms, color: Colors.white),
-                      ],
-                    ),
-                  )
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Center(
-                          child: Text('🏆', style: TextStyle(fontSize: 80)),
-                        ).animate().scale(delay: 200.ms, duration: 600.ms, curve: Curves.elasticOut),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Exam Submitted!',
-                          style: AppTextStyles.h1.copyWith(color: Colors.white),
-                          textAlign: TextAlign.center,
-                        ).animate().fade(delay: 300.ms).slideY(begin: 0.2),
-                        const SizedBox(height: 32),
-                        
-                        // Score Card
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(24),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                            child: Container(
-                              padding: const EdgeInsets.all(24),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.05),
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text('Final Score', style: AppTextStyles.label.copyWith(color: Colors.white70)),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    score.toStringAsFixed(2),
-                                    style: const TextStyle(fontSize: 56, fontWeight: FontWeight.bold, color: AppColors.canaryYellow),
-                                  ).animate().fade(delay: 600.ms).scale(curve: Curves.easeOutBack),
-                                  Text('out of $total', style: AppTextStyles.label.copyWith(color: Colors.white54)),
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 24),
-                                    child: Divider(height: 1, color: Colors.white24),
-                                  ),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                                    children: [
-                                      _StatItem(label: 'Accuracy', value: '$accuracy%'),
-                                      _StatItem(label: 'Attempted', value: '$answered'),
-                                      _StatItem(label: 'Correct', value: '$correct', valueColor: AppColors.primaryMint),
-                                      _StatItem(label: 'Incorrect', value: '$incorrect', valueColor: AppColors.accentRed),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ).animate().fade(delay: 400.ms).slideY(begin: 0.1),
-    
-                        const SizedBox(height: 48),
-                        Text('Rewards Unlocked', style: AppTextStyles.h3.copyWith(color: Colors.white)).animate().fade(delay: 800.ms),
-                        const SizedBox(height: 16),
-    
-                        // Rewards
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _RewardCard(
-                                icon: '💎',
-                                title: '+500 XP',
-                                subtitle: 'Weekly boost applied',
-                                color: AppColors.canaryYellow,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: _RewardCard(
-                                icon: '❤️',
-                                title: 'Full Reset',
-                                subtitle: 'Hearts maxed to 25',
-                                color: AppColors.accentRed,
-                              ),
-                            ),
-                          ],
-                        ).animate().fade(delay: 900.ms).slideY(begin: 0.1),
-    
-                        const SizedBox(height: 48),
-    
-                        CustomButton(
-                          text: 'View Leaderboard Standings',
-                          variant: ButtonVariant.primaryMint,
-                          onPressed: () {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(builder: (context) => const LeaderboardScreen()),
-                            );
-                          },
-                        ).animate().fade(delay: 1000.ms).slideY(begin: 0.2),
-                      ],
-                    ),
-                  ),
-          ),
-        ],
       ),
     );
   }
@@ -239,13 +225,13 @@ class _StatItem extends StatelessWidget {
 }
 
 class _RewardCard extends StatelessWidget {
-  final String icon;
+  final Widget iconWidget;
   final String title;
   final String subtitle;
   final Color color;
 
   const _RewardCard({
-    required this.icon,
+    required this.iconWidget,
     required this.title,
     required this.subtitle,
     required this.color,
@@ -256,17 +242,18 @@ class _RewardCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        color: const Color(0xFF1E293B),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(icon, style: const TextStyle(fontSize: 28)),
+          iconWidget,
           const SizedBox(height: 12),
-          Text(title, style: AppTextStyles.h3.copyWith(fontSize: 18, color: color)),
-          Text(subtitle, style: AppTextStyles.label.copyWith(color: Colors.white70)),
+          Text(title, style: AppTextStyles.h3.copyWith(fontSize: 16, color: color, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(subtitle, style: AppTextStyles.label.copyWith(color: Colors.white60)),
         ],
       ),
     );

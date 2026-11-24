@@ -62,61 +62,34 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Creative Animated Visual
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            // Ripple effect
-                            Container(
-                              width: 140,
-                              height: 140,
-                              decoration: BoxDecoration(
-                                color: AppColors.error.withValues(alpha: 0.15),
-                                shape: BoxShape.circle,
-                              ),
-                            )
-                            .animate(onPlay: (controller) => controller.repeat())
-                            .scale(duration: 2.seconds, begin: const Offset(0.7, 0.7), end: const Offset(1.4, 1.4))
-                            .fadeOut(duration: 2.seconds),
-                            
-                            // Core icon
-                            Container(
-                              width: 80,
-                              height: 80,
-                              decoration: const BoxDecoration(
-                                color: AppColors.error,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.error,
-                                    blurRadius: 20,
-                                    spreadRadius: -5,
-                                  )
-                                ]
-                              ),
-                              child: const Icon(
-                                Icons.wifi_off_rounded,
-                                color: Colors.white,
-                                size: 36,
-                              ),
-                            )
-                            .animate(onPlay: (controller) => controller.repeat(reverse: true))
-                            .scaleXY(begin: 1.0, end: 1.1, duration: 1.2.seconds, curve: Curves.easeInOut),
-                          ],
+                        // Grounded Static Icon (No autonomous looping pulses)
+                        Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            color: AppColors.error.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.error.withValues(alpha: 0.25), width: 1.5),
+                          ),
+                          child: const Icon(
+                            Icons.wifi_off_rounded,
+                            color: AppColors.error,
+                            size: 36,
+                          ),
                         ),
-                        const SizedBox(height: 48),
+                        const SizedBox(height: 32),
                         
                         // Clear Message
                         const Text(
-                          "Connection Lost!",
+                          "No Internet Connection",
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w900,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,
-                            letterSpacing: -0.5,
+                            letterSpacing: -0.2,
                           ),
-                        ).animate().slideY(begin: 0.2, end: 0, duration: 500.ms, curve: Curves.easeOutCubic).fadeIn(),
+                        ).animate().slideY(begin: 0.1, end: 0, duration: 300.ms, curve: Curves.easeOut).fadeIn(),
                         
                         const SizedBox(height: 16),
                         
@@ -124,27 +97,27 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
                           "Prashnix needs an active internet connection to sync your progress, update the leaderboard, and fetch new questions.\n\nPlease connect to Wi-Fi or mobile data to continue learning.",
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 16,
-                            height: 1.5,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 15,
+                            height: 1.45,
+                            fontWeight: FontWeight.w400,
                             color: AppColors.textSecondary,
                           ),
-                        ).animate().slideY(begin: 0.2, end: 0, duration: 500.ms, curve: Curves.easeOutCubic).fadeIn(delay: 200.ms),
+                        ).animate().slideY(begin: 0.1, end: 0, duration: 300.ms, curve: Curves.easeOut).fadeIn(delay: 100.ms),
                         
-                        const SizedBox(height: 48),
+                        const SizedBox(height: 32),
                         
                         // Waiting Indicator
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(30),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: AppColors.border),
                           ),
-                          child: Row(
+                          child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const SizedBox(
+                              SizedBox(
                                 width: 16,
                                 height: 16,
                                 child: CircularProgressIndicator(
@@ -152,20 +125,18 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
                                   strokeWidth: 2,
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              const Text(
+                              SizedBox(width: 12),
+                              Text(
                                 "Waiting for connection...",
                                 style: TextStyle(
                                   fontSize: 14,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w500,
                                   color: AppColors.textPrimary,
                                 ),
-                              )
-                              .animate(onPlay: (controller) => controller.repeat(reverse: true))
-                              .fade(begin: 0.4, end: 1.0, duration: 1.seconds),
+                              ),
                             ],
                           ),
-                        ).animate().fadeIn(delay: 400.ms).scaleXY(begin: 0.9, end: 1.0),
+                        ).animate().fadeIn(delay: 200.ms),
                       ],
                     ),
                   ),

@@ -23,7 +23,8 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
 
     // Scroll until tile is visible
-    await tester.scrollUntilVisible(find.text('Report a Bug / Feedback'), 200);
+    await tester.scrollUntilVisible(find.text('Report a Bug / Feedback'), 120);
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 80));
     await tester.pumpAndSettle();
 
     // Tap Report a Bug / Feedback

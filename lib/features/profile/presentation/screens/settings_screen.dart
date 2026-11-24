@@ -934,8 +934,8 @@ class SettingsScreen extends ConsumerWidget {
         'a': 'Every week, the official 100-mark timed mock exam goes live in the Tests tab. It simulates the real Police Bharti exam conditions with negative marking and instant district leaderboard ranking.',
       },
       {
-        'q': '🎯 What is the Mistake Bank and Weakness Heatmap?',
-        'a': 'Every question you answer incorrectly is automatically cataloged in your Mistake Bank. Use Quick Sprints to review your mistakes. The Heatmap visualizes your subject-wise accuracy in real time so you know exactly where to improve.',
+        'q': '🎯 What is the Mistake Bank?',
+        'a': 'Every question you answer incorrectly is automatically cataloged in your Mistake Bank. Use Quick Sprints to review and master your past mistakes.',
       },
       {
         'q': '🏆 How do League Tiers work?',

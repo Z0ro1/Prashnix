@@ -7,6 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/state/user_state.dart';
 import '../../../../core/models/weekly_test_model.dart';
+import '../../../../core/notifications/notification_service.dart';
+import '../../../../core/notifications/duolingo_in_app_notification.dart';
 import '../../../profile/data/repositories/progress_repository.dart';
 import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../../data/repositories/weekly_test_repository.dart';
@@ -266,15 +268,33 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
 
                         // Reminder Bell
                         GestureDetector(
-                          onTap: () {
-                            setState(() => _isReminderSet = !_isReminderSet);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(_isReminderSet ? 'Reminder Set for Weekly Test!' : 'Reminder Cancelled'),
-                                backgroundColor: AppColors.primaryMint,
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
+                          onTap: () async {
+                            final nextState = !_isReminderSet;
+                            setState(() => _isReminderSet = nextState);
+                            if (nextState) {
+                              await NotificationService().requestPermissions();
+                              await NotificationService().scheduleSundayExamNotification();
+                              if (context.mounted) {
+                                DuolingoToast.show(
+                                  context,
+                                  title: 'Sunday Exam Reminder Set!',
+                                  message: 'We will notify you on Sunday at 9:00 AM when the test opens.',
+                                  icon: Icons.notifications_active_rounded,
+                                  accentColor: const Color(0xFF6B4EFF),
+                                );
+                              }
+                            } else {
+                              await NotificationService().cancelNotification(NotificationService.idSundayExam);
+                              if (context.mounted) {
+                                DuolingoToast.show(
+                                  context,
+                                  title: 'Reminder Cancelled',
+                                  message: 'Sunday exam notification has been removed.',
+                                  icon: Icons.notifications_off_rounded,
+                                  accentColor: const Color(0xFF94A3B8),
+                                );
+                              }
+                            }
                           },
                           child: Container(
                             padding: const EdgeInsets.all(8),

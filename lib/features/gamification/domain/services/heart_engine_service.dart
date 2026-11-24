@@ -123,6 +123,30 @@ class HeartEngineService {
     return currentHearts >= heartCostPerLesson;
   }
 
+  /// Calculates the exact seconds until hearts become 5/5 full,
+  /// factoring in whichever occurs first: midnight IST reset or passive 2-hour regeneration.
+  int calculateSecondsUntilFull(int currentHearts, DateTime lastRegenTime, {DateTime? nowTime}) {
+    if (currentHearts >= maxHearts) return 0;
+    
+    if (!_tzInitialized) _initTz();
+    final now = (nowTime ?? DateTime.now()).toUtc();
+    final nowIst = tz.TZDateTime.from(now, _istLocation);
+
+    // 1. Seconds until next Midnight IST
+    final nextMidnightIst = tz.TZDateTime(_istLocation, nowIst.year, nowIst.month, nowIst.day + 1);
+    final secondsUntilMidnight = nextMidnightIst.difference(nowIst).inSeconds.clamp(0, 86400);
+
+    // 2. Seconds until passive 2-hour regeneration refills to 5
+    final eval = calculateRegeneratedHearts(currentHearts, lastRegenTime, nowTime: now);
+    if (eval.updatedHearts >= maxHearts) return 0;
+
+    final missing = maxHearts - eval.updatedHearts;
+    final secondsUntilPassiveFull = eval.secondsUntilNextRegen + ((missing - 1) * regenIntervalMinutes * 60);
+
+    // Whichever occurs first grants 5 full hearts
+    return secondsUntilMidnight < secondsUntilPassiveFull ? secondsUntilMidnight : secondsUntilPassiveFull;
+  }
+
   int calculateStreakBonus(int currentConsecutiveCorrect) {
     if (currentConsecutiveCorrect > 0 && currentConsecutiveCorrect % 5 == 0) {
       return 2; // +2 hearts every 5 consecutive answers

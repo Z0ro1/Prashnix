@@ -1,6 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/supabase_config.dart';
 import '../../features/profile/data/repositories/progress_repository.dart';
+import '../../features/gamification/domain/services/heart_engine_service.dart';
+import '../../features/gamification/domain/services/xp_engine_service.dart';
 
 part 'user_state.g.dart';
 
@@ -9,6 +11,7 @@ class UserModel {
   final int heartCount;
   final int streakCount;
   final int totalXp;
+  final int weeklyXp;
   final String selectedDistrict;
   final String avatarId;
 
@@ -17,6 +20,7 @@ class UserModel {
     this.heartCount = 5,
     this.streakCount = 0,
     this.totalXp = 0,
+    this.weeklyXp = 0,
     this.selectedDistrict = 'Beginner District',
     this.avatarId = '',
   });
@@ -26,6 +30,7 @@ class UserModel {
     int? heartCount,
     int? streakCount,
     int? totalXp,
+    int? weeklyXp,
     String? selectedDistrict,
     String? avatarId,
   }) {
@@ -34,6 +39,7 @@ class UserModel {
       heartCount: heartCount ?? this.heartCount,
       streakCount: streakCount ?? this.streakCount,
       totalXp: totalXp ?? this.totalXp,
+      weeklyXp: weeklyXp ?? this.weeklyXp,
       selectedDistrict: selectedDistrict ?? this.selectedDistrict,
       avatarId: avatarId ?? this.avatarId,
     );
@@ -53,17 +59,44 @@ class UserStore extends _$UserStore {
   Future<void> initFromLocal() async {
     try {
       final repo = ProgressRepository();
+      final engine = XpEngineService();
       final localXpStr = await repo.getLocalState('total_xp');
+      final localWeeklyXpStr = await repo.getLocalState('weekly_xp');
+      final localWeekKey = await repo.getLocalState('current_week_key');
+      final currentWeekKey = engine.getCurrentWeekKey();
       final localStreakStr = await repo.getLocalState('streak_count');
       final localHeartsStr = await repo.getLocalState('current_hearts');
 
       final localXp = localXpStr != null ? int.tryParse(localXpStr) : null;
+      final rawWeeklyXp = localWeeklyXpStr != null ? int.tryParse(localWeeklyXpStr) ?? 0 : 0;
       final localStreak = localStreakStr != null ? int.tryParse(localStreakStr) : null;
       final localHearts = localHeartsStr != null ? int.tryParse(localHeartsStr) : null;
 
+      final reconciledWeek = engine.reconcileWeeklyXp(
+        localWeeklyXp: rawWeeklyXp,
+        localWeekKey: localWeekKey,
+        cloudWeeklyXp: null,
+        currentWeekKey: currentWeekKey,
+      );
+
+      if (reconciledWeek.weekRolloverOccurred) {
+        await repo.saveLocalStateBatch({
+          'weekly_xp': '0',
+          'current_week_key': currentWeekKey,
+        });
+      }
+
+      final cachedUsername = await repo.getLocalState('cached_username');
+      final cachedAvatar = await repo.getLocalState('cached_avatar_id');
+      final cachedDistrict = await repo.getLocalState('cached_district');
+
       state = state.copyWith(
-        totalXp: (localXp != null && localXp > state.totalXp) ? localXp : state.totalXp,
-        streakCount: (localStreak != null && localStreak > state.streakCount) ? localStreak : state.streakCount,
+        username: (cachedUsername != null && cachedUsername.isNotEmpty) ? cachedUsername : state.username,
+        avatarId: (cachedAvatar != null && cachedAvatar.isNotEmpty) ? cachedAvatar : state.avatarId,
+        selectedDistrict: (cachedDistrict != null && cachedDistrict.isNotEmpty) ? cachedDistrict : state.selectedDistrict,
+        totalXp: (localXp != null && localXp > state.totalXp) ? localXp : (localXp ?? state.totalXp),
+        weeklyXp: reconciledWeek.weeklyXp,
+        streakCount: localStreak ?? state.streakCount,
         heartCount: localHearts ?? state.heartCount,
       );
     } catch (e) {
@@ -89,20 +122,39 @@ class UserStore extends _$UserStore {
   }
 
   Future<void> addXp(int xp) async {
-    // Security check: Ignore negative or 0 XP calls
-    if (xp <= 0) return;
-    // Exploit barrier: Cap single reward transaction to 1500 XP
-    final validatedXp = xp > 1500 ? 1500 : xp;
-    final newValue = state.totalXp + validatedXp;
-    state = state.copyWith(totalXp: newValue);
+    final engine = XpEngineService();
+    final validatedXp = engine.validateReward(xp);
+    if (validatedXp <= 0) return;
 
-    // 1. Persist immediately to SQLite ground truth (100% offline-proof)
+    final repo = ProgressRepository();
+    final currentWeekKey = engine.getCurrentWeekKey();
+    final localWeekKey = await repo.getLocalState('current_week_key');
+    int currentWeekly = state.weeklyXp;
+    if (localWeekKey != null && localWeekKey != currentWeekKey) {
+      currentWeekly = 0; // Rollover to new week
+    }
+
+    final newTotalXp = state.totalXp + validatedXp;
+    final newWeeklyXp = currentWeekly + validatedXp;
+    state = state.copyWith(
+      totalXp: newTotalXp,
+      weeklyXp: newWeeklyXp,
+    );
+
+    // 1. Persist atomically to SQLite ground truth (100% offline-proof)
     try {
-      await ProgressRepository().saveLocalState('total_xp', newValue.toString());
+      await repo.saveLocalStateBatch({
+        'total_xp': newTotalXp.toString(),
+        'weekly_xp': newWeeklyXp.toString(),
+        'current_week_key': currentWeekKey,
+      });
     } catch (_) {}
 
     // 2. Sync to Supabase cloud
-    await _syncToSupabase({'total_xp': newValue});
+    await _syncToSupabase({
+      'total_xp': newTotalXp,
+      'weekly_xp': newWeeklyXp,
+    });
   }
 
   Future<void> useHeart() async {
@@ -139,10 +191,28 @@ class UserStore extends _$UserStore {
     );
     
     final updates = <String, dynamic>{};
-    if (username != null) updates['username'] = username;
-    if (avatarId != null) updates['avatar_id'] = avatarId;
-    if (selectedDistrict != null) updates['district'] = selectedDistrict;
+    final localBatch = <String, String>{};
+
+    if (username != null && username.isNotEmpty) {
+      updates['username'] = username;
+      localBatch['cached_username'] = username;
+    }
+    if (avatarId != null && avatarId.isNotEmpty) {
+      updates['avatar_id'] = avatarId;
+      localBatch['cached_avatar_id'] = avatarId;
+    }
+    if (selectedDistrict != null && selectedDistrict.isNotEmpty) {
+      updates['district'] = selectedDistrict;
+      localBatch['cached_district'] = selectedDistrict;
+    }
     
+    // Save ground truth to local SQLite immediately for instant offline persistence
+    if (localBatch.isNotEmpty) {
+      try {
+        await ProgressRepository().saveLocalStateBatch(localBatch);
+      } catch (_) {}
+    }
+
     if (updates.isNotEmpty) {
       await _syncToSupabase(updates);
     }
@@ -154,6 +224,7 @@ class UserStore extends _$UserStore {
     required String selectedDistrict,
     int? streakCount,
     int? totalXp,
+    int? weeklyXp,
     int? heartCount,
   }) {
     // This is called on load, so we don't sync back to avoid infinite loops
@@ -163,6 +234,7 @@ class UserStore extends _$UserStore {
       selectedDistrict: selectedDistrict,
       streakCount: streakCount ?? state.streakCount,
       totalXp: totalXp ?? state.totalXp,
+      weeklyXp: weeklyXp ?? state.weeklyXp,
       heartCount: heartCount ?? state.heartCount,
     );
   }
@@ -183,6 +255,7 @@ class UserStore extends _$UserStore {
 
       if (response != null) {
         final cloudXp = (response['total_xp'] as num?)?.toInt() ?? 0;
+        final cloudWeeklyXp = (response['weekly_xp'] as num?)?.toInt();
         final cloudStreak = (response['streak_count'] as num?)?.toInt() ?? 0;
         final cloudHearts = (response['current_hearts'] as num?)?.toInt();
 
@@ -190,11 +263,42 @@ class UserStore extends _$UserStore {
         final resolvedXp = state.totalXp > cloudXp ? state.totalXp : cloudXp;
         final resolvedStreak = state.streakCount > cloudStreak ? state.streakCount : cloudStreak;
 
-        // Local SQLite is ground-truth for hearts on this device. Fallback to cloud if first login.
+        // Weekly XP reconciliation with week boundary check
         final repo = ProgressRepository();
+        final xpEngine = XpEngineService();
+        final currentWeekKey = xpEngine.getCurrentWeekKey();
+        final localWeekKey = await repo.getLocalState('current_week_key');
+        final reconciledWeek = xpEngine.reconcileWeeklyXp(
+          localWeeklyXp: state.weeklyXp,
+          localWeekKey: localWeekKey,
+          cloudWeeklyXp: cloudWeeklyXp,
+          currentWeekKey: currentWeekKey,
+        );
+
+        // Time-aware Heart Resolution: Never downgrade or overwrite regenerated hearts
         final localHeartsStr = await repo.getLocalState('current_hearts');
         final localHearts = localHeartsStr != null ? int.tryParse(localHeartsStr) : null;
-        final resolvedHearts = localHearts ?? cloudHearts ?? state.heartCount;
+        
+        final cloudUpdatedAtStr = response['updated_at'] as String?;
+        final cloudUpdatedAt = cloudUpdatedAtStr != null ? DateTime.tryParse(cloudUpdatedAtStr) : null;
+        final engine = HeartEngineService();
+
+        int resolvedHearts = localHearts ?? cloudHearts ?? state.heartCount;
+        
+        final lastRegenStr = await repo.getLocalState('last_heart_regen_time');
+        final lastRegenTime = lastRegenStr != null ? DateTime.tryParse(lastRegenStr) : null;
+        if (lastRegenTime != null) {
+          final localEval = engine.calculateRegeneratedHearts(resolvedHearts, lastRegenTime);
+          if (localEval.updatedHearts > resolvedHearts) {
+            resolvedHearts = localEval.updatedHearts;
+          }
+        } else if (cloudHearts != null && cloudUpdatedAt != null) {
+          final cloudEval = engine.calculateRegeneratedHearts(cloudHearts, cloudUpdatedAt);
+          if (cloudEval.updatedHearts > resolvedHearts) {
+            resolvedHearts = cloudEval.updatedHearts;
+          }
+        }
+        resolvedHearts = resolvedHearts.clamp(0, HeartEngineService.maxHearts);
 
         state = state.copyWith(
           username: response['username'] as String? ?? state.username,
@@ -202,18 +306,24 @@ class UserStore extends _$UserStore {
           selectedDistrict: response['district'] as String? ?? state.selectedDistrict,
           streakCount: resolvedStreak,
           totalXp: resolvedXp,
+          weeklyXp: reconciledWeek.weeklyXp,
           heartCount: resolvedHearts,
         );
 
         // Update local SQLite with resolved values
-        await repo.saveLocalState('total_xp', resolvedXp.toString());
-        await repo.saveLocalState('streak_count', resolvedStreak.toString());
-        await repo.saveLocalState('current_hearts', resolvedHearts.toString());
+        await repo.saveLocalStateBatch({
+          'total_xp': resolvedXp.toString(),
+          'weekly_xp': reconciledWeek.weeklyXp.toString(),
+          'current_week_key': currentWeekKey,
+          'streak_count': resolvedStreak.toString(),
+          'current_hearts': resolvedHearts.toString(),
+        });
 
         // If local offline progress was ahead of cloud, sync upward to Supabase
-        if (state.totalXp > cloudXp || state.streakCount > cloudStreak) {
+        if (state.totalXp > cloudXp || state.streakCount > cloudStreak || state.weeklyXp > (cloudWeeklyXp ?? 0)) {
           await _syncToSupabase({
             'total_xp': resolvedXp,
+            'weekly_xp': reconciledWeek.weeklyXp,
             'streak_count': resolvedStreak,
           });
         }
