@@ -191,7 +191,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
                   Text(
                     isMarathi ? 'मराठी' : 'EN',
                     style: const TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF334155),
@@ -231,7 +231,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
                   Text(
                     isMarathi ? 'वगळा' : 'SKIP',
                     style: const TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF475569),
@@ -319,17 +319,19 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
           ),
-          child: const FittedBox(
+          child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.shield_rounded, size: 13, color: Color(0xFFD97706)),
-                SizedBox(width: 5),
+                const Icon(Icons.shield_rounded, size: 13, color: Color(0xFFD97706)),
+                const SizedBox(width: 5),
                 Text(
-                  'इन्स्पेक्टर शिंदे • मार्गदर्शक',
-                  style: TextStyle(
-                    fontFamily: PrashnixTextStyles.dinNext,
+                  ref.watch(settingsProvider).appLanguage == 'mr'
+                      ? 'इन्स्पेक्टर शिंदे • मार्गदर्शक'
+                      : 'Inspector Shinde • Mentor',
+                  style: const TextStyle(
+                    fontFamily: PrashnixTextStyles.displayFont,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF334155),
@@ -363,8 +365,8 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
           children: [
             Expanded(
               child: _buildChoiceCard(
-                label: '🚩 मराठी',
-                badge: 'पोलीस भरतीसाठी शिफारस',
+                label: isMarathi ? '🚩 मराठी' : '🚩 Marathi',
+                badge: isMarathi ? 'पोलीस भरतीसाठी शिफारस' : 'Recommended for Police Bharti',
                 isSelected: isMarathi,
                 onTap: () {
                   _switchLanguage('mr');
@@ -550,7 +552,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
                       ? '🎯 आजचा पहिला धडा सोडवा आणि +१५ XP मिळवा!'
                       : '🎯 Complete your first lesson today for +15 XP!',
                   style: const TextStyle(
-                    fontFamily: PrashnixTextStyles.dinNext,
+                    fontFamily: PrashnixTextStyles.displayFont,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF166534),
@@ -593,7 +595,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
             Text(
               badge,
               style: TextStyle(
-                fontFamily: PrashnixTextStyles.dinNext,
+                fontFamily: PrashnixTextStyles.displayFont,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: badgeColor,
@@ -605,7 +607,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
           Text(
             title,
             style: const TextStyle(
-              fontFamily: PrashnixTextStyles.dinNext,
+              fontFamily: PrashnixTextStyles.displayFont,
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: Color(0xFF0F172A),
@@ -616,7 +618,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
           Text(
             body,
             style: const TextStyle(
-              fontFamily: PrashnixTextStyles.dinNext,
+              fontFamily: PrashnixTextStyles.displayFont,
               fontSize: 14,
               height: 1.4,
               fontWeight: FontWeight.w400,
@@ -675,7 +677,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
                       Text(
                         item.$3,
                         style: const TextStyle(
-                          fontFamily: PrashnixTextStyles.dinNext,
+                          fontFamily: PrashnixTextStyles.displayFont,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF1E293B),
@@ -685,7 +687,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
                       Text(
                         item.$4,
                         style: const TextStyle(
-                          fontFamily: PrashnixTextStyles.dinNext,
+                          fontFamily: PrashnixTextStyles.displayFont,
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
                           color: Color(0xFF64748B),
@@ -734,7 +736,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
             Text(
               label,
               style: TextStyle(
-                fontFamily: PrashnixTextStyles.dinNext,
+                fontFamily: PrashnixTextStyles.displayFont,
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
                 color: isSelected ? const Color(0xFF15803D) : const Color(0xFF1E293B),
@@ -751,7 +753,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
                 badge,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: PrashnixTextStyles.dinNext,
+                  fontFamily: PrashnixTextStyles.displayFont,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: isSelected ? const Color(0xFF166534) : const Color(0xFF64748B),
@@ -831,7 +833,7 @@ class _WalkthroughScreenState extends ConsumerState<WalkthroughScreen> {
                 child: Text(
                   nextText,
                   style: const TextStyle(
-                    fontFamily: PrashnixTextStyles.dinNext,
+                    fontFamily: PrashnixTextStyles.displayFont,
                     fontSize: 17,
                     fontWeight: FontWeight.w900,
                     color: Colors.white,

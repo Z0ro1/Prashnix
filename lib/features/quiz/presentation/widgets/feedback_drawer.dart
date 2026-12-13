@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/l10n/app_strings.dart';
 import '../providers/quiz_provider.dart';
 
-class FeedbackDrawer extends StatelessWidget {
+class FeedbackDrawer extends ConsumerWidget {
   final QuizStatus status;
   final VoidCallback onContinue;
   final String correctOptionText;
@@ -20,16 +22,17 @@ class FeedbackDrawer extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (status != QuizStatus.checkedCorrect && status != QuizStatus.checkedIncorrect) {
       return const SizedBox.shrink();
     }
 
+    final s = ref.watch(appStringsProvider);
     final isCorrect = status == QuizStatus.checkedCorrect;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
     final Color coreColor = isCorrect ? AppColors.success : AppColors.error;
-    final String title = isCorrect ? 'Awesome job!' : 'Incorrect answer';
+    final String title = isCorrect ? s.awesomeJob : s.incorrectAnswer;
     final IconData icon = isCorrect ? Icons.check_circle : Icons.cancel;
     
     final Color bgColor = isDark ? AppColors.surfaceDimDark : AppColors.surfaceDimLight;
@@ -65,7 +68,7 @@ class FeedbackDrawer extends StatelessWidget {
           if (!isCorrect) ...[
             const SizedBox(height: 16),
             Text(
-              'Correct Answer:',
+              s.correctAnswerLabel,
               style: AppTypography.labelMedium.copyWith(color: mutedTextColor),
             ).animate().fade(delay: 200.ms),
             const SizedBox(height: 4),
@@ -80,7 +83,7 @@ class FeedbackDrawer extends StatelessWidget {
           if (explanation != null && explanation!.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(
-              'Explanation:',
+              s.explanationHeading,
               style: AppTypography.labelMedium.copyWith(color: mutedTextColor),
             ).animate().fade(delay: 300.ms),
             const SizedBox(height: 4),
@@ -93,7 +96,7 @@ class FeedbackDrawer extends StatelessWidget {
           ],
           const SizedBox(height: 32),
           CustomButton(
-            text: 'CONTINUE',
+            text: s.continueCaps,
             onPressed: onContinue,
             variant: isCorrect ? ButtonVariant.success : ButtonVariant.error,
           ).animate().scale(duration: 300.ms, curve: Curves.easeOutBack, delay: 400.ms),

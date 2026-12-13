@@ -34,18 +34,20 @@ enum CommunityItemType {
     }
   }
 
-  String get marathiLabel {
+  String localizedLabel(bool isMarathi) {
     switch (this) {
       case CommunityItemType.image:
-        return 'कम्युनिटी फीड';
+        return isMarathi ? 'कम्युनिटी फीड' : 'Community Feed';
       case CommunityItemType.notice:
-        return 'सूचना';
+        return isMarathi ? 'सूचना' : 'Notice';
       case CommunityItemType.announcement:
-        return 'घोषणा';
+        return isMarathi ? 'घोषणा' : 'Announcement';
       case CommunityItemType.studyTip:
-        return 'चालू घडामोडी';
+        return isMarathi ? 'चालू घडामोडी' : 'Current Affairs';
     }
   }
+
+  String get marathiLabel => localizedLabel(true);
 }
 
 class CommunityItemModel {

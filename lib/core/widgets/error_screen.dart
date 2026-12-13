@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'custom_button.dart';
@@ -87,7 +88,7 @@ class ErrorScreen extends StatelessWidget {
               const Spacer(),
               // Actions
               CustomButton(
-                text: "Try Again",
+                text: AppStrings.fromCode(Localizations.maybeLocaleOf(context)?.languageCode ?? 'mr').tryAgain,
                 variant: ButtonVariant.primaryMint,
                 onPressed: onRetry,
               ),

@@ -5,7 +5,7 @@ import '../../../../core/config/supabase_config.dart';
 import '../../../profile/data/repositories/progress_repository.dart';
 
 class CloudSyncRepository {
-  final SupabaseClient _supabase;
+  final SupabaseClient? _supabaseOverride;
   final ProgressRepository _progressRepository;
   final Connectivity _connectivity;
 
@@ -15,9 +15,11 @@ class CloudSyncRepository {
     SupabaseClient? supabaseClient,
     ProgressRepository? progressRepository,
     Connectivity? connectivity,
-  })  : _supabase = supabaseClient ?? SupabaseConfig.client,
+  })  : _supabaseOverride = supabaseClient,
         _progressRepository = progressRepository ?? ProgressRepository(),
         _connectivity = connectivity ?? Connectivity();
+
+  SupabaseClient get _supabase => _supabaseOverride ?? SupabaseConfig.client;
 
   Future<void> syncProgressToCloud({
     required int xp,

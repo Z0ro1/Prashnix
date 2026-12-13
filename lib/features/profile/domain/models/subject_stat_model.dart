@@ -6,18 +6,20 @@ enum SubjectMasteryLevel {
 }
 
 extension SubjectMasteryLevelExt on SubjectMasteryLevel {
-  String get labelMarathi {
+  String labelLocalized(bool isMarathi) {
     switch (this) {
       case SubjectMasteryLevel.weak:
-        return 'कच्चा विषय ⚠️';
+        return isMarathi ? 'कच्चा विषय ⚠️' : 'Weak ⚠️';
       case SubjectMasteryLevel.moderate:
-        return 'मध्यम पकड';
+        return isMarathi ? 'मध्यम पकड' : 'Moderate';
       case SubjectMasteryLevel.strong:
-        return 'मजबूत 🔥';
+        return isMarathi ? 'मजबूत 🔥' : 'Strong 🔥';
       case SubjectMasteryLevel.calibrating:
-        return 'डेटा गोळा होत आहे';
+        return isMarathi ? 'डेटा गोळा होत आहे' : 'Calibrating';
     }
   }
+
+  String get labelMarathi => labelLocalized(true);
 }
 
 class SubtopicStatModel {

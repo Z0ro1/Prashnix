@@ -81,7 +81,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
         title: const Text(
           'Set New Password',
           style: TextStyle(
-            fontFamily: PrashnixTextStyles.dinNext,
+            fontFamily: PrashnixTextStyles.displayFont,
             fontSize: 18,
             fontWeight: FontWeight.w900,
             color: PrashnixColors.textPrimary,
@@ -135,7 +135,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
                 'Create New Password',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: PrashnixTextStyles.dinNext,
+                  fontFamily: PrashnixTextStyles.displayFont,
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
                   color: PrashnixColors.textPrimary,
@@ -147,7 +147,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
                 'Enter your new password below to secure your cadet account.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: PrashnixTextStyles.dinNext,
+                  fontFamily: PrashnixTextStyles.displayFont,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: PrashnixColors.textSecondary,
@@ -157,7 +157,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
               const SizedBox(height: 32),
 
               // New Password Field
-              _buildDuoInputField(
+              _buildPrashnixInputField(
                 controller: _passwordController,
                 label: 'NEW PASSWORD',
                 hint: '••••••••',
@@ -167,7 +167,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
               const SizedBox(height: 16),
 
               // Confirm Password Field
-              _buildDuoInputField(
+              _buildPrashnixInputField(
                 controller: _confirmPasswordController,
                 label: 'CONFIRM PASSWORD',
                 hint: '••••••••',
@@ -176,8 +176,8 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
               ),
               const SizedBox(height: 32),
 
-              // Duolingo 3D Tactile Submit Button
-              _Duo3DSubmitButton(
+              // Prashnix 3D Tactile Submit Button
+              _Prashnix3DSubmitButton(
                 text: 'UPDATE PASSWORD',
                 isLoading: _isLoading,
                 onPressed: _isLoading ? null : _handleUpdatePassword,
@@ -189,7 +189,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
     );
   }
 
-  Widget _buildDuoInputField({
+  Widget _buildPrashnixInputField({
     required TextEditingController controller,
     required String label,
     required String hint,
@@ -204,7 +204,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
           child: Text(
             label,
             style: const TextStyle(
-              fontFamily: PrashnixTextStyles.dinNext,
+              fontFamily: PrashnixTextStyles.displayFont,
               fontSize: 12,
               fontWeight: FontWeight.w900,
               color: Color(0xFF555555),
@@ -222,7 +222,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
             controller: controller,
             obscureText: obscureText,
             style: const TextStyle(
-              fontFamily: PrashnixTextStyles.dinNext,
+              fontFamily: PrashnixTextStyles.displayFont,
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: Color(0xFF232B2B),
@@ -231,7 +231,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: const TextStyle(
-                fontFamily: PrashnixTextStyles.dinNext,
+                fontFamily: PrashnixTextStyles.displayFont,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFAFAFAF),
@@ -255,22 +255,22 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
   }
 }
 
-class _Duo3DSubmitButton extends StatefulWidget {
+class _Prashnix3DSubmitButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
   final bool isLoading;
 
-  const _Duo3DSubmitButton({
+  const _Prashnix3DSubmitButton({
     required this.text,
     required this.onPressed,
     this.isLoading = false,
   });
 
   @override
-  State<_Duo3DSubmitButton> createState() => _Duo3DSubmitButtonState();
+  State<_Prashnix3DSubmitButton> createState() => _Prashnix3DSubmitButtonState();
 }
 
-class _Duo3DSubmitButtonState extends State<_Duo3DSubmitButton> {
+class _Prashnix3DSubmitButtonState extends State<_Prashnix3DSubmitButton> {
   bool _isPressed = false;
 
   @override
@@ -322,7 +322,7 @@ class _Duo3DSubmitButtonState extends State<_Duo3DSubmitButton> {
               : Text(
                   widget.text,
                   style: const TextStyle(
-                    fontFamily: PrashnixTextStyles.dinNext,
+                    fontFamily: PrashnixTextStyles.displayFont,
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
                     color: Colors.white,

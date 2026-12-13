@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 /// League tiers progression ladder based on Total XP.
 /// Bronze (0-799), Silver (800-2499), Gold (2500-5999),
@@ -128,4 +129,10 @@ class LeagueTier {
     if (next == null) return 0;
     return (next.minXp - currentXp).clamp(0, 999999);
   }
+
+  String localizedName(bool isMarathi) =>
+      AppStrings(isMarathi: isMarathi).localizeTierName(name, short: false);
+
+  String localizedShortName(bool isMarathi) =>
+      AppStrings(isMarathi: isMarathi).localizeTierName(name, short: true);
 }

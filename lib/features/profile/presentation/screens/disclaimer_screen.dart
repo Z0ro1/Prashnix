@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../skill_tree/presentation/theme/prashnix_colors.dart';
 import '../../../skill_tree/presentation/theme/prashnix_text_styles.dart';
 
-class GovernmentDisclaimerScreen extends StatelessWidget {
+class GovernmentDisclaimerScreen extends ConsumerWidget {
   const GovernmentDisclaimerScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.backgroundDark : const Color(0xFFF8FAFC);
     final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
@@ -20,9 +24,9 @@ class GovernmentDisclaimerScreen extends StatelessWidget {
       backgroundColor: bgColor,
       appBar: AppBar(
         title: Text(
-          'Disclaimer & Transparency',
+          s.disclaimerScreenTitle,
           style: TextStyle(
-            fontFamily: PrashnixTextStyles.dinNext,
+            fontFamily: PrashnixTextStyles.displayFont,
             fontWeight: FontWeight.w900,
             fontSize: 18,
             color: textColor,
@@ -33,8 +37,22 @@ class GovernmentDisclaimerScreen extends StatelessWidget {
         centerTitle: true,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
-          onPressed: () => Navigator.of(context).pop(),
+          tooltip: s.back,
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/home');
+            }
+          },
         ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.home_rounded, color: textColor, size: 24),
+            tooltip: s.homeTooltip,
+            onPressed: () => context.go('/home'),
+          ),
+        ],
         shape: Border(
           bottom: BorderSide(color: borderColor, width: 1.5),
         ),
@@ -71,7 +89,7 @@ class GovernmentDisclaimerScreen extends StatelessWidget {
                         child: Text(
                           'NON-GOVERNMENT AFFILIATION NOTICE',
                           style: TextStyle(
-                            fontFamily: PrashnixTextStyles.dinNext,
+                            fontFamily: PrashnixTextStyles.displayFont,
                             fontWeight: FontWeight.w900,
                             fontSize: 14,
                             letterSpacing: 0.8,
@@ -88,7 +106,7 @@ class GovernmentDisclaimerScreen extends StatelessWidget {
                     'authorized by, or representing the Maharashtra Police, MPSC (Maharashtra Public Service Commission), '
                     'or the Government of Maharashtra.',
                     style: TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 13.5,
                       height: 1.6,
                       color: Color(0xFF7F1D1D),
@@ -148,6 +166,78 @@ class GovernmentDisclaimerScreen extends StatelessWidget {
               mutedColor: mutedColor,
             ),
 
+            const SizedBox(height: 28),
+
+            // Quick Navigation to Home or Back
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: borderColor, width: 1.5),
+              ),
+              child: Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () => context.go('/home'),
+                      icon: const Icon(Icons.home_rounded, color: Colors.white, size: 20),
+                      label: Text(
+                        s.goToHomeScreen,
+                        style: TextStyle(
+                          fontFamily: PrashnixTextStyles.displayFont,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: Colors.white,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF58CC02),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go('/home');
+                        }
+                      },
+                      icon: Icon(Icons.arrow_back_rounded, color: textColor, size: 18),
+                      label: Text(
+                        s.backToPreviousScreen,
+                        style: TextStyle(
+                          fontFamily: PrashnixTextStyles.displayFont,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: textColor,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: borderColor, width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             const SizedBox(height: 40),
           ],
         ),
@@ -200,7 +290,7 @@ class GovernmentDisclaimerScreen extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontFamily: PrashnixTextStyles.dinNext,
+                    fontFamily: PrashnixTextStyles.displayFont,
                     fontWeight: FontWeight.w900,
                     fontSize: 16,
                     color: textColor,

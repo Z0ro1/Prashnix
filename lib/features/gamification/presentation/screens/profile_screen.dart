@@ -18,6 +18,7 @@ import '../../../profile/presentation/screens/settings_screen.dart';
 import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../../../../core/models/question_model.dart';
 import '../../../profile/presentation/providers/saved_questions_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -46,7 +47,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(userStoreProvider);
-    final String displayName = user.username.isNotEmpty ? user.username : 'Guest';
+    final s = ref.watch(appStringsProvider);
+    final String displayName = user.username.isNotEmpty ? user.username : s.guestUser;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
@@ -137,6 +139,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
 
   Widget _buildHeader(BuildContext context, UserModel user) {
     final leagueTier = LeagueTier.fromXp(user.totalXp);
+    final s = ref.watch(appStringsProvider);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
@@ -174,8 +177,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _buildStatColumn(
-                    leagueTier.name.replaceAll(' League', ''),
-                    "League",
+                    leagueTier.localizedShortName(s.isMarathi),
+                    s.leagueLabel,
                     icon: leagueTier.icon,
                     iconColor: leagueTier.primaryColor,
                     imageAsset: leagueTier.badgeAsset,
@@ -183,14 +186,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   Container(width: 1, height: 40, color: Theme.of(context).brightness == Brightness.dark ? AppColors.borderDark : AppColors.borderLight),
                   _buildStatColumn(
                     "${user.streakCount}",
-                    "Streak",
+                    s.streakLabel,
                     icon: Icons.local_fire_department_rounded,
                     iconColor: AppColors.stepOrange,
                   ),
                   Container(width: 1, height: 40, color: Theme.of(context).brightness == Brightness.dark ? AppColors.borderDark : AppColors.borderLight),
                   _buildStatColumn(
                     "${user.totalXp}",
-                    "Total XP",
+                    s.totalXpLabel,
                     icon: Icons.bolt_rounded,
                     iconColor: AppColors.primaryGreen,
                   ),
@@ -288,6 +291,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   }
 
   Widget _buildStreakMetricsRow(StreakInfo streak, bool isDark, Color textColor, Color mutedColor) {
+    final s = ref.watch(appStringsProvider);
     final practicedToday = streak.isPracticedOn(_dayToKey(DateTime.now()));
 
     return Container(
@@ -307,7 +311,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('🔥', style: TextStyle(fontSize: 20)),
+                  const Icon(Icons.local_fire_department_rounded, color: AppColors.stepOrange, size: 22),
                   const SizedBox(width: 4),
                   Text(
                     '${streak.currentStreak}',
@@ -319,7 +323,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 ],
               ),
               const SizedBox(height: 4),
-              Text('Current Streak', style: AppTypography.labelMedium.copyWith(color: mutedColor)),
+              Text(s.currentStreakLabel, style: AppTypography.labelMedium.copyWith(color: mutedColor)),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -330,7 +334,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  practicedToday ? 'Active Today' : 'Pending',
+                  practicedToday ? s.activeToday : s.pendingLabel,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -347,7 +351,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('🏆', style: TextStyle(fontSize: 20)),
+                  const Icon(Icons.emoji_events_rounded, color: AppColors.canaryYellow, size: 22),
                   const SizedBox(width: 4),
                   Text(
                     '${streak.longestStreak}',
@@ -359,10 +363,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 ],
               ),
               const SizedBox(height: 4),
-              Text('Best Record', style: AppTypography.labelMedium.copyWith(color: mutedColor)),
+              Text(s.bestRecord, style: AppTypography.labelMedium.copyWith(color: mutedColor)),
               const SizedBox(height: 6),
               Text(
-                'All-Time',
+                s.allTime,
                 style: TextStyle(fontSize: 11, color: mutedColor, fontWeight: FontWeight.bold),
               ),
             ],
@@ -374,7 +378,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('', style: TextStyle(fontSize: 20)),
+                  const Icon(Icons.calendar_today_rounded, color: AppColors.primaryGreenDark, size: 20),
                   const SizedBox(width: 4),
                   Text(
                     '${streak.totalActiveDays}',
@@ -386,10 +390,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 ],
               ),
               const SizedBox(height: 4),
-              Text('Total Active', style: AppTypography.labelMedium.copyWith(color: mutedColor)),
+              Text(s.totalActive, style: AppTypography.labelMedium.copyWith(color: mutedColor)),
               const SizedBox(height: 6),
               Text(
-                'Days Practiced',
+                s.daysPracticed,
                 style: TextStyle(fontSize: 11, color: mutedColor, fontWeight: FontWeight.bold),
               ),
             ],
@@ -400,6 +404,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   }
 
   Widget _buildFreezeCard(StreakInfo streak, bool isDark, Color textColor) {
+    final s = ref.watch(appStringsProvider);
     final freezes = streak.streakFreezes;
     final isFull = freezes >= 2;
 
@@ -425,10 +430,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Streak Freeze', style: AppTypography.headlineSmall.copyWith(color: textColor, fontWeight: FontWeight.bold)),
+                Text(s.streakFreezeTitle, style: AppTypography.headlineSmall.copyWith(color: textColor, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(
-                  '$freezes / 2 Freezes Equipped',
+                  s.freezesEquippedCount(freezes),
                   style: AppTypography.labelMedium.copyWith(
                     color: AppColors.waterBlue,
                     fontWeight: FontWeight.w700,
@@ -448,8 +453,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             onPressed: () async {
               if (isFull) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Streak Freezes are full (2/2 equipped)! ❄️'),
+                  SnackBar(
+                    content: Text(s.freezesFullSnack),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
@@ -457,8 +462,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 await ref.read(streakProvider.notifier).equipOrRefillFreeze();
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('+1 Streak Freeze Equipped! ❄️'),
+                    SnackBar(
+                      content: Text(s.freezeEquippedSnack),
                       backgroundColor: AppColors.waterBlue,
                       behavior: SnackBarBehavior.floating,
                     ),
@@ -467,7 +472,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               }
             },
             child: Text(
-              isFull ? 'EQUIPPED' : 'REFILL (+1)',
+              isFull ? s.equippedCaps : s.refillOneCaps,
               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.5),
             ),
           )
@@ -477,6 +482,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   }
 
   Widget _buildStreakCalendar(StreakInfo streak, bool isDark, Color textColor, Color mutedColor) {
+    final s = ref.watch(appStringsProvider);
+    final calendarLocale = (s.isMarathi && DateFormat.localeExists('mr_IN')) ? 'mr_IN' : 'en_US';
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
       child: Column(
@@ -485,18 +492,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Streak Calendar', style: AppTypography.headlineSmall.copyWith(color: textColor, fontWeight: FontWeight.bold)),
+              Text(s.streakCalendar, style: AppTypography.headlineSmall.copyWith(color: textColor, fontWeight: FontWeight.bold)),
               Row(
                 children: [
-                  _buildLegendIndicator('🔥', 'Practice', mutedColor),
+                  _buildLegendIndicator('🔥', s.practiceLegend, mutedColor),
                   const SizedBox(width: 12),
-                  _buildLegendIndicator('❄️', 'Freeze', mutedColor),
+                  _buildLegendIndicator('❄️', s.freezeLegend, mutedColor),
                 ],
               ),
             ],
           ),
           const SizedBox(height: 12),
           TableCalendar(
+            locale: calendarLocale,
             firstDay: DateTime.utc(2024, 1, 1),
             lastDay: DateTime.utc(2030, 12, 31),
             focusedDay: _focusedDay,
@@ -714,6 +722,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   }
 
   void _showDayDetails(DateTime day, StreakInfo streak) {
+    final s = ref.read(appStringsProvider);
+    final dateLocale = (s.isMarathi && DateFormat.localeExists('mr_IN')) ? 'mr_IN' : 'en_US';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final mutedColor = isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
@@ -748,12 +758,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          DateFormat('EEEE, MMMM d, y').format(day),
+                          DateFormat('EEEE, MMMM d, y', dateLocale).format(day),
                           style: AppTypography.headlineSmall.copyWith(color: textColor, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          isToday ? 'Today' : (isPracticed ? 'Streak Maintained' : (isFrozen ? 'Streak Freeze Protected' : 'Inactive Day')),
+                          isToday ? s.todayLabel : (isPracticed ? s.streakMaintainedLabel : (isFrozen ? s.streakFreezeProtectedLabel : s.inactiveDayLabel)),
                           style: AppTypography.labelMedium.copyWith(
                             color: isPracticed ? AppColors.stepOrange : (isFrozen ? AppColors.waterBlue : mutedColor),
                             fontWeight: FontWeight.bold,
@@ -775,7 +785,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       icon: Icons.menu_book_rounded,
                       color: AppColors.primaryGreen,
                       value: '${record?.lessonsCompleted ?? 1}',
-                      label: 'Lessons Done',
+                      label: s.lessonsDoneLabel,
                       textColor: textColor,
                       mutedColor: mutedColor,
                     ),
@@ -783,7 +793,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       icon: Icons.bolt_rounded,
                       color: AppColors.canaryYellow,
                       value: '+${record?.xpEarned ?? 30} XP',
-                      label: 'XP Earned',
+                      label: s.xpEarnedLabel,
                       textColor: textColor,
                       mutedColor: mutedColor,
                     ),
@@ -803,7 +813,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'A Streak Freeze was consumed on this day to prevent your streak from breaking!',
+                          s.freezeConsumedDesc,
                           style: AppTypography.bodySmall.copyWith(color: textColor),
                         ),
                       ),
@@ -814,9 +824,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12.0),
                   child: Text(
-                    isToday
-                        ? "You haven't practiced yet today. Complete a lesson to keep your streak alive!"
-                        : 'No lessons were completed on this day.',
+                    isToday ? s.notPracticedTodayDesc : s.noLessonsDayDesc,
                     textAlign: TextAlign.center,
                     style: AppTypography.bodyMedium.copyWith(color: mutedColor),
                   ),
@@ -831,7 +839,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   minimumSize: const Size.fromHeight(48),
                 ),
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('CLOSE', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(s.closeCaps, style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -860,6 +868,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   }
 
   Widget _buildBookmarksTab(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final mutedColor = isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
@@ -889,12 +898,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   ).animate(onPlay: (c) => c.repeat(reverse: true)).scale(begin: const Offset(1,1), end: const Offset(1.05, 1.05), duration: 2.seconds),
                   const SizedBox(height: 24),
                   Text(
-                    "No saved questions yet",
+                    s.noSavedQuestions,
                     style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    "Tap the bookmark icon during any lesson to save questions here for quick revision.",
+                    s.noSavedBookmarksHint,
                     textAlign: TextAlign.center,
                     style: AppTypography.bodyMedium.copyWith(color: mutedColor, height: 1.4),
                   ),
@@ -927,7 +936,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
               const SizedBox(height: 12),
               Text(
-                'Could not load saved questions',
+                s.couldNotLoadSaved,
                 style: AppTypography.headlineSmall.copyWith(color: textColor),
               ),
               const SizedBox(height: 8),
@@ -937,7 +946,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   backgroundColor: AppColors.primaryGreen,
                   foregroundColor: Colors.white,
                 ),
-                child: const Text('Try Again'),
+                child: Text(s.tryAgain),
               ),
             ],
           ),
@@ -953,6 +962,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     Color textColor,
     Color mutedColor,
   ) {
+    final s = ref.watch(appStringsProvider);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -978,7 +988,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      question.subjectTag,
+                      question.formattedSubjectLocalized(s.isMarathi),
                       style: AppTypography.labelSmall.copyWith(
                         color: AppColors.primaryGreenDark,
                         fontWeight: FontWeight.bold,
@@ -1000,7 +1010,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             backgroundColor: const Color(0xFF1F2937),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             duration: const Duration(seconds: 2),
-                            content: Text('Question ID #${question.displayCode} copied!'),
+                            content: Text(s.questionIdCopied(question.displayCode)),
                           ),
                         );
                       },
@@ -1035,7 +1045,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               ),
               IconButton(
                 icon: const Icon(Icons.bookmark_rounded, color: AppColors.canaryYellow, size: 24),
-                tooltip: 'Remove from bookmarks',
+                tooltip: s.removeFromBookmarksTooltip,
                 onPressed: () {
                   if (question.id != null) {
                     HapticFeedback.mediumImpact();
@@ -1047,7 +1057,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                         backgroundColor: const Color(0xFF1F2937),
                         duration: const Duration(seconds: 2),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        content: const Text('Question removed from bookmarks'),
+                        content: Text(s.bookmarkRemovedSnack),
                       ),
                     );
                   }

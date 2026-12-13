@@ -270,15 +270,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/terms',
-        builder: (context, state) => const TermsAndConditionsScreen(),
+        pageBuilder: (context, state) => buildSmoothSlidePage(
+          context: context,
+          state: state,
+          child: const TermsAndConditionsScreen(),
+        ),
       ),
       GoRoute(
         path: '/privacy',
-        builder: (context, state) => const PrivacyPolicyScreen(),
+        pageBuilder: (context, state) => buildSmoothSlidePage(
+          context: context,
+          state: state,
+          child: const PrivacyPolicyScreen(),
+        ),
       ),
       GoRoute(
         path: '/disclaimer',
-        builder: (context, state) => const GovernmentDisclaimerScreen(),
+        pageBuilder: (context, state) => buildSmoothSlidePage(
+          context: context,
+          state: state,
+          child: const GovernmentDisclaimerScreen(),
+        ),
       ),
       GoRoute(
         path: '/update-password',
@@ -299,6 +311,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding',
         redirect: (context, state) => '/setup-profile',
+      ),
+      GoRoute(
+        path: '/leagues',
+        redirect: (context, state) => '/league',
       ),
 
       // ── Main App Shell ─────────────────────────────────────────────────

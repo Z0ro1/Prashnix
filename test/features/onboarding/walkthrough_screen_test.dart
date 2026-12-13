@@ -68,6 +68,71 @@ void main() {
     addTearDown(() => tester.view.resetPhysicalSize());
   });
 
+  testWidgets('PrashnixStatsBar aligns all 3 stats to the right without overlap on extreme numbers', (tester) async {
+    tester.view.physicalSize = const Size(320 * 2.0, 600 * 2.0);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    // Normal values: right-aligned verification
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: PrashnixStatsBar(
+            streakDays: 7,
+            gems: 260,
+            hearts: 5,
+            onStreakTap: () {},
+            onGemsTap: () {},
+            onHeartsTap: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final streakIconRect = tester.getRect(find.byIcon(Icons.local_fire_department_rounded));
+    final xpIconRect = tester.getRect(find.byType(XpLightningIcon));
+    final heartsTextRect = tester.getRect(find.text('5'));
+
+    // All 3 items are right-aligned (smaller gap on right than left), in order, cleanly separated
+    expect(streakIconRect.left, greaterThan(320.0 - heartsTextRect.right));
+    expect(streakIconRect.right, lessThan(xpIconRect.left));
+    expect(xpIconRect.right, lessThan(heartsTextRect.left));
+    expect(heartsTextRect.right, lessThanOrEqualTo(320.0));
+    expect(tester.takeException(), isNull);
+
+    // Highest possible values on narrow 320px screen: zero overlap and zero overflow
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: PrashnixStatsBar(
+            streakDays: 999999,
+            gems: 999999999,
+            hearts: 99999,
+            onStreakTap: () {},
+            onGemsTap: () {},
+            onHeartsTap: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final maxStreakTextRect = tester.getRect(find.text('999999'));
+    final maxXpIconRect = tester.getRect(find.byType(XpLightningIcon));
+    final maxXpTextRect = tester.getRect(find.text('999999999'));
+    final maxHeartsIconRect = tester.getRect(find.byIcon(Icons.favorite_rounded));
+    final maxHeartsTextRect = tester.getRect(find.text('99999'));
+
+    expect(maxStreakTextRect.right, lessThan(maxXpIconRect.left));
+    expect(maxXpTextRect.right, lessThan(maxHeartsIconRect.left));
+    expect(maxHeartsTextRect.right, lessThanOrEqualTo(320.0));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('WalkthroughScreen renders step 0 with language selection and advances on choice', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.625;

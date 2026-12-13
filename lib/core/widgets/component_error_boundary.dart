@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 
 /// A lightweight, crash-proof Error Boundary for major widgets and UI sections.
@@ -67,6 +68,8 @@ class _ComponentErrorBoundaryState extends State<ComponentErrorBoundary> {
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? Colors.white10 : Colors.black12;
     final textColor = isDark ? Colors.white70 : Colors.black87;
+    final langCode = Localizations.maybeLocaleOf(context)?.languageCode ?? 'mr';
+    final s = AppStrings.fromCode(langCode);
 
     return Container(
       height: widget.height,
@@ -89,9 +92,7 @@ class _ComponentErrorBoundaryState extends State<ComponentErrorBoundary> {
             ),
             const SizedBox(height: 8),
             Text(
-              widget.componentName != null
-                  ? 'या विभागात त्रुटी आली (${widget.componentName})'
-                  : 'हा भाग लोड करताना त्रुटी आली',
+              s.componentErrorTitle(widget.componentName),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -110,14 +111,14 @@ class _ComponentErrorBoundaryState extends State<ComponentErrorBoundary> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColors.primaryMint),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.refresh, size: 16, color: AppColors.primaryMint),
-                    SizedBox(width: 6),
+                    const Icon(Icons.refresh, size: 16, color: AppColors.primaryMint),
+                    const SizedBox(width: 6),
                     Text(
-                      'पुन्हा प्रयत्न करा',
-                      style: TextStyle(
+                      s.tryAgain,
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primaryMint,
@@ -145,6 +146,8 @@ class SafeErrorFallbackWidget extends StatelessWidget {
     if (kDebugMode) {
       debugPrint('[SafeErrorFallbackWidget] Build error intercepted: ${details.exceptionAsString()}');
     }
+    final langCode = Localizations.maybeLocaleOf(context)?.languageCode ?? 'mr';
+    final s = AppStrings.fromCode(langCode);
 
     return Material(
       color: Colors.transparent,
@@ -162,9 +165,9 @@ class SafeErrorFallbackWidget extends StatelessWidget {
             children: [
               const Icon(Icons.warning_amber_rounded, size: 28, color: AppColors.accentRed),
               const SizedBox(height: 6),
-              const Text(
-                'काहीतरी चूक झाली (लोडिंग त्रुटी)',
-                style: TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.bold),
+              Text(
+                s.fallbackLoadingError,
+                style: const TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               if (kDebugMode) ...[

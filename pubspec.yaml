@@ -110,18 +110,43 @@ flutter:
     - .env
 
   fonts:
-    - family: PrashnixSans
+    - family: Outfit
       fonts:
-        - asset: assets/fonts/prashnixsans_regular.otf
-        - asset: assets/fonts/prashnixsans_medium.otf
+        - asset: assets/fonts/Outfit-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Outfit-Medium.ttf
           weight: 500
-        - asset: assets/fonts/prashnixsans_bold.otf
+        - asset: assets/fonts/Outfit-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Outfit-Bold.ttf
           weight: 700
+        - asset: assets/fonts/Outfit-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Outfit-Black.ttf
+          weight: 900
 
-    - family: DINNext
+    - family: PlusJakartaSans
       fonts:
-        - asset: assets/fonts/din_next_for_prashnix.otf
-        - asset: assets/fonts/din_next_for_prashnix_medium.otf
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/din_next_for_prashnix_bold.otf
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
           weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansDevanagari-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansDevanagari-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansDevanagari-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSansDevanagari-ExtraBold.ttf
+          weight: 800

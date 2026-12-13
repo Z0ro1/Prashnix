@@ -9,6 +9,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      fontFamily: AppTypography.bodyFont,
+      fontFamilyFallback: AppTypography.fallbackFonts,
       colorScheme: const ColorScheme.light(
         primary: AppColors.featherGreen,
         secondary: AppColors.skyBlue,
@@ -34,6 +36,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: AppTypography.bodyFont,
+      fontFamilyFallback: AppTypography.fallbackFonts,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.featherGreen,
         secondary: AppColors.skyBlue,

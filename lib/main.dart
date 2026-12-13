@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'dart:ui';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -23,6 +24,7 @@ import 'core/services/crashlytics_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting();
 
   // Root Flutter framework error handling (records to Firebase Crashlytics & presents error)
   FlutterError.onError = (details) {
@@ -99,6 +101,7 @@ class PrashnixApp extends ConsumerWidget {
         ),
         title: 'Prashnix',
         debugShowCheckedModeBanner: false,
+        locale: Locale(settings.appLanguage),
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,

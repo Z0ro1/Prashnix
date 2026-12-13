@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../theme/app_typography.dart';
 import '../../features/skill_tree/presentation/components/prashnix_audio_service.dart';
 
-/// Duolingo-style clean In-App Notifications and Modals.
-/// Uses clear, punchy messaging, rounded 16-20px shapes, and Duolingo aesthetic.
-class DuolingoToast {
-  /// Shows a floating Duolingo-style pill toast at the top of the screen.
+/// Prashnix clean In-App Notifications and Modals.
+/// Uses clear, punchy messaging and rounded 14-28px shapes.
+class PrashnixToast {
+  /// Shows a floating Prashnix pill toast at the top of the screen.
   static void show(
     BuildContext context, {
     required String message,
     String? title,
     IconData icon = Icons.info_rounded,
-    Color accentColor = const Color(0xFF58CC02), // Duolingo Green
+    Color accentColor = const Color(0xFF58CC02), // Prashnix Green
     Duration duration = const Duration(seconds: 3),
   }) {
     final overlay = Overlay.of(context);
@@ -19,7 +20,7 @@ class DuolingoToast {
 
     late OverlayEntry entry;
     entry = OverlayEntry(
-      builder: (context) => _DuolingoToastWidget(
+      builder: (context) => _PrashnixToastWidget(
         title: title,
         message: message,
         icon: icon,
@@ -41,7 +42,7 @@ class DuolingoToast {
   }
 }
 
-class _DuolingoToastWidget extends StatelessWidget {
+class _PrashnixToastWidget extends StatelessWidget {
   final String? title;
   final String message;
   final IconData icon;
@@ -49,7 +50,7 @@ class _DuolingoToastWidget extends StatelessWidget {
   final bool isDark;
   final VoidCallback onDismiss;
 
-  const _DuolingoToastWidget({
+  const _PrashnixToastWidget({
     this.title,
     required this.message,
     required this.icon,
@@ -105,7 +106,7 @@ class _DuolingoToastWidget extends StatelessWidget {
                         Text(
                           title!,
                           style: TextStyle(
-                            fontFamily: 'DINNext',
+                            fontFamily: AppTypography.displayFont,
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color: isDark ? Colors.white : const Color(0xFF1E293B),
@@ -114,7 +115,7 @@ class _DuolingoToastWidget extends StatelessWidget {
                       Text(
                         message,
                         style: TextStyle(
-                          fontFamily: 'PrashnixSans',
+                          fontFamily: AppTypography.bodyFont,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
@@ -135,9 +136,9 @@ class _DuolingoToastWidget extends StatelessWidget {
   }
 }
 
-/// Duolingo-style In-App Modal Dialog / Bottom Sheet
-class DuolingoModal {
-  /// Shows a clean, punchy Duolingo-style actionable bottom sheet
+/// Prashnix In-App Modal Dialog / Bottom Sheet
+class PrashnixModal {
+  /// Shows a clean, punchy Prashnix actionable bottom sheet
   static Future<bool?> show(
     BuildContext context, {
     required String title,
@@ -191,7 +192,7 @@ class DuolingoModal {
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'DINNext',
+                  fontFamily: AppTypography.displayFont,
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white : const Color(0xFF1E293B),
@@ -204,7 +205,7 @@ class DuolingoModal {
                 message,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'PrashnixSans',
+                  fontFamily: AppTypography.bodyFont,
                   fontSize: 15,
                   height: 1.4,
                   fontWeight: FontWeight.w500,
@@ -213,7 +214,7 @@ class DuolingoModal {
               ),
               const SizedBox(height: 24),
 
-              // Duolingo 3D Primary Button
+              // Prashnix 3D Primary Button
               GestureDetector(
                 onTap: () {
                   Navigator.of(ctx).pop(true);
@@ -237,7 +238,7 @@ class DuolingoModal {
                   child: Text(
                     primaryButtonText,
                     style: const TextStyle(
-                      fontFamily: 'DINNext',
+                      fontFamily: AppTypography.displayFont,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
@@ -255,7 +256,7 @@ class DuolingoModal {
                   child: Text(
                     secondaryButtonText,
                     style: TextStyle(
-                      fontFamily: 'DINNext',
+                      fontFamily: AppTypography.displayFont,
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: isDark ? Colors.white60 : Colors.black45,

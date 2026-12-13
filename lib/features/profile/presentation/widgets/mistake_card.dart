@@ -9,6 +9,7 @@ import '../../../../core/models/question_model.dart';
 import '../../../skill_tree/presentation/theme/prashnix_colors.dart';
 import '../providers/mistake_provider.dart';
 import '../providers/saved_questions_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 import '../screens/retry_sprint_screen.dart';
 
 class MistakeCard extends ConsumerWidget {
@@ -17,6 +18,7 @@ class MistakeCard extends ConsumerWidget {
   const MistakeCard({super.key, required this.item});
 
   void _confirmRemove(BuildContext context, WidgetRef ref, String questionId) {
+    final s = ref.read(appStringsProvider);
     HapticFeedback.lightImpact();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -26,7 +28,7 @@ class MistakeCard extends ConsumerWidget {
         backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Remove from Mistakes?',
+          s.removeMistakeTitle,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -34,7 +36,7 @@ class MistakeCard extends ConsumerWidget {
           ),
         ),
         content: Text(
-          'This question will be removed from your mistake bank. You can still practice it in normal lessons.',
+          s.removeMistakeDesc,
           style: TextStyle(
             fontSize: 14,
             height: 1.4,
@@ -45,7 +47,7 @@ class MistakeCard extends ConsumerWidget {
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(),
             child: Text(
-              'CANCEL',
+              s.cancelCaps,
               style: TextStyle(
                 color: isDark ? Colors.white54 : AppColors.textMuted,
                 fontWeight: FontWeight.w600,
@@ -64,13 +66,15 @@ class MistakeCard extends ConsumerWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     backgroundColor: const Color(0xFF1F2937),
                     duration: const Duration(seconds: 2),
-                    content: const Row(
+                    content: Row(
                       children: [
-                        Icon(Icons.check_circle_rounded, color: PrashnixColors.green, size: 20),
-                        SizedBox(width: 10),
-                        Text(
-                          'Question removed from mistakes',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                        const Icon(Icons.check_circle_rounded, color: PrashnixColors.green, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            s.mistakeRemovedSnack,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ],
                     ),
@@ -84,7 +88,7 @@ class MistakeCard extends ConsumerWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               elevation: 0,
             ),
-            child: const Text('REMOVE', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(s.removeCaps, style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -93,6 +97,7 @@ class MistakeCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
     final question = item.question;
     final mistake = item.mistake;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -145,7 +150,7 @@ class MistakeCard extends ConsumerWidget {
                             ),
                           ),
                           child: Text(
-                            question.formattedSubject,
+                            question.formattedSubjectLocalized(s.isMarathi),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -169,7 +174,7 @@ class MistakeCard extends ConsumerWidget {
                               behavior: SnackBarBehavior.floating,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               duration: const Duration(seconds: 2),
-                              content: Text('ID #${question.displayCode} copied to clipboard!'),
+                              content: Text(s.copiedIdSnack(question.displayCode)),
                             ),
                           );
                         },
@@ -242,7 +247,7 @@ class MistakeCard extends ConsumerWidget {
 
                       // Bookmark Save Button
                       IconButton(
-                        tooltip: isSaved ? 'Remove bookmark' : 'Save question',
+                        tooltip: isSaved ? s.removeBookmarkTooltip : s.saveQuestionTooltip,
                         icon: Icon(
                           isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                           color: isSaved ? PrashnixColors.yellow : (isDark ? Colors.white38 : Colors.black38),
@@ -282,8 +287,8 @@ class MistakeCard extends ConsumerWidget {
                                     const SizedBox(width: 10),
                                     Text(
                                       nowSaved
-                                          ? 'Question saved to bookmarks!'
-                                          : 'Question removed from bookmarks',
+                                          ? s.bookmarkAddedSnack
+                                          : s.bookmarkRemovedSnack,
                                       style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.w600),
@@ -298,7 +303,7 @@ class MistakeCard extends ConsumerWidget {
 
                       // Report Question Button
                       IconButton(
-                        tooltip: 'Report question error',
+                        tooltip: s.reportQuestionErrorTooltip,
                         icon: Icon(
                           Icons.flag_outlined,
                           color: isDark ? Colors.white38 : Colors.black38,
@@ -317,7 +322,7 @@ class MistakeCard extends ConsumerWidget {
                       if (question.id != null) ...[
                         const SizedBox(width: 2),
                         IconButton(
-                          tooltip: 'Remove from mistakes',
+                          tooltip: s.removeFromMistakesTooltip,
                           icon: Icon(
                             Icons.delete_outline_rounded,
                             color: isDark ? Colors.white38 : Colors.black38,
@@ -368,7 +373,7 @@ class MistakeCard extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Your answer',
+                                s.yourAnswerShort,
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
@@ -416,7 +421,7 @@ class MistakeCard extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Correct answer',
+                                s.correctAnswerShort,
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
@@ -466,7 +471,7 @@ class MistakeCard extends ConsumerWidget {
                             size: 16, color: PrashnixColors.orange),
                         const SizedBox(width: 6),
                         Text(
-                          'स्पष्टीकरण (Explanation)',
+                          s.explanationLabel,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -520,7 +525,7 @@ class MistakeCard extends ConsumerWidget {
                                 size: 16, color: PrashnixColors.greenDarkBevel),
                             const SizedBox(width: 8),
                             Text(
-                              'Practice question',
+                              s.practiceQuestionLabel,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -549,13 +554,13 @@ class MistakeCard extends ConsumerWidget {
                             color: AppColors.error.withValues(alpha: 0.25),
                           ),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.error),
-                            SizedBox(width: 4),
+                            const Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.error),
+                            const SizedBox(width: 4),
                             Text(
-                              'Remove',
+                              s.removeShort,
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.bold,

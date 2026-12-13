@@ -6,14 +6,16 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/state/user_state.dart';
+import '../../../../core/widgets/prashnix_3d_action_button.dart';
 import '../../../../core/models/weekly_test_model.dart';
 import '../../../../core/notifications/notification_service.dart';
-import '../../../../core/notifications/duolingo_in_app_notification.dart';
+import '../../../../core/notifications/prashnix_in_app_notification.dart';
 import '../../../profile/data/repositories/progress_repository.dart';
 import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../../data/repositories/weekly_test_repository.dart';
 import '../providers/quiz_provider.dart';
 import 'quiz_screen.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class WeeklyTestScreen extends ConsumerStatefulWidget {
   const WeeklyTestScreen({super.key});
@@ -131,25 +133,13 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
     return "${days}d ${hours}h ${minutes}m ${seconds}s";
   }
 
-  String _formatDateString(DateTime d) {
-    const marathiMonths = [
-      '', 'जानेवारी', 'फेब्रुवारी', 'मार्च', 'एप्रिल', 'मे', 'जून',
-      'जुलै', 'ऑगस्ट', 'सप्टेंबर', 'ऑक्टोबर', 'नोव्हेंबर', 'डिसेंबर'
-    ];
-    const marathiDays = [
-      '', 'सोमवार', 'मंगळवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार', 'रविवार'
-    ];
-    final dayName = marathiDays[d.weekday];
-    final monthName = marathiMonths[d.month];
-    return "$dayName, ${d.day} $monthName ${d.year}";
-  }
-
   void _startTest() {
+    final s = ref.read(appStringsProvider);
     if (_isTestCompleted) {
       HapticFeedback.lightImpact();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You have already completed this week\'s mock test! Next test unlocks when the countdown ends.'),
+        SnackBar(
+          content: Text(s.alreadyCompletedTestSnack),
           backgroundColor: AppColors.primaryMint,
           behavior: SnackBarBehavior.floating,
         ),
@@ -194,25 +184,38 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
     final timerBg = isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0xFFFFF9E6);
     final timerTextColor = isDark ? AppColors.canaryYellow : const Color(0xFFB38600);
 
+    final s = ref.watch(appStringsProvider);
     final bool isLiveNow = _timeLeft.isNegative || _timeLeft.inSeconds == 0;
     final int questionCount = _activeTest?.questions.length ?? 100;
-    final String testTitle = _activeTest?.title ?? 'महाराष्ट्र पोलीस भरती १००-प्रश्न साप्ताहिक चाचणी';
+    final String fallbackTitle = s.t(
+      'Maharashtra Police Bharti 100-Question Weekly Test',
+      'महाराष्ट्र पोलीस भरती १००-प्रश्न साप्ताहिक चाचणी',
+    );
+    final String testTitle = s.localizeCurriculumText(
+      _activeTest?.title ?? fallbackTitle,
+      fallbackEn: 'Maharashtra Police Bharti 100-Question Weekly Test',
+    );
 
     return Scaffold(
       backgroundColor: bgColor,
-      body: RefreshIndicator(
-        onRefresh: () async {
-          HapticFeedback.mediumImpact();
-          await Future.wait([
-            ref.read(userStoreProvider.notifier).refreshProfile(),
-            SyncService().pullProgress(),
-            _loadActiveTest(),
-          ]);
-        },
-        color: isDark ? AppColors.canaryYellow : AppColors.primaryGreen,
-        backgroundColor: refreshBg,
-        displacement: 60,
-        child: CustomScrollView(
+      body: SafeArea(
+        top: false,
+        bottom: true,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            HapticFeedback.mediumImpact();
+            await Future.wait([
+              ref.read(userStoreProvider.notifier).refreshProfile(),
+              SyncService().pullProgress(),
+              _loadActiveTest(),
+            ]);
+          },
+          color: isDark ? AppColors.canaryYellow : AppColors.primaryGreen,
+          backgroundColor: refreshBg,
+          displacement: 60,
+          child: Stack(
+            children: [
+              CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
@@ -255,7 +258,7 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                isLiveNow ? '🔴 LIVE NOW' : '🏆 100-MARK CHAMPIONSHIP',
+                                isLiveNow ? s.liveNowBadge : s.championshipBadge,
                                 style: AppTextStyles.label.copyWith(
                                   color: isDark ? AppColors.canaryYellow : const Color(0xFF996B00),
                                   letterSpacing: 1.2,
@@ -275,10 +278,10 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                               await NotificationService().requestPermissions();
                               await NotificationService().scheduleSundayExamNotification();
                               if (context.mounted) {
-                                DuolingoToast.show(
+                                PrashnixToast.show(
                                   context,
-                                  title: 'Sunday Exam Reminder Set!',
-                                  message: 'We will notify you on Sunday at 9:00 AM when the test opens.',
+                                  title: s.sundayReminderSet,
+                                  message: s.sundayReminderSetDesc,
                                   icon: Icons.notifications_active_rounded,
                                   accentColor: const Color(0xFF6B4EFF),
                                 );
@@ -286,10 +289,10 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                             } else {
                               await NotificationService().cancelNotification(NotificationService.idSundayExam);
                               if (context.mounted) {
-                                DuolingoToast.show(
+                                PrashnixToast.show(
                                   context,
-                                  title: 'Reminder Cancelled',
-                                  message: 'Sunday exam notification has been removed.',
+                                  title: s.sundayReminderCancelled,
+                                  message: s.sundayReminderCancelledDesc,
                                   icon: Icons.notifications_off_rounded,
                                   accentColor: const Color(0xFF94A3B8),
                                 );
@@ -350,7 +353,7 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                             const Icon(Icons.calendar_month, size: 15, color: AppColors.primaryMint),
                             const SizedBox(width: 6),
                             Text(
-                              _formatDateString(_activeTest!.scheduledDate),
+                              s.formatWeeklyDate(_activeTest!.scheduledDate),
                               style: AppTextStyles.label.copyWith(
                                 color: textColor,
                                 fontWeight: FontWeight.w600,
@@ -372,7 +375,7 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                     const SizedBox(height: 16),
 
                     Text(
-                      isLiveNow ? 'Test is Currently Open!' : 'Official Mock Test Starts In:',
+                      isLiveNow ? s.testCurrentlyOpen : s.officialTestStartsIn,
                       style: AppTextStyles.body.copyWith(color: textMuted),
                     ).animate().fade(delay: 100.ms),
                     const SizedBox(height: 10),
@@ -418,7 +421,7 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                     // Exam Category Selection
                     Row(
                       children: [
-                        Text('Exam Category', style: AppTextStyles.h3.copyWith(color: textColor)),
+                        Text(s.examCategory, style: AppTextStyles.h3.copyWith(color: textColor)),
                         if (_isLoadingTest) ...[
                           const SizedBox(width: 8),
                           const SizedBox(
@@ -476,7 +479,7 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                     const SizedBox(height: 28),
 
                     // Test Specifications
-                    Text('100-Mark Blueprint', style: AppTextStyles.h3.copyWith(color: textColor)).animate().fade(delay: 400.ms),
+                    Text(s.testBlueprint, style: AppTextStyles.h3.copyWith(color: textColor)).animate().fade(delay: 400.ms),
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(22),
@@ -494,21 +497,21 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                               _SpecItem(
                                 icon: Icons.quiz_outlined,
                                 value: '$questionCount',
-                                label: 'Questions',
+                                label: s.questionsLabel,
                                 isDark: isDark,
                               ),
                               Container(width: 1, height: 40, color: dividerColor),
                               _SpecItem(
                                 icon: Icons.timer_outlined,
                                 value: '${_activeTest?.durationMinutes ?? 90}',
-                                label: 'Minutes',
+                                label: s.minutesLabel,
                                 isDark: isDark,
                               ),
                               Container(width: 1, height: 40, color: dividerColor),
                               _SpecItem(
                                 icon: Icons.military_tech_outlined,
                                 value: '${_activeTest?.totalMarks ?? 100}',
-                                label: 'Total Marks',
+                                label: s.totalMarksLabel,
                                 isDark: isDark,
                               ),
                             ],
@@ -520,10 +523,8 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _SubjectChip('मराठी: २५', isDark),
-                              _SubjectChip('सामान्य ज्ञान: २५', isDark),
-                              _SubjectChip('अंकगणित: २५', isDark),
-                              _SubjectChip('बुद्धिमत्ता: २५', isDark),
+                              for (final chipLabel in s.weeklySubjectChips)
+                                _SubjectChip(chipLabel, isDark),
                             ],
                           ),
                         ],
@@ -546,7 +547,7 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                       child: Column(
                         children: [
                           Text(
-                            'Championship Rewards',
+                            s.championshipRewards,
                             style: AppTextStyles.h3.copyWith(
                               color: isDark ? AppColors.canaryYellow : const Color(0xFFB38600),
                             ),
@@ -555,30 +556,44 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
-                              Row(children: [
-                                const Text('💎 ', style: TextStyle(fontSize: 18)),
-                                Text('+1000 XP', style: AppTextStyles.body.copyWith(color: textColor, fontWeight: FontWeight.bold)),
-                              ]),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(children: [
+                                    const Text('💎 ', style: TextStyle(fontSize: 18)),
+                                    Text(s.plus1000Xp, style: AppTextStyles.body.copyWith(color: textColor, fontWeight: FontWeight.bold)),
+                                  ]),
+                                ),
+                              ),
                               Container(width: 1, height: 20, color: dividerColor),
-                              Row(children: [
-                                const Text('🥇 ', style: TextStyle(fontSize: 18)),
-                                Text('State Rank', style: AppTextStyles.body.copyWith(color: textColor, fontWeight: FontWeight.bold)),
-                              ]),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(children: [
+                                    const Text('🥇 ', style: TextStyle(fontSize: 18)),
+                                    Text(s.stateRank, style: AppTextStyles.body.copyWith(color: textColor, fontWeight: FontWeight.bold)),
+                                  ]),
+                                ),
+                              ),
                               Container(width: 1, height: 20, color: dividerColor),
-                              Row(children: [
-                                const Text('❤️ ', style: TextStyle(fontSize: 18)),
-                                Text('Full Reset', style: AppTextStyles.body.copyWith(color: textColor, fontWeight: FontWeight.bold)),
-                              ]),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(children: [
+                                    const Text('❤️ ', style: TextStyle(fontSize: 18)),
+                                    Text(s.fullReset, style: AppTextStyles.body.copyWith(color: textColor, fontWeight: FontWeight.bold)),
+                                  ]),
+                                ),
+                              ),
                             ],
                           ),
                         ],
                       ),
                     ).animate().fade(delay: 600.ms).slideY(begin: 0.1),
 
-                    const SizedBox(height: 40),
-
-                    // Start Official Mock Test Button OR Completed State Card
-                    if (_isTestCompleted)
+                    // Completed State Card (when already submitted this week)
+                    if (_isTestCompleted) ...[
+                      const SizedBox(height: 40),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(22),
@@ -599,7 +614,7 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                                 const Icon(Icons.check_circle_rounded, color: AppColors.primaryMint, size: 26),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'TEST COMPLETED',
+                                  s.testCompletedCaps,
                                   style: AppTextStyles.h2.copyWith(
                                     color: isDark ? Colors.white : AppColors.primaryGreenDark,
                                     fontWeight: FontWeight.bold,
@@ -611,9 +626,7 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              _completedScore != null
-                                  ? 'Score: $_completedScore / $questionCount • You have submitted this week\'s mock test.'
-                                  : 'You have submitted this week\'s championship test.',
+                              s.completedScoreText(_completedScore, questionCount),
                               textAlign: TextAlign.center,
                               style: AppTextStyles.body.copyWith(
                                 color: isDark ? Colors.white70 : AppColors.textSecondary,
@@ -636,7 +649,7 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                                   const Icon(Icons.lock_clock_outlined, size: 16, color: AppColors.canaryYellow),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'Next test unlocks in: ${_formatDuration(_timeLeft)}',
+                                    s.nextTestUnlocksIn(_formatDuration(_timeLeft)),
                                     style: AppTextStyles.label.copyWith(
                                       color: isDark ? AppColors.canaryYellow : const Color(0xFF996B00),
                                       fontWeight: FontWeight.w600,
@@ -647,43 +660,31 @@ class _WeeklyTestScreenState extends ConsumerState<WeeklyTestScreen> {
                             ),
                           ],
                         ),
-                      ).animate().fade().slideY(begin: 0.1)
-                    else
-                      GestureDetector(
-                        onTap: _startTest,
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 20),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryMint,
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primaryMint.withValues(alpha: 0.4),
-                                blurRadius: 20,
-                                offset: const Offset(0, 5),
-                              )
-                            ],
-                          ),
-                          child: Center(
-                            child: Text(
-                              'START OFFICIAL 100-MOCK TEST',
-                              style: AppTextStyles.h2.copyWith(
-                                color: AppColors.deepTealNavy,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 17,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ).animate().fade(delay: 700.ms).slideY(begin: 0.2, curve: Curves.easeOutBack),
-
-                    const SizedBox(height: 40),
+                      ).animate().fade().slideY(begin: 0.1),
+                      const SizedBox(height: 16),
+                    ] else
+                      // Clearance so scrolling lifts Championship Rewards cleanly above the docked button & navbar
+                      const SizedBox(height: 108),
                   ],
                 ),
               ),
             ),
           ],
+        ),
+              // Docked 3D Action Button (positioned cleanly above floating navbar, matching Mistake screen)
+              if (!_isTestCompleted)
+                Positioned(
+                  bottom: 12,
+                  left: 20,
+                  right: 20,
+                  child: Prashnix3DActionButton(
+                    text: s.startOfficialMockTest,
+                    icon: Icons.play_arrow_rounded,
+                    onTap: _startTest,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

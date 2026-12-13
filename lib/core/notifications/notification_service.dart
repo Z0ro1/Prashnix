@@ -5,9 +5,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import '../../features/profile/data/repositories/progress_repository.dart';
+import '../l10n/app_strings.dart';
 
 /// Centralized, spam-free Notification Service for Prashnix.
-/// Follows Duolingo's approach: high-value, polite, timely notifications ONLY when needed.
+/// Follows Prashnix's approach: high-value, polite, timely notifications ONLY when needed.
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
@@ -140,7 +141,7 @@ class NotificationService {
   }
 
   // ---------------------------------------------------------------------------
-  // 1. 🔥 STREAK IN DANGER (Duolingo Style: Only at 9:00 PM if NOT completed)
+  // 1. 🔥 STREAK IN DANGER (Prashnix Style: Only at 9:00 PM if NOT completed)
   // ---------------------------------------------------------------------------
 
   /// Schedules streak reminder for 9:00 PM IST today.
@@ -183,7 +184,7 @@ class NotificationService {
         channelDescription: 'Alerts before midnight if your daily streak is in danger',
         importance: Importance.high,
         priority: Priority.high,
-        color: Color(0xFF58CC02), // Duolingo Green
+        color: Color(0xFF58CC02), // Prashnix Green
         icon: '@mipmap/launcher_icon',
       );
 
@@ -194,10 +195,13 @@ class NotificationService {
         ),
       );
 
+      final lang = (await _progressRepo.getLocalState('app_language')) ?? 'mr';
+      final s = AppStrings.fromCode(lang);
+
       await _notificationsPlugin.zonedSchedule(
         id: idStreakReminder,
-        title: '🔥 Streak धोक्यात आहे!',
-        body: 'आजचा १ सराव धडा पूर्ण करा आणि तुमची streak कायम ठेवा.',
+        title: s.notifStreakTitle,
+        body: s.notifStreakBody,
         scheduledDate: scheduledDate,
         notificationDetails: notificationDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -258,10 +262,13 @@ class NotificationService {
         iOS: DarwinNotificationDetails(sound: 'default'),
       );
 
+      final lang = (await _progressRepo.getLocalState('app_language')) ?? 'mr';
+      final s = AppStrings.fromCode(lang);
+
       await _notificationsPlugin.zonedSchedule(
         id: idHeartsRestored,
-        title: '❤️ Hearts Full!',
-        body: 'सर्व ५ Hearts पूर्ण भरले आहेत. सराव सुरू करण्यासाठी तयार आहात?',
+        title: s.notifHeartsTitle,
+        body: s.notifHeartsBody,
         scheduledDate: scheduledDate,
         notificationDetails: notificationDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -319,10 +326,13 @@ class NotificationService {
         iOS: DarwinNotificationDetails(sound: 'default'),
       );
 
+      final lang = (await _progressRepo.getLocalState('app_language')) ?? 'mr';
+      final s = AppStrings.fromCode(lang);
+
       await _notificationsPlugin.zonedSchedule(
         id: idSundayExam,
-        title: '📝 १०० मार्कांची साप्ताहिक टेस्ट लाइव्ह!',
-        body: 'पोलीस भरती सराव टेस्ट सुरू झाली आहे. तुमचा जिल्हा रँक तपासा.',
+        title: s.notifExamTitle,
+        body: s.notifExamBody,
         scheduledDate: nextSunday,
         notificationDetails: notificationDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

@@ -15,6 +15,7 @@ import '../widgets/user_avatar.dart';
 import '../widgets/district_selection_modal.dart';
 import '../../../community/presentation/widgets/user_profile_bottom_sheet.dart';
 import '../../../skill_tree/presentation/components/prashnix_audio_service.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 /// Pixel-perfect, UX-friendly League / Leaderboard screen designed with 100% aesthetic
 /// parity to the Profile Screen, featuring the unified Prashnix design system.
@@ -59,6 +60,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
   }
 
   void _showLeagueRulesModal(BuildContext context) {
+    final s = ref.read(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final mutedColor = isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
@@ -98,19 +100,19 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                   const Icon(Icons.emoji_events_rounded, color: AppColors.primaryGreen, size: 28),
                   const SizedBox(width: 10),
                   Text(
-                    'League System Guide',
+                    s.leagueGuideTitle,
                     style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               Text(
-                'Compete with learners across your district and Maharashtra. Do daily lessons to gain XP, climb tiers, and unlock exclusive badges.',
+                s.leagueGuideDesc,
                 style: AppTypography.bodyMedium.copyWith(color: mutedColor),
               ),
               const SizedBox(height: 18),
               Text(
-                'League Tiers Ladder',
+                s.leagueLadderTitle,
                 style: AppTypography.headlineSmall.copyWith(color: textColor, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
@@ -148,7 +150,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              tier.name.replaceAll(' League', ''),
+                              tier.localizedShortName(s.isMarathi),
                               style: AppTypography.labelMedium.copyWith(
                                 color: textColor,
                                 fontWeight: FontWeight.bold,
@@ -175,8 +177,8 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
               _buildRuleRow(
                 icon: Icons.arrow_upward_rounded,
                 color: AppColors.primaryGreen,
-                title: 'Promotion Zone (Top 10)',
-                subtitle: 'Advance to the next higher league at the end of each week.',
+                title: s.promoZoneTitle,
+                subtitle: s.promoZoneDesc,
                 textColor: textColor,
                 mutedColor: mutedColor,
               ),
@@ -184,8 +186,8 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
               _buildRuleRow(
                 icon: Icons.shield_rounded,
                 color: AppColors.waterBlue,
-                title: 'Safe Zone (Rank 11 - 25)',
-                subtitle: 'Maintain your current league status for the upcoming week.',
+                title: s.safeZoneTitle,
+                subtitle: s.safeZoneDesc,
                 textColor: textColor,
                 mutedColor: mutedColor,
               ),
@@ -193,8 +195,8 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
               _buildRuleRow(
                 icon: Icons.bolt_rounded,
                 color: AppColors.stepOrange,
-                title: 'XP Multipliers & Streaks',
-                subtitle: 'Flawless lessons award +120 XP, while milestone chests grant +100 XP.',
+                title: s.xpMultipliersTitle,
+                subtitle: s.xpMultipliersDesc,
                 textColor: textColor,
                 mutedColor: mutedColor,
               ),
@@ -210,7 +212,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                     elevation: 0,
                   ),
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: Text('GOT IT', style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: Text(s.gotItCaps, style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -259,6 +261,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
     final state = ref.watch(leaderboardProvider);
     final notifier = ref.read(leaderboardProvider.notifier);
     final userState = ref.watch(userStoreProvider);
+    final s = ref.watch(appStringsProvider);
     final currentUserId = SupabaseConfig.client.auth.currentUser?.id;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -296,7 +299,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
               )
             : null,
         title: Text(
-          'Leagues',
+          s.leaguesTitle,
           style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold),
         ),
         backgroundColor: bgColor,
@@ -305,12 +308,12 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
         actions: [
           IconButton(
             icon: Icon(Icons.info_outline_rounded, color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight),
-            tooltip: 'League Rules',
+            tooltip: s.leagueRulesTooltip,
             onPressed: () => _showLeagueRulesModal(context),
           ).animate().fade(),
           IconButton(
             icon: Icon(Icons.location_on_rounded, color: AppColors.primaryGreen),
-            tooltip: 'Select District',
+            tooltip: s.selectDistrictTooltip,
             onPressed: () {
               HapticFeedback.lightImpact();
               DistrictSelectionModal.show(
@@ -370,14 +373,14 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                       dividerColor: isDark ? AppColors.borderDark : AppColors.borderLight,
                       labelColor: AppColors.primaryGreenDark,
                       unselectedLabelColor: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
-                      tabs: const [
+                      tabs: [
                         Tab(
-                          icon: Icon(Icons.bolt_rounded, size: 24),
-                          text: 'XP League',
+                          icon: const Icon(Icons.bolt_rounded, size: 24),
+                          text: s.xpLeagueTab,
                         ),
                         Tab(
-                          icon: Icon(Icons.local_fire_department_rounded, size: 24),
-                          text: 'Top Streaks',
+                          icon: const Icon(Icons.local_fire_department_rounded, size: 24),
+                          text: s.topStreaksTab,
                         ),
                       ],
                     ),
@@ -436,6 +439,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
     required Color textColor,
     required Color mutedColor,
   }) {
+    final s = ref.watch(appStringsProvider);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
       child: AppCard(
@@ -498,8 +502,8 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _buildStatColumn(
-                        currentTier.name.replaceAll(' League', ''),
-                        'Tier ${currentTier.tierLevel}',
+                        currentTier.localizedShortName(s.isMarathi),
+                        s.tierLabel(currentTier.tierLevel),
                         Icons.military_tech_rounded,
                         currentTier.primaryColor,
                         context,
@@ -511,7 +515,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                       ),
                       _buildStatColumn(
                         rankText,
-                        'Your Rank',
+                        s.yourRank,
                         Icons.leaderboard_rounded,
                         AppColors.waterBlue,
                         context,
@@ -522,8 +526,8 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                         color: isDark ? AppColors.borderDark : AppColors.borderLight,
                       ),
                       _buildStatColumn(
-                        isStreakTab ? '$streakCount d' : '$userXp',
-                        isStreakTab ? 'Streak' : 'Total XP',
+                        isStreakTab ? s.streakDayShort(streakCount) : '$userXp',
+                        isStreakTab ? s.streakLabel : s.totalXpLabel,
                         isStreakTab ? Icons.local_fire_department_rounded : Icons.bolt_rounded,
                         isStreakTab ? AppColors.stepOrange : AppColors.primaryGreen,
                         context,
@@ -546,7 +550,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                   Row(
                     children: [
                       Text(
-                        'Next: ${nextTier.name}',
+                        s.nextLeague(nextTier.localizedName(s.isMarathi)),
                         style: AppTypography.labelMedium.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.bold,
@@ -555,7 +559,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                     ],
                   ),
                   Text(
-                    '$xpNeeded XP to advance',
+                    s.xpToAdvance(xpNeeded),
                     style: AppTypography.labelMedium.copyWith(
                       color: AppColors.primaryGreenDark,
                       fontWeight: FontWeight.bold,
@@ -579,7 +583,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                 children: [
                   const Text('👑 ', style: TextStyle(fontSize: 16)),
                   Text(
-                    'Pinnacle League Reached! You are a Grandmaster.',
+                    s.pinnacleReached,
                     style: AppTypography.labelMedium.copyWith(
                       color: AppColors.primaryGreenDark,
                       fontWeight: FontWeight.bold,
@@ -645,6 +649,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
     required Color textColor,
     required Color mutedColor,
   }) {
+    final s = ref.watch(appStringsProvider);
     final ranks = state.ranks;
 
     return CustomScrollView(
@@ -689,7 +694,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                       ),
                       const SizedBox(width: 4),
                       _buildPillTab(
-                        label: 'Global',
+                        label: s.globalLabel,
                         icon: Icons.public_rounded,
                         isSelected: !state.isDistrictMode,
                         isDark: isDark,
@@ -723,7 +728,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Live Ranks',
+                        s.liveRanks,
                         style: AppTypography.labelMedium.copyWith(
                           color: AppColors.primaryGreenDark,
                           fontWeight: FontWeight.bold,
@@ -756,7 +761,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Top 10 contenders advance to the next league every Sunday!',
+                      s.promotionCallout,
                       style: AppTypography.labelMedium.copyWith(
                         color: isDark ? AppColors.textPrimaryDark : AppColors.primaryGreenDark,
                         fontWeight: FontWeight.w600,
@@ -778,8 +783,8 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
           SliverFillRemaining(
             child: _buildEmptyState(
               icon: Icons.emoji_events_outlined,
-              title: 'No Contenders Yet in $districtName',
-              subtitle: 'Complete your daily lessons to claim the #1 spot on the leaderboard!',
+              title: s.noContendersInDistrict(districtName),
+              subtitle: s.claimLeaderboardSpot,
               textColor: textColor,
               mutedColor: mutedColor,
             ),
@@ -799,9 +804,10 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                   return _buildLeaderboardRowCard(
                     userId: rankData['id']?.toString(),
                     totalXp: displayXp,
+                    weeklyXp: (rankData['weekly_xp'] as num?)?.toInt(),
                     streakDays: (rankData['streak_count'] as num?)?.toInt() ?? (isMe ? userState.streakCount : null),
                     rank: rank,
-                    username: rankData['username'] ?? 'Learner',
+                    username: rankData['username'] ?? s.learnerFallback,
                     avatarId: isMe ? userState.avatarId : rankData['avatar_id'],
                     district: rankData['district'] ?? districtName,
                     metricText: '+${NumberFormat.decimalPattern().format(displayXp)} XP',
@@ -831,6 +837,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
     required Color textColor,
     required Color mutedColor,
   }) {
+    final s = ref.watch(appStringsProvider);
     final ranks = state.streakRanks;
 
     return CustomScrollView(
@@ -844,7 +851,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                 const Icon(Icons.local_fire_department_rounded, color: AppColors.stepOrange, size: 20),
                 const SizedBox(width: 8),
                 Text(
-                  'Top 10 Daily Streak Champions',
+                  s.topDailyStreakChampions,
                   style: AppTypography.headlineSmall.copyWith(
                     color: textColor,
                     fontWeight: FontWeight.bold,
@@ -862,8 +869,8 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
           SliverFillRemaining(
             child: _buildEmptyState(
               icon: Icons.local_fire_department_outlined,
-              title: 'No Active Streaks Found',
-              subtitle: 'Practice consistently every single day to climb the streak championship!',
+              title: s.noActiveStreaks,
+              subtitle: s.practiceConsistentlyDesc,
               textColor: textColor,
               mutedColor: mutedColor,
             ),
@@ -885,12 +892,13 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                   return _buildLeaderboardRowCard(
                     userId: rankData['id']?.toString(),
                     totalXp: displayXp,
+                    weeklyXp: (rankData['weekly_xp'] as num?)?.toInt(),
                     streakDays: (rankData['streak_count'] as num?)?.toInt() ?? (isMe ? userState.streakCount : null),
                     rank: rank,
-                    username: rankData['username'] ?? 'Learner',
+                    username: rankData['username'] ?? s.learnerFallback,
                     avatarId: isMe ? userState.avatarId : rankData['avatar_id'],
-                    district: rankData['district'] ?? 'Maharashtra',
-                    metricText: '🔥 $displayStreak ${displayStreak == 1 ? "Day" : "Days"}',
+                    district: rankData['district'] ?? s.maharashtraFallback,
+                    metricText: s.streakMetricDays(displayStreak),
                     metricColor: AppColors.stepOrange,
                     metricBgColor: AppColors.stepOrange.withValues(alpha: 0.15),
                     isMe: isMe,
@@ -911,6 +919,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
   Widget _buildLeaderboardRowCard({
     String? userId,
     int? totalXp,
+    int? weeklyXp,
     int? streakDays,
     required int rank,
     required String username,
@@ -924,6 +933,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
     required Color textColor,
     required Color mutedColor,
   }) {
+    final s = ref.watch(appStringsProvider);
     // Medal badges for podium ranks
     Widget rankWidget;
     if (rank == 1) {
@@ -966,7 +976,9 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
           leagueTier: tier,
           district: district.isNotEmpty ? district : 'Maharashtra',
           totalXp: totalXp,
+          weeklyXp: weeklyXp,
           streakDays: streakDays,
+          rank: rank,
         );
       },
       child: Container(
@@ -1027,9 +1039,9 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
                           color: AppColors.primaryGreen.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
-                          'YOU',
-                          style: TextStyle(
+                        child: Text(
+                          s.youLabel,
+                          style: const TextStyle(
                             color: AppColors.primaryGreen,
                             fontSize: 10,
                             fontWeight: FontWeight.w900,

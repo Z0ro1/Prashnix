@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:prashnix/core/theme/app_colors.dart';
+import 'package:prashnix/core/theme/app_typography.dart';
 import 'package:prashnix/features/community/domain/models/community_item_model.dart';
 import 'package:prashnix/features/community/presentation/screens/community_screen.dart';
 import 'package:prashnix/features/community/presentation/widgets/image_viewer_dialog.dart';
@@ -117,7 +118,7 @@ class _CommunityFeedCardState extends State<CommunityFeedCard>
       buffer.writeln('🔗 Link: ${widget.item.actionUrl}');
     }
     buffer.writeln();
-    buffer.writeln('📲 Prashnix - महाराष्ट्र पोलीस भरती तयारी ॲप');
+    buffer.writeln('📲 Prashnix - Maharashtra Police Bharti Prep');
 
     final text = buffer.toString();
     final whatsappUri = Uri.parse('whatsapp://send?text=${Uri.encodeComponent(text)}');
@@ -205,7 +206,7 @@ class _CommunityFeedCardState extends State<CommunityFeedCard>
                           Text(
                             'Prashnix Official',
                             style: TextStyle(
-                              fontFamily: 'Prashnix Sans',
+                              fontFamily: AppTypography.displayFont,
                               fontWeight: FontWeight.bold,
                               fontSize: 13.5,
                               color: isDark ? Colors.white : const Color(0xFF0F172A),
@@ -466,7 +467,7 @@ class _CommunityFeedCardState extends State<CommunityFeedCard>
                 Text(
                   item.title,
                   style: TextStyle(
-                    fontFamily: 'Prashnix Sans',
+                    fontFamily: AppTypography.displayFont,
                     fontWeight: FontWeight.bold,
                     fontSize: 14.5,
                     color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),

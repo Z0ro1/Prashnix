@@ -58,6 +58,7 @@ class QuestionRepository {
             .from('questions')
             .select('*')
             .eq('lesson_id', targetLessonId)
+            .order('created_at', ascending: true)
             .limit(30)
             .timeout(const Duration(seconds: 5));
       } else {
@@ -65,6 +66,7 @@ class QuestionRepository {
             .from('questions')
             .select('*, lessons!inner(node_id)')
             .eq('lessons.node_id', subjectTag)
+            .order('created_at', ascending: true)
             .limit(50)
             .timeout(const Duration(seconds: 5));
       }
@@ -114,6 +116,11 @@ class QuestionRepository {
 
           final lessonIdTag = row['lesson_id']?.toString() ?? targetLessonId;
           final displayId = row['display_id']?.toString();
+          final rawDiff = content['difficulty_level'];
+          final diffLevel = (rawDiff is num
+                  ? rawDiff.toInt()
+                  : int.tryParse(rawDiff?.toString() ?? '') ?? 3)
+              .clamp(1, 5);
 
           batch.insert(
             DbConstants.tableQuestions,
@@ -131,6 +138,7 @@ class QuestionRepository {
               'explanation': explanation,
               'pyq_year': pyqYear,
               'district_tag': districtTag,
+              'difficulty_level': diffLevel,
             },
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
@@ -146,13 +154,14 @@ class QuestionRepository {
       }
     }
 
-    // 2. Fetch from local SQLite and return
+    // 2. Fetch from local SQLite and return ordered Easy -> Hard
     List<Map<String, dynamic>> questionMaps = [];
     if (targetLessonId != null) {
       questionMaps = await db.query(
         DbConstants.tableQuestions,
         where: 'subject_tag = ? AND subtopic_tag = ?',
         whereArgs: [subjectTag, targetLessonId],
+        orderBy: 'difficulty_level ASC, rowid ASC',
         limit: 25,
       );
     }
@@ -165,6 +174,7 @@ class QuestionRepository {
         DbConstants.tableQuestions,
         where: 'subject_tag = ?',
         whereArgs: [subjectTag],
+        orderBy: 'difficulty_level ASC, rowid ASC',
         offset: offset,
         limit: 25,
       );
@@ -175,12 +185,15 @@ class QuestionRepository {
           DbConstants.tableQuestions,
           where: 'subject_tag = ?',
           whereArgs: [subjectTag],
+          orderBy: 'difficulty_level ASC, rowid ASC',
           limit: 25,
         );
       }
     }
 
-    return questionMaps.map((map) => QuestionModel.fromMap(map)).toList();
+    final models = questionMaps.map((map) => QuestionModel.fromMap(map)).toList();
+    models.sort((a, b) => a.difficultyLevel.compareTo(b.difficultyLevel));
+    return models;
   }
 
   Future<List<QuestionModel>> getQuestionsByIds(List<String> ids) async {
@@ -256,6 +269,11 @@ class QuestionRepository {
               optD: optD,
             );
             final displayId = row['display_id']?.toString();
+            final rawDiff = content['difficulty_level'];
+            final diffLevel = (rawDiff is num
+                    ? rawDiff.toInt()
+                    : int.tryParse(rawDiff?.toString() ?? '') ?? 3)
+                .clamp(1, 5);
 
             batch.insert(
               DbConstants.tableQuestions,
@@ -273,6 +291,7 @@ class QuestionRepository {
                 'explanation': explanation,
                 'pyq_year': pyqYear,
                 'district_tag': districtTag,
+                'difficulty_level': diffLevel,
               },
               conflictAlgorithm: ConflictAlgorithm.replace,
             );

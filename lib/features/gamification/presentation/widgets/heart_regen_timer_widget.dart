@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../providers/heart_economy_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class HeartRegenTimerWidget extends ConsumerStatefulWidget {
   const HeartRegenTimerWidget({super.key});
@@ -82,7 +83,7 @@ class _HeartRegenTimerWidgetState extends ConsumerState<HeartRegenTimerWidget> {
           ),
           const SizedBox(width: 6),
           Text(
-            '+1 in $timeStr',
+            ref.watch(appStringsProvider).autoRegenIn(timeStr),
             style: AppTextStyles.label.copyWith(
               color: Colors.white70,
               fontWeight: FontWeight.bold,

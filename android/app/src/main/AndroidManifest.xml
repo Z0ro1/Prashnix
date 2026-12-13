@@ -59,7 +59,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Prashnix Duolingo-style Streak Home Screen Widget -->
+        <!-- Prashnix Streak Home Screen Widget -->
         <receiver
             android:name=".PrashnixStreakWidgetProvider"
             android:exported="true">

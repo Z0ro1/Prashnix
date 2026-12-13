@@ -12,6 +12,7 @@ import '../../../quiz/presentation/widgets/quiz_progress_bar.dart';
 import '../../../quiz/presentation/providers/quiz_provider.dart'; // For QuizStatus
 import '../../../skill_tree/presentation/theme/prashnix_colors.dart';
 import '../providers/retry_sprint_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class RetrySprintScreen extends ConsumerWidget {
   final List<QuestionModel> initialQuestions;
@@ -19,6 +20,7 @@ class RetrySprintScreen extends ConsumerWidget {
   const RetrySprintScreen({super.key, required this.initialQuestions});
 
   void _showExitDialog(BuildContext context) {
+    final s = ProviderScope.containerOf(context, listen: false).read(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final parentNav = Navigator.of(context);
     showDialog(
@@ -33,18 +35,18 @@ class RetrySprintScreen extends ConsumerWidget {
             side: BorderSide(color: AppColors.error.withValues(alpha: 0.3), width: 1.5),
           ),
           title: Text(
-            'Quit Retry Session?',
+            s.quitRetryTitle,
             style: AppTextStyles.h2.copyWith(color: isDark ? Colors.white : AppColors.textPrimary),
           ),
           content: Text(
-            "Your mistakes will remain uncleared. Are you sure you want to exit?",
+            s.quitRetryDesc,
             style: AppTextStyles.body.copyWith(color: isDark ? Colors.white70 : AppColors.textSecondary),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(
-                'CANCEL',
+                s.cancelCaps,
                 style: AppTextStyles.label.copyWith(color: isDark ? Colors.white54 : AppColors.textMuted),
               ),
             ),
@@ -60,7 +62,7 @@ class RetrySprintScreen extends ConsumerWidget {
                   parentNav.pop();
                 },
                 child: Text(
-                  'QUIT',
+                  s.quitCaps,
                   style: AppTextStyles.label.copyWith(color: AppColors.error, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -75,6 +77,7 @@ class RetrySprintScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(retrySprintProvider(initialQuestions));
     final notifier = ref.read(retrySprintProvider(initialQuestions).notifier);
+    final s = ref.watch(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final bgColor = isDark ? const Color(0xFF0F1115) : AppColors.backgroundLight;
@@ -88,7 +91,7 @@ class RetrySprintScreen extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Awesome! You cleared ${state.clearedCount} mistakes! (+$earnedXp XP)',
+              s.retryClearedSnack(state.clearedCount, earnedXp),
               style: AppTextStyles.body.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             backgroundColor: PrashnixColors.green,
@@ -177,7 +180,7 @@ class RetrySprintScreen extends ConsumerWidget {
                           border: Border.all(color: PrashnixColors.green.withValues(alpha: 0.3)),
                         ),
                         child: Text(
-                          'Retry: ${question.formattedSubject}',
+                          s.retrySubjectTag(question.formattedSubjectLocalized(s.isMarathi)),
                           style: TextStyle(
                             color: isDark ? PrashnixColors.greenLight : PrashnixColors.greenDarkBevel,
                             fontWeight: FontWeight.bold,
@@ -281,7 +284,7 @@ class RetrySprintScreen extends ConsumerWidget {
                       shadowColor: PrashnixColors.greenDarkBevel.withValues(alpha: 0.4),
                     ),
                     child: Text(
-                      'CHECK',
+                      s.checkCaps,
                       style: TextStyle(
                         color: state.status == RetryStatus.selected
                             ? Colors.white

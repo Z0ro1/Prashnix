@@ -10,7 +10,7 @@ class PrashnixFloatingTooltip extends StatelessWidget {
 
   const PrashnixFloatingTooltip({
     super.key,
-    this.text = 'सराव सुरू करा',
+    this.text = 'Start Practice',
     this.textColor,
     this.onTap,
   });
@@ -44,7 +44,7 @@ class PrashnixFloatingTooltip extends StatelessWidget {
                 Text(
                   text,
                   style: TextStyle(
-                    fontFamily: PrashnixTextStyles.dinNext,
+                    fontFamily: PrashnixTextStyles.displayFont,
                     fontSize: 13,
                     fontWeight: FontWeight.w900,
                     color: themeColor,
@@ -66,7 +66,7 @@ class PrashnixFloatingTooltip extends StatelessWidget {
                       Text(
                         '+15 XP',
                         style: TextStyle(
-                          fontFamily: PrashnixTextStyles.dinNext,
+                          fontFamily: PrashnixTextStyles.displayFont,
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
                           color: PrashnixColors.yellowShadow,

@@ -175,5 +175,14 @@ class DatabaseService {
         await db.execute('DELETE FROM ${DbConstants.tableQuestions}');
       } catch (_) {}
     }
+    if (oldVersion < 10) {
+      // Version 10 adds difficulty_level so lessons can always serve Easy -> Hard in order
+      try {
+        await db.execute('ALTER TABLE ${DbConstants.tableQuestions} ADD COLUMN difficulty_level INTEGER DEFAULT 3');
+      } catch (_) {}
+      try {
+        await db.execute('DELETE FROM ${DbConstants.tableQuestions}');
+      } catch (_) {}
+    }
   }
 }

@@ -100,7 +100,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         title: const Text(
           'Reset Password',
           style: TextStyle(
-            fontFamily: PrashnixTextStyles.dinNext,
+            fontFamily: PrashnixTextStyles.displayFont,
             fontSize: 18,
             fontWeight: FontWeight.w900,
             color: PrashnixColors.textPrimary,
@@ -124,7 +124,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             children: [
               const SizedBox(height: 16),
 
-              // Duolingo-style Lock Badge
+              // Prashnix Lock Badge
               Center(
                 child: Container(
                   width: 80,
@@ -148,7 +148,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 'Forgot Your Password?',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: PrashnixTextStyles.dinNext,
+                  fontFamily: PrashnixTextStyles.displayFont,
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
                   color: PrashnixColors.textPrimary,
@@ -160,7 +160,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 'Enter your email address and we will send you a link to reset your password.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: PrashnixTextStyles.dinNext,
+                  fontFamily: PrashnixTextStyles.displayFont,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: PrashnixColors.textSecondary,
@@ -179,7 +179,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 child: TextFormField(
                   controller: _emailController,
                   style: const TextStyle(
-                    fontFamily: PrashnixTextStyles.dinNext,
+                    fontFamily: PrashnixTextStyles.displayFont,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF232B2B),
@@ -189,7 +189,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   decoration: const InputDecoration(
                     labelText: 'EMAIL ADDRESS',
                     labelStyle: TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF555555),
@@ -197,7 +197,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     ),
                     hintText: 'cadet@example.com',
                     hintStyle: TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFFAFAFAF),
@@ -210,8 +210,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               ),
               const SizedBox(height: 28),
 
-              // Duolingo 3D Tactile Button
-              _DuoResetButton(
+              // Prashnix 3D Tactile Button
+              _PrashnixResetButton(
                 text: 'SEND RESET LINK',
                 isLoading: _isLoading,
                 onPressed: _isLoading ? null : _handleSendResetLink,
@@ -224,22 +224,22 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 }
 
-class _DuoResetButton extends StatefulWidget {
+class _PrashnixResetButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
   final bool isLoading;
 
-  const _DuoResetButton({
+  const _PrashnixResetButton({
     required this.text,
     required this.onPressed,
     this.isLoading = false,
   });
 
   @override
-  State<_DuoResetButton> createState() => _DuoResetButtonState();
+  State<_PrashnixResetButton> createState() => _PrashnixResetButtonState();
 }
 
-class _DuoResetButtonState extends State<_DuoResetButton> {
+class _PrashnixResetButtonState extends State<_PrashnixResetButton> {
   bool _isPressed = false;
 
   @override
@@ -295,7 +295,7 @@ class _DuoResetButtonState extends State<_DuoResetButton> {
               : Text(
                   widget.text,
                   style: const TextStyle(
-                    fontFamily: PrashnixTextStyles.dinNext,
+                    fontFamily: PrashnixTextStyles.displayFont,
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
                     color: Colors.white,

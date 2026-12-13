@@ -7,6 +7,7 @@ import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/services/ad_service.dart';
 import '../../../../core/state/user_state.dart';
 import '../providers/heart_economy_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class HeartRefillModalSheet extends ConsumerStatefulWidget {
   const HeartRefillModalSheet({super.key});
@@ -44,10 +45,11 @@ class _HeartRefillModalSheetState extends ConsumerState<HeartRefillModalSheet> {
   }
 
   void _watchAd() async {
+    final s = ref.read(appStringsProvider);
     final currentHearts = ref.read(userStoreProvider).heartCount;
     if (_dailyAdCount >= HeartEconomy.maxDailyHeartAds) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Daily limit reached (Max 4 ads/day). Resets at midnight IST.')),
+        SnackBar(content: Text(s.dailyAdLimitSnack)),
       );
       return;
     }
@@ -68,12 +70,12 @@ class _HeartRefillModalSheetState extends ConsumerState<HeartRefillModalSheet> {
           setState(() => _isLoadingAd = false);
           if (success) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('+2 Hearts restored! You have ${ref.read(userStoreProvider).heartCount} ❤️')),
+              SnackBar(content: Text(s.heartsRestoredSnack(ref.read(userStoreProvider).heartCount))),
             );
             Navigator.of(context).pop();
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Daily limit reached (4/4 ads watched today)')),
+              SnackBar(content: Text(s.dailyLimitReachedWatchedToday)),
             );
           }
         }
@@ -91,6 +93,7 @@ class _HeartRefillModalSheetState extends ConsumerState<HeartRefillModalSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     final remainingAds = (HeartEconomy.maxDailyHeartAds - _dailyAdCount).clamp(0, HeartEconomy.maxDailyHeartAds);
     final canWatch = remainingAds > 0;
 
@@ -118,28 +121,28 @@ class _HeartRefillModalSheetState extends ConsumerState<HeartRefillModalSheet> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Out of Hearts!',
+              s.outOfHeartsTitle,
               style: AppTextStyles.h2.copyWith(color: Colors.white),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              'You need at least 2 hearts to start a lesson.',
+              s.needAtLeastTwoHearts,
               style: AppTextStyles.body.copyWith(color: Colors.white70),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
             Text(
               canWatch 
-                  ? 'Daily Ads: $_dailyAdCount / ${HeartEconomy.maxDailyHeartAds} ($remainingAds left today)'
-                  : 'Daily limit reached (4/4 ads). Resets at midnight IST.',
+                  ? s.dailyAdsLeftToday(_dailyAdCount, HeartEconomy.maxDailyHeartAds, remainingAds)
+                  : s.dailyLimitReachedResetSnack,
               style: AppTextStyles.label.copyWith(color: canWatch ? Colors.white60 : AppColors.error),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
             if (canWatch) ...[
               CustomButton(
-                text: 'Watch Video (+2 Hearts)',
+                text: s.watchVideoHearts,
                 onPressed: _isLoadingAd ? null : _watchAd,
                 variant: ButtonVariant.primaryMint,
                 icon: _isLoadingAd ? Icons.hourglass_empty : Icons.play_circle_fill,
@@ -147,7 +150,7 @@ class _HeartRefillModalSheetState extends ConsumerState<HeartRefillModalSheet> {
               const SizedBox(height: 16),
             ],
             CustomButton(
-              text: 'Wait for Auto-Regen (1 heart / 2 hrs)',
+              text: s.waitForAutoRegen,
               onPressed: () => Navigator.of(context).pop(),
               variant: ButtonVariant.outline,
             ),

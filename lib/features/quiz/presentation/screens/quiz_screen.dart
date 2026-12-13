@@ -17,24 +17,26 @@ import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/services/ad_service.dart';
 import '../../../profile/presentation/providers/saved_questions_provider.dart';
 import 'quiz_summary_screen.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class QuizScreen extends ConsumerWidget {
   const QuizScreen({super.key});
 
   void _showExitDialog(BuildContext parentContext, WidgetRef ref) {
+    final s = ref.read(appStringsProvider);
     showDialog<bool>(
       context: parentContext,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Quit lesson?', style: AppTypography.headlineSmall),
-        content: Text("Your progress won't be saved.", style: AppTypography.bodyMedium),
+        title: Text(s.quitLessonTitle, style: AppTypography.headlineSmall),
+        content: Text(s.quitLessonDesc, style: AppTypography.bodyMedium),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text('CANCEL', style: AppTypography.labelLarge.copyWith(color: AppColors.primaryGreen)),
+            child: Text(s.cancelCaps, style: AppTypography.labelLarge.copyWith(color: AppColors.primaryGreen)),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('QUIT', style: AppTypography.labelLarge.copyWith(color: AppColors.error)),
+            child: Text(s.quitCaps, style: AppTypography.labelLarge.copyWith(color: AppColors.error)),
           ),
         ],
       ),
@@ -60,6 +62,7 @@ class QuizScreen extends ConsumerWidget {
     final state = ref.watch(quizProvider);
     final userState = ref.watch(userStoreProvider);
     final notifier = ref.read(quizProvider.notifier);
+    final s = ref.watch(appStringsProvider);
     
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
@@ -118,7 +121,7 @@ class QuizScreen extends ConsumerWidget {
                .scaleXY(begin: 0.95, end: 1.05, duration: 1.seconds, curve: Curves.easeInOut),
               const SizedBox(height: 24),
               Text(
-                "Syncing latest questions...",
+                s.syncingQuestions,
                 style: AppTypography.labelLarge.copyWith(color: mutedColor),
               ).animate(onPlay: (controller) => controller.repeat(reverse: true))
                .fade(begin: 0.5, end: 1.0, duration: 800.ms),
@@ -136,7 +139,7 @@ class QuizScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'No questions available for this lesson.',
+                s.noQuestionsAvailable,
                 style: AppTypography.headlineSmall.copyWith(color: textColor),
               ),
               const SizedBox(height: 24),
@@ -146,7 +149,7 @@ class QuizScreen extends ConsumerWidget {
                   backgroundColor: AppColors.primaryGreen,
                   foregroundColor: Colors.white,
                 ),
-                child: Text('Go Back', style: AppTypography.labelLarge.copyWith(color: Colors.white)),
+                child: Text(s.goBack, style: AppTypography.labelLarge.copyWith(color: Colors.white)),
               ),
             ],
           ),
@@ -192,7 +195,7 @@ class QuizScreen extends ConsumerWidget {
                     children: [
                       if (question.id != null)
                         IconButton(
-                          tooltip: isSaved ? 'Remove bookmark' : 'Save question',
+                          tooltip: isSaved ? s.removeBookmarkTooltip : s.saveQuestionTooltip,
                           icon: Icon(
                             isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                             color: isSaved ? AppColors.canaryYellow : mutedColor,
@@ -219,7 +222,7 @@ class QuizScreen extends ConsumerWidget {
                                       ),
                                       const SizedBox(width: 10),
                                       Text(
-                                        nowSaved ? 'Question saved to bookmarks!' : 'Question removed from bookmarks',
+                                        nowSaved ? s.bookmarkAddedSnack : s.bookmarkRemovedSnack,
                                         style: AppTypography.bodySmall.copyWith(
                                           color: Colors.white,
                                           fontWeight: FontWeight.w600,
@@ -305,7 +308,7 @@ class QuizScreen extends ConsumerWidget {
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Text(
-                                        'Question ID #${question.displayCode} copied!',
+                                        s.questionIdCopied(question.displayCode),
                                         style: AppTypography.bodySmall.copyWith(
                                           color: Colors.white,
                                           fontWeight: FontWeight.w600,
@@ -416,7 +419,7 @@ class QuizScreen extends ConsumerWidget {
                   color: Colors.transparent,
                 ),
                 child: CustomButton(
-                  text: 'CHECK',
+                  text: s.checkCaps,
                   variant: state.status == QuizStatus.selected ? ButtonVariant.primaryGreen : ButtonVariant.disabled,
                   onPressed: state.status == QuizStatus.selected ? () => notifier.checkAnswer() : null,
                 ),

@@ -6,6 +6,7 @@ import '../../../../core/utils/ux_error_helper.dart';
 import '../../../skill_tree/presentation/theme/prashnix_colors.dart';
 import '../../../skill_tree/presentation/theme/prashnix_text_styles.dart';
 import '../providers/auth_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -51,6 +52,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   void _showForgotPasswordSheet() {
+    final s = ref.read(appStringsProvider);
     final emailCtrl = TextEditingController(text: _identifierController.text.trim());
     showModalBottomSheet(
       context: context,
@@ -96,21 +98,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ),
               const SizedBox(height: 16),
 
-              const Text(
-                'Reset Password',
-                style: TextStyle(
-                  fontFamily: PrashnixTextStyles.dinNext,
+              Text(
+                s.resetPasswordTitle,
+                style: const TextStyle(
+                  fontFamily: PrashnixTextStyles.displayFont,
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
                   color: PrashnixColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Enter your registered email and we will send you a secure password reset link.',
+              Text(
+                s.resetPasswordDesc,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: PrashnixTextStyles.dinNext,
+                style: const TextStyle(
+                  fontFamily: PrashnixTextStyles.displayFont,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: PrashnixColors.textSecondary,
@@ -119,9 +121,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ),
               const SizedBox(height: 24),
 
-              _DuoTextField(
+              _PrashnixTextField(
                 controller: emailCtrl,
-                label: 'EMAIL ADDRESS',
+                label: s.emailAddressLabel,
                 hint: 'cadet@example.com',
                 icon: Icons.alternate_email_rounded,
                 keyboardType: TextInputType.emailAddress,
@@ -131,8 +133,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               Consumer(
                 builder: (context, ref, child) {
                   final isLoading = ref.watch(authProvider).isLoading;
-                  return _Duo3DButton(
-                    text: 'SEND RESET LINK',
+                  return _Prashnix3DButton(
+                    text: s.sendResetLinkCaps,
                     isLoading: isLoading,
                     backgroundColor: PrashnixColors.green,
                     shadowColor: PrashnixColors.greenShadow,
@@ -142,7 +144,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             final email = emailCtrl.text.trim();
                             final emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$');
                             if (!emailRegex.hasMatch(email)) {
-                              _showError('Please enter a valid email address.');
+                              _showError(s.validEmailErr);
                               return;
                             }
                             FocusScope.of(context).unfocus();
@@ -151,8 +153,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             Navigator.pop(context);
                             if (success) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Password reset link sent! Check your inbox.'),
+                                SnackBar(
+                                  content: Text(s.resetLinkSentSnack),
                                   backgroundColor: PrashnixColors.green,
                                   behavior: SnackBarBehavior.floating,
                                 ),
@@ -175,6 +177,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     final authState = ref.watch(authProvider);
     // authState.mode == AuthMode.signIn means user is logging into existing account
     // authState.mode == AuthMode.signUp means user is creating a new account
@@ -205,7 +208,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   Text(
                     'PRASHNIX',
                     style: TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
                       color: PrashnixColors.greenShadow,
@@ -229,37 +232,37 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               children: [
                 const SizedBox(height: 8),
 
-                // ── 1. Mascot Greeting Header (Duolingo Style) ──────────────────
+                // ── 1. Mascot Greeting Header (Prashnix Style) ──────────────────
                 _buildMascotHeader(isLogInMode),
                 const SizedBox(height: 24),
 
-                // ── 2. Duolingo Segmented Mode Switcher (Log In / Sign In) ─────
+                // ── 2. Prashnix Segmented Mode Switcher (Log In / Sign In) ─────
                 _buildSegmentedSwitcher(isLogInMode),
                 const SizedBox(height: 24),
 
                 // ── 3. Form Input Fields ──────────────────────────────────────
-                _DuoTextField(
+                _PrashnixTextField(
                   controller: _identifierController,
-                  label: 'EMAIL ADDRESS',
+                  label: s.emailAddressLabel,
                   hint: 'cadet@example.com',
                   icon: Icons.alternate_email_rounded,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Please enter your email';
+                      return s.enterEmailErr;
                     }
                     if (!value.contains('@') || !value.contains('.')) {
-                      return 'Please enter a valid email address';
+                      return s.validEmailErr;
                     }
                     return null;
                   },
                 ),
                 const SizedBox(height: 16),
 
-                _DuoTextField(
+                _PrashnixTextField(
                   controller: _passwordController,
-                  label: 'PASSWORD',
+                  label: s.passwordLabel,
                   hint: '••••••••',
                   icon: Icons.lock_outline_rounded,
                   isPassword: true,
@@ -267,10 +270,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   onSubmitted: isLogInMode ? (_) => _submit() : null,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter your password';
+                      return s.enterPasswordErr;
                     }
                     if (!isLogInMode && value.length < 6) {
-                      return 'Password must be at least 6 characters';
+                      return s.passwordLengthErr;
                     }
                     return null;
                   },
@@ -279,9 +282,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 // Confirm Password Field (Only when creating new account)
                 if (!isLogInMode) ...[
                   const SizedBox(height: 16),
-                  _DuoTextField(
+                  _PrashnixTextField(
                     controller: _confirmPasswordController,
-                    label: 'CONFIRM PASSWORD',
+                    label: s.confirmPasswordLabel,
                     hint: '••••••••',
                     icon: Icons.lock_reset_rounded,
                     isPassword: true,
@@ -290,10 +293,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     validator: (value) {
                       if (!isLogInMode) {
                         if (value == null || value.isEmpty) {
-                          return 'Please confirm your password';
+                          return s.confirmPasswordErr;
                         }
                         if (value != _passwordController.text) {
-                          return 'Passwords do not match';
+                          return s.passwordsMismatchErr;
                         }
                       }
                       return null;
@@ -308,12 +311,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     alignment: Alignment.centerRight,
                     child: GestureDetector(
                       onTap: _showForgotPasswordSheet,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                         child: Text(
-                          'FORGOT PASSWORD?',
-                          style: TextStyle(
-                            fontFamily: PrashnixTextStyles.dinNext,
+                          s.forgotPasswordCaps,
+                          style: const TextStyle(
+                            fontFamily: PrashnixTextStyles.displayFont,
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                             color: PrashnixColors.blue,
@@ -328,8 +331,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 const SizedBox(height: 24),
 
                 // ── 4. Primary Button ──────────────────────────────
-                _Duo3DButton(
-                  text: isLogInMode ? 'Log In' : 'Create Account',
+                _Prashnix3DButton(
+                  text: isLogInMode ? s.logInLabel : s.createAccountLabel,
                   isLoading: authState.isLoading,
                   backgroundColor: PrashnixColors.green,
                   shadowColor: PrashnixColors.greenShadow,
@@ -346,9 +349,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        'or',
+                        s.orLabel,
                         style: TextStyle(
-                          fontFamily: PrashnixTextStyles.dinNext,
+                          fontFamily: PrashnixTextStyles.displayFont,
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: PrashnixColors.textMuted,
@@ -363,8 +366,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 const SizedBox(height: 16),
 
                 // ── 6. Google Sign-In Quiet Secondary Button ───────────────────
-                _Duo3DButton(
-                  text: 'Continue with Google',
+                _Prashnix3DButton(
+                  text: s.continueWithGoogle,
                   isLoading: false,
                   backgroundColor: Colors.white,
                   shadowColor: const Color(0xFFE2E8F0),
@@ -399,7 +402,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         textAlign: TextAlign.center,
                         text: TextSpan(
                           style: const TextStyle(
-                            fontFamily: PrashnixTextStyles.dinNext,
+                            fontFamily: PrashnixTextStyles.displayFont,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: PrashnixColors.textSecondary,
@@ -407,11 +410,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           children: [
                             TextSpan(
                               text: isLogInMode
-                                  ? "Don't have an account? "
-                                  : "Already have an account? ",
+                                  ? s.noAccountPrompt
+                                  : s.haveAccountPrompt,
                             ),
                             TextSpan(
-                              text: isLogInMode ? "SIGN IN" : "LOG IN",
+                              text: isLogInMode ? s.signInCaps : s.logInCaps,
                               style: const TextStyle(
                                 color: PrashnixColors.blue,
                                 fontWeight: FontWeight.w900,
@@ -433,10 +436,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   children: [
                     GestureDetector(
                       onTap: () => context.push('/terms'),
-                      child: const Text(
-                        'Terms & Conditions',
-                        style: TextStyle(
-                          fontFamily: PrashnixTextStyles.dinNext,
+                      child: Text(
+                        s.termsTitle,
+                        style: const TextStyle(
+                          fontFamily: PrashnixTextStyles.displayFont,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: PrashnixColors.textMuted,
@@ -453,10 +456,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
                     GestureDetector(
                       onTap: () => context.push('/privacy'),
-                      child: const Text(
-                        'Privacy Policy',
-                        style: TextStyle(
-                          fontFamily: PrashnixTextStyles.dinNext,
+                      child: Text(
+                        s.privacyTitle,
+                        style: const TextStyle(
+                          fontFamily: PrashnixTextStyles.displayFont,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: PrashnixColors.textMuted,
@@ -473,10 +476,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
                     GestureDetector(
                       onTap: () => context.push('/disclaimer'),
-                      child: const Text(
-                        'Disclaimer',
-                        style: TextStyle(
-                          fontFamily: PrashnixTextStyles.dinNext,
+                      child: Text(
+                        s.disclaimerShort,
+                        style: const TextStyle(
+                          fontFamily: PrashnixTextStyles.displayFont,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: PrashnixColors.textMuted,
@@ -487,11 +490,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Prashnix is an independent preparation app not affiliated with the Government of Maharashtra.',
+                Text(
+                  s.authIndependentNotice,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: PrashnixTextStyles.dinNext,
+                  style: const TextStyle(
+                    fontFamily: PrashnixTextStyles.displayFont,
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
                     color: PrashnixColors.textMuted,
@@ -509,6 +512,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   // ── Helper: Mascot Header & Speech Bubble ──────────────────────────────────
   Widget _buildMascotHeader(bool isLogInMode) {
+    final s = ref.watch(appStringsProvider);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -523,7 +527,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
           const SizedBox(width: 12),
 
-          // Duolingo-style Speech Bubble with border & subtle shadow
+          // Prashnix Speech Bubble with border & subtle shadow
           Expanded(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -544,10 +548,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 children: [
                   Text(
                     isLogInMode
-                        ? 'Welcome back, Cadet! 👮‍♂️'
-                        : 'Jai Hind, Cadet! 👮‍♂️',
+                        ? s.welcomeBackCadet
+                        : s.jaiHindCadet,
                     style: const TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF232B2B),
@@ -556,10 +560,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   const SizedBox(height: 3),
                   Text(
                     isLogInMode
-                        ? 'Log in to protect your streak & daily practice.'
-                        : 'Sign in to start your Maharashtra Police training!',
+                        ? s.loginSubtitle
+                        : s.signupSubtitle,
                     style: const TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: PrashnixColors.textSecondary,
@@ -575,8 +579,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     );
   }
 
-  // ── Helper: Duolingo Segmented Mode Switcher ───────────────────────────────
+  // ── Helper: Prashnix Segmented Mode Switcher ───────────────────────────────
   Widget _buildSegmentedSwitcher(bool isLogInMode) {
+    final s = ref.watch(appStringsProvider);
     return Container(
       height: 48,
       padding: const EdgeInsets.all(4),
@@ -611,9 +616,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
                 child: Center(
                   child: Text(
-                    'LOG IN',
+                    s.logInCaps,
                     style: TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
                       color: isLogInMode ? PrashnixColors.greenShadow : PrashnixColors.textSecondary,
@@ -649,9 +654,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
                 child: Center(
                   child: Text(
-                    'SIGN IN',
+                    s.signInCaps,
                     style: TextStyle(
-                      fontFamily: PrashnixTextStyles.dinNext,
+                      fontFamily: PrashnixTextStyles.displayFont,
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
                       color: !isLogInMode ? PrashnixColors.greenShadow : PrashnixColors.textSecondary,
@@ -668,8 +673,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 }
 
-// ── Duolingo-Style 3D Tactile Button ──────────────────────────────────────────
-class _Duo3DButton extends StatefulWidget {
+// ── Prashnix 3D Tactile Button ──────────────────────────────────────────
+class _Prashnix3DButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
   final Color backgroundColor;
@@ -681,7 +686,7 @@ class _Duo3DButton extends StatefulWidget {
   final double borderWidth;
   final Color? borderColor;
 
-  const _Duo3DButton({
+  const _Prashnix3DButton({
     required this.text,
     required this.onPressed,
     this.backgroundColor = PrashnixColors.green,
@@ -695,10 +700,10 @@ class _Duo3DButton extends StatefulWidget {
   });
 
   @override
-  State<_Duo3DButton> createState() => _Duo3DButtonState();
+  State<_Prashnix3DButton> createState() => _Prashnix3DButtonState();
 }
 
-class _Duo3DButtonState extends State<_Duo3DButton> {
+class _Prashnix3DButtonState extends State<_Prashnix3DButton> {
   bool _isPressed = false;
 
   @override
@@ -773,7 +778,7 @@ class _Duo3DButtonState extends State<_Duo3DButton> {
                     Text(
                       widget.text,
                       style: TextStyle(
-                        fontFamily: PrashnixTextStyles.dinNext,
+                        fontFamily: PrashnixTextStyles.displayFont,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: isDisabled && !widget.isLoading
@@ -790,8 +795,8 @@ class _Duo3DButtonState extends State<_Duo3DButton> {
   }
 }
 
-// ── Duolingo-Style Form Input Field ───────────────────────────────────────────
-class _DuoTextField extends StatefulWidget {
+// ── Prashnix Form Input Field ───────────────────────────────────────────
+class _PrashnixTextField extends StatefulWidget {
   final TextEditingController controller;
   final String label;
   final String hint;
@@ -802,7 +807,7 @@ class _DuoTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final FormFieldValidator<String>? validator;
 
-  const _DuoTextField({
+  const _PrashnixTextField({
     required this.controller,
     required this.label,
     required this.hint,
@@ -815,10 +820,10 @@ class _DuoTextField extends StatefulWidget {
   });
 
   @override
-  State<_DuoTextField> createState() => _DuoTextFieldState();
+  State<_PrashnixTextField> createState() => _PrashnixTextFieldState();
 }
 
-class _DuoTextFieldState extends State<_DuoTextField> {
+class _PrashnixTextFieldState extends State<_PrashnixTextField> {
   bool _isFocused = false;
   bool _isPasswordVisible = false;
 
@@ -839,7 +844,7 @@ class _DuoTextFieldState extends State<_DuoTextField> {
             child: Text(
               widget.label,
               style: TextStyle(
-                fontFamily: PrashnixTextStyles.dinNext,
+                fontFamily: PrashnixTextStyles.displayFont,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: _isFocused ? PrashnixColors.blue : const Color(0xFF555555),
@@ -864,7 +869,7 @@ class _DuoTextFieldState extends State<_DuoTextField> {
               textInputAction: widget.textInputAction,
               onFieldSubmitted: widget.onSubmitted,
               style: const TextStyle(
-                fontFamily: PrashnixTextStyles.dinNext,
+                fontFamily: PrashnixTextStyles.displayFont,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF232B2B),
@@ -873,7 +878,7 @@ class _DuoTextFieldState extends State<_DuoTextField> {
               decoration: InputDecoration(
                 hintText: widget.hint,
                 hintStyle: const TextStyle(
-                  fontFamily: PrashnixTextStyles.dinNext,
+                  fontFamily: PrashnixTextStyles.displayFont,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFFAFAFAF),
@@ -894,7 +899,7 @@ class _DuoTextFieldState extends State<_DuoTextField> {
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 errorStyle: const TextStyle(
-                  fontFamily: PrashnixTextStyles.dinNext,
+                  fontFamily: PrashnixTextStyles.displayFont,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: PrashnixColors.red,
@@ -928,7 +933,7 @@ class _GoogleLogoWidget extends StatelessWidget {
         child: Text(
           'G',
           style: TextStyle(
-            fontFamily: PrashnixTextStyles.dinNext,
+            fontFamily: PrashnixTextStyles.displayFont,
             fontSize: size * 0.9,
             fontWeight: FontWeight.w900,
             color: const Color(0xFF4285F4),

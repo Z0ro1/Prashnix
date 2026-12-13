@@ -8,6 +8,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/services/ad_service.dart';
 import '../widgets/heart_regen_timer_widget.dart';
 import '../providers/heart_economy_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class HeartDetailsScreen extends ConsumerStatefulWidget {
   const HeartDetailsScreen({super.key});
@@ -49,6 +50,7 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
     final hearts = state.heartCount;
     final heartColor = _getHeartColor(hearts);
     
+    final s = ref.watch(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final mutedColor = isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
@@ -56,7 +58,7 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
     return Scaffold(
       backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
       appBar: AppBar(
-        title: Text('Your Hearts', style: AppTypography.headlineSmall.copyWith(color: textColor)),
+        title: Text(s.heartsYourTitle, style: AppTypography.headlineSmall.copyWith(color: textColor)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: IconThemeData(color: textColor),
@@ -106,7 +108,7 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
               ),
               
               Text(
-                'Available Hearts',
+                s.availableHearts,
                 style: AppTypography.headlineMedium.copyWith(color: mutedColor),
               ),
 
@@ -116,12 +118,12 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
               if (hearts < 5) ...[
                 if (_adsWatchedToday >= 4)
                   Text(
-                    'Daily Limit Reached (4/4 ads)',
+                    s.dailyLimitFourAds,
                     style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
                   )
                 else ...[
                   Text(
-                    '$_adsWatchedToday/4 Ads Watched Today (Resets at Midnight)',
+                    s.adsWatchedTodayOfMax(_adsWatchedToday, 4),
                     style: AppTypography.bodySmall.copyWith(color: mutedColor),
                   ),
                   const SizedBox(height: 8),
@@ -134,7 +136,7 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) 
                         : const Icon(Icons.ondemand_video),
                       label: Text(
-                        'Watch Ad (+2 Hearts)',
+                        s.watchAdHeartDetails,
                         style: AppTypography.headlineMedium.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
@@ -147,7 +149,7 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
                 ]
               ] else
                 Text(
-                  'You have full hearts (5/5)! Go play!',
+                  s.heartsFullPlay,
                   style: AppTypography.headlineMedium.copyWith(color: AppColors.primaryGreenDark, fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
@@ -167,18 +169,25 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Tips & Rules',
+                      s.tipsAndRules,
                       style: AppTypography.headlineLarge.copyWith(color: textColor, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 16),
-                    _buildRule(Icons.play_arrow, 'Each lesson costs 2 Hearts to start.', textColor),
-                    _buildRule(Icons.verified, 'No reduction in hearts on wrong questions.', textColor),
-                    _buildRule(Icons.timer, 'Hearts passively refill 1 per 2 hours (or fully at midnight IST).', textColor),
-                    _buildRule(Icons.battery_charging_full, 'Max capacity is 5 Hearts.', textColor),
-                    _buildRule(Icons.local_fire_department, 'Get a 5-answer streak to instantly recover 2 Hearts.', textColor),
-                    _buildRule(Icons.ondemand_video, 'Watch up to 4 Ads per day to refill hearts (+2 Hearts each).', textColor),
-                    _buildRule(Icons.block, 'Ads cannot be watched if you already have full Hearts (5/5).', textColor),
-                    _buildRule(Icons.calendar_today, 'Daily ad limits reset automatically at midnight IST.', textColor),
+                    for (int i = 0; i < s.heartRules.length; i++)
+                      _buildRule(
+                        const [
+                          Icons.play_arrow,
+                          Icons.verified,
+                          Icons.timer,
+                          Icons.battery_charging_full,
+                          Icons.local_fire_department,
+                          Icons.ondemand_video,
+                          Icons.block,
+                          Icons.calendar_today,
+                        ][i],
+                        s.heartRules[i],
+                        textColor,
+                      ),
                   ],
                 ),
               ),
@@ -211,9 +220,10 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
   }
 
   void _watchAdForHearts(int currentHearts) {
+    final s = ref.read(appStringsProvider);
     if (_adsWatchedToday >= HeartEconomy.maxDailyHeartAds) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Daily ad limit reached (Max 4/day). Resets at midnight IST.')),
+        SnackBar(content: Text(s.dailyAdLimitSnack)),
       );
       return;
     }
@@ -238,13 +248,13 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
         if (success) {
           messenger.showSnackBar(
             SnackBar(
-              content: Text('+2 Hearts Claimed! (${ref.read(userStoreProvider).heartCount} ❤️)'),
+              content: Text(s.heartsClaimedSnack(ref.read(userStoreProvider).heartCount)),
               backgroundColor: AppColors.success,
             ),
           );
         } else {
           messenger.showSnackBar(
-            const SnackBar(content: Text('Could not claim hearts. Ad limit reached or hearts full.')),
+            SnackBar(content: Text(s.couldNotClaimHearts)),
           );
         }
       },

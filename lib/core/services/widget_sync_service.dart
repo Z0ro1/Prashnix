@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import '../../features/profile/data/repositories/progress_repository.dart';
+import '../l10n/app_strings.dart';
 
 class WidgetSyncService {
   WidgetSyncService._();
@@ -21,29 +23,31 @@ class WidgetSyncService {
     try {
       if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
 
+      final lang = (await ProgressRepository().getLocalState('app_language')) ?? 'mr';
+      final s = AppStrings.fromCode(lang);
       final hour = DateTime.now().hour;
       String mascotMood;
       String statusMessage;
 
       if (isPracticedToday) {
         mascotMood = 'completed';
-        statusMessage = 'शाब्बास! आजची ड्युटी पूर्ण! 🔥';
+        statusMessage = s.widgetCompleted;
       } else if (hour >= 21) {
         // 9 PM - Midnight: Code Red Urgent Alert
         mascotMood = 'night';
-        statusMessage = '🚨 शेवटची संधी! वाचवा माझी streak!';
+        statusMessage = s.widgetNight;
       } else if (hour >= 18) {
         // 6 PM - 9 PM: Evening Alert
         mascotMood = 'evening';
-        statusMessage = 'सावधान! Streak तुटणार! टेस्ट सोडवा!';
+        statusMessage = s.widgetEvening;
       } else if (hour >= 12) {
         // 12 PM - 6 PM: Afternoon Reminder
         mascotMood = 'afternoon';
-        statusMessage = 'काय मग, अभ्यास झाला नाही का अजून?';
+        statusMessage = s.widgetAfternoon;
       } else {
         // 5 AM - 12 PM: Early Morning Motivation
         mascotMood = 'morning';
-        statusMessage = 'उठा जवान! सकाळची ड्रिल पूर्ण करा!';
+        statusMessage = s.widgetMorning;
       }
 
       final safeStreak = streakCount > 0 ? streakCount.toString() : '0';

@@ -5,10 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/config/supabase_config.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/state/user_state.dart';
 import '../../../skill_tree/presentation/providers/skill_tree_provider.dart';
+import '../../../profile/data/repositories/progress_repository.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -19,7 +22,8 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
   late AnimationController _progressController;
-  String _statusText = 'सत्र सुरू करत आहे...';
+  bool _isMarathi = true;
+  String _statusText = '';
 
   @override
   void initState() {
@@ -40,6 +44,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
   }
 
   Future<void> _startInitializationFlow() async {
+    final savedLang = (await ProgressRepository().getLocalState('app_language')) ?? 'mr';
+    final s = AppStrings.fromCode(savedLang);
+    if (mounted) {
+      setState(() {
+        _isMarathi = s.isMarathi;
+        _statusText = s.splashStarting;
+      });
+    }
+
     // Stage 1: Initial startup cadence & authentication verification
     await _progressController.animateTo(
       0.25,
@@ -89,7 +102,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
 
     // Stage 2: Authenticated & Onboarded -> Pre-warm HomeScreen data on Splash Screen!
     if (mounted) {
-      setState(() => _statusText = 'अभ्यासक्रम व प्रगती लोड होत आहे...');
+      setState(() => _statusText = s.splashLoadingData);
     }
 
     // Smoothly animate progress towards 85% while loading server data
@@ -119,7 +132,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
 
     // Stage 3: Complete progress and transition cleanly into Home
     if (mounted) {
-      setState(() => _statusText = 'तयार आहे! सुरू करत आहोत...');
+      setState(() => _statusText = s.splashReady);
     }
     await _progressController.animateTo(
       1.0,
@@ -192,7 +205,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                   const Text(
                     'Prashnix',
                     style: TextStyle(
-                      fontFamily: 'PrashnixSans',
+                      fontFamily: AppTypography.displayFont,
                       fontSize: 26,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.2,
@@ -226,7 +239,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'महाराष्ट्र पोलीस भरती परीक्षा',
+                          AppStrings(isMarathi: _isMarathi).splashSubtitle,
                           style: AppTextStyles.bodySmall.copyWith(
                             color: const Color(0xFFE2E8F0),
                             fontWeight: FontWeight.w500,

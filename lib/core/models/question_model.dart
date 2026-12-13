@@ -1,3 +1,5 @@
+import '../l10n/app_strings.dart';
+
 class QuestionModel {
   final String? id;
   final String? displayId;
@@ -12,6 +14,7 @@ class QuestionModel {
   final String? explanation;
   final int? pyqYear;
   final String? districtTag;
+  final int difficultyLevel;
 
   const QuestionModel({
     this.id,
@@ -27,6 +30,7 @@ class QuestionModel {
     this.explanation,
     this.pyqYear,
     this.districtTag,
+    this.difficultyLevel = 3,
   });
 
   /// Returns the 6-digit random display ID (e.g. "717270"), or fallback 6-char snippet if missing.
@@ -42,7 +46,10 @@ class QuestionModel {
   }
 
   /// Formatted subject name for UI display (handles empty, 'unknown', or raw UUID fallbacks cleanly).
-  String get formattedSubject {
+  String get formattedSubject => formattedSubjectLocalized(true);
+
+  /// Localized subject name for UI chips & cards (`en` or `mr`).
+  String formattedSubjectLocalized(bool isMarathi) {
     final uuidRegex = RegExp(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}');
     bool isInvalid(String s) {
       final t = s.trim();
@@ -57,17 +64,13 @@ class QuestionModel {
       if (subtopicTag != null && !isInvalid(subtopicTag!)) {
         raw = subtopicTag!.trim();
       } else {
-        return 'सामान्य अभ्यास';
+        return AppStrings(isMarathi: isMarathi).localizeSubject('');
       }
     }
-    final lower = raw.toLowerCase();
-    if (isInvalid(raw)) return 'सामान्य अभ्यास';
-    if (lower == 'math' || lower == 'maths' || lower == 'mathematics') return 'गणित';
-    if (lower == 'marathi' || lower == 'marathi grammar') return 'मराठी व्याकरण';
-    if (lower == 'gk' || lower == 'general knowledge') return 'सामान्य ज्ञान';
-    if (lower == 'reasoning' || lower == 'mental ability') return 'बुद्धिमत्ता चाचणी';
-    if (lower == 'english' || lower == 'english grammar') return 'इंग्रजी व्याकरण';
-    return raw;
+    if (isInvalid(raw)) {
+      return AppStrings(isMarathi: isMarathi).localizeSubject('');
+    }
+    return AppStrings(isMarathi: isMarathi).localizeSubject(raw);
   }
 
   /// Returns whether a given candidate choice is correct, supporting:
@@ -193,6 +196,11 @@ class QuestionModel {
       explanation: map['explanation']?.toString(),
       pyqYear: map['pyq_year'] is int ? map['pyq_year'] as int : null,
       districtTag: map['district_tag']?.toString(),
+      difficultyLevel: ((map['difficulty_level'] is num
+                  ? (map['difficulty_level'] as num).toInt()
+                  : int.tryParse(map['difficulty_level']?.toString() ?? '') ?? 3)
+              .clamp(1, 5))
+          .toInt(),
     );
   }
 
@@ -211,6 +219,7 @@ class QuestionModel {
       'explanation': explanation,
       'pyq_year': pyqYear,
       'district_tag': districtTag,
+      'difficulty_level': difficultyLevel,
     };
   }
 }

@@ -8,6 +8,7 @@ import 'package:prashnix/features/gamification/domain/models/league_tier.dart';
 import 'package:prashnix/features/community/data/repositories/community_repository.dart';
 import 'package:prashnix/features/community/domain/models/community_item_model.dart';
 import 'package:prashnix/features/community/domain/models/community_message_model.dart';
+import 'package:prashnix/features/profile/presentation/providers/settings_provider.dart';
 
 final communityRepositoryProvider = Provider<CommunityRepository>((ref) {
   return CommunityRepository();
@@ -82,7 +83,11 @@ class CommunityChatNotifier extends Notifier<CommunityChatState> {
       state = state.copyWith(messages: active, isLoading: false, errorMessage: null);
     } catch (e) {
       debugPrint('Error loading community messages: $e');
-      state = state.copyWith(isLoading: false, errorMessage: 'संदेश लोड करता आले नाहीत');
+      final isMarathi = ref.read(settingsProvider).appLanguage != 'en';
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: isMarathi ? 'संदेश लोड करता आले नाहीत' : 'Failed to load messages',
+      );
     }
   }
 
@@ -143,10 +148,13 @@ class CommunityChatNotifier extends Notifier<CommunityChatState> {
     final userTierName = leagueTier.name.split(' ').first.toLowerCase();
 
     try {
+      final isMarathi = ref.read(settingsProvider).appLanguage != 'en';
       final newMsg = await _repository.sendMessage(
         message: text,
         userId: SupabaseConfig.client.auth.currentUser?.id,
-        username: user.username.trim().isNotEmpty ? user.username.trim() : 'पोलीस स्पर्धक',
+        username: user.username.trim().isNotEmpty
+            ? user.username.trim()
+            : (isMarathi ? 'पोलीस स्पर्धक' : 'Police Aspirant'),
         avatarUrl: user.avatarId.isNotEmpty ? user.avatarId : null,
         leagueTier: userTierName,
       );
@@ -164,7 +172,10 @@ class CommunityChatNotifier extends Notifier<CommunityChatState> {
       return true;
     } catch (e) {
       debugPrint('Failed to send community message: $e');
-      final errMsg = e is FormatException ? e.message : 'संदेश पाठवता आला नाही. पुन्हा प्रयत्न करा.';
+      final isMarathi = ref.read(settingsProvider).appLanguage != 'en';
+      final errMsg = e is FormatException
+          ? e.message
+          : (isMarathi ? 'संदेश पाठवता आला नाही. पुन्हा प्रयत्न करा.' : 'Failed to send message. Please try again.');
       state = state.copyWith(
         isSending: false,
         errorMessage: errMsg,

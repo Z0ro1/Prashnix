@@ -9,6 +9,7 @@ import '../../../../core/widgets/progress_ring.dart';
 import '../../../../core/services/ad_service.dart';
 import '../../../profile/presentation/screens/mistake_review_screen.dart';
 import '../providers/quiz_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class QuizSummaryArgs {
   final int correctAnswers;
@@ -36,6 +37,7 @@ class QuizSummaryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(quizProvider);
+    final s = ref.watch(appStringsProvider);
 
     final int total = args?.totalQuestions ??
         (state.initialQuestionCount > 0
@@ -86,7 +88,7 @@ class QuizSummaryScreen extends ConsumerWidget {
                         children: [
                           const SizedBox(height: 12),
                           Text(
-                            'Sprint Complete!',
+                            s.sprintComplete,
                             style: AppTypography.displayHero.copyWith(
                               color: textColor,
                             ),
@@ -117,7 +119,7 @@ class QuizSummaryScreen extends ConsumerWidget {
                                         ),
                                       ),
                                       Text(
-                                        '$correct / $total Correct',
+                                        s.correctOutOfTotal(correct, total),
                                         style: AppTypography.labelLarge.copyWith(color: mutedTextColor),
                                       ),
                                     ],
@@ -136,7 +138,7 @@ class QuizSummaryScreen extends ConsumerWidget {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text('Total XP Earned', style: AppTypography.headlineSmall.copyWith(color: textColor)),
+                                    Text(s.totalXpEarned, style: AppTypography.headlineSmall.copyWith(color: textColor)),
                                     Text('+$xp XP', style: AppTypography.headlineMedium.copyWith(color: AppColors.primaryGreenDark)),
                                   ],
                                 ),
@@ -148,11 +150,11 @@ class QuizSummaryScreen extends ConsumerWidget {
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      streak > 0 ? 'Streak Extended' : 'Streak Maintained',
+                                      streak > 0 ? s.streakExtended : s.streakMaintained,
                                       style: AppTypography.headlineSmall.copyWith(color: textColor),
                                     ),
                                     Text(
-                                      streak > 0 ? '+$streak 🔥' : 'Maintained 🔥',
+                                      streak > 0 ? '+$streak 🔥' : s.maintainedFlame,
                                       style: AppTypography.headlineMedium.copyWith(color: AppColors.stepOrange),
                                     ),
                                   ],
@@ -166,7 +168,7 @@ class QuizSummaryScreen extends ConsumerWidget {
                           
                           if (showMistakesButton) ...[
                             CustomButton(
-                              text: 'Review Mistakes',
+                              text: s.reviewMistakes,
                               variant: ButtonVariant.outline,
                               onPressed: () {
                                 Navigator.of(context).push(
@@ -180,7 +182,7 @@ class QuizSummaryScreen extends ConsumerWidget {
                           ],
                           
                           CustomButton(
-                            text: 'Continue to Roadmap ➔',
+                            text: s.continueToRoadmap,
                             variant: ButtonVariant.primaryMint,
                             onPressed: () {
                               AdMobService().showInterstitialAd(

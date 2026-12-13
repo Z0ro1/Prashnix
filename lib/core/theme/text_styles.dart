@@ -6,25 +6,28 @@ import 'app_colors.dart';
 class AppTextStyles {
   AppTextStyles._();
 
-  // Extracted Font Families
-  static const String prashnixSans = 'PrashnixSans';
-  static const String dinNext = 'DINNext';
+  // Open-License Font Families (SIL OFL 1.1)
+  static const String displayFont = AppTypography.displayFont;
+  static const String bodyFont = AppTypography.bodyFont;
+  static const List<String> fallbackFonts = AppTypography.fallbackFonts;
 
   // -----------------------------------------------------
   // Official Prashnix Styles
   // -----------------------------------------------------
   // Headings
   static const TextStyle unitTitle = TextStyle(
-    fontFamily: prashnixSans,
+    fontFamily: displayFont,
+    fontFamilyFallback: fallbackFonts,
     fontSize: 22,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w800,
     color: Colors.white,
     letterSpacing: -0.2,
     height: 1.2,
   );
 
   static const TextStyle unitSubtext = TextStyle(
-    fontFamily: prashnixSans,
+    fontFamily: bodyFont,
+    fontFamilyFallback: fallbackFonts,
     fontSize: 14,
     fontWeight: FontWeight.w600,
     color: Colors.white,
@@ -32,57 +35,64 @@ class AppTextStyles {
   );
 
   static const TextStyle unitTag = TextStyle(
-    fontFamily: dinNext,
+    fontFamily: displayFont,
+    fontFamilyFallback: fallbackFonts,
     fontSize: 12,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w800,
     color: Color(0xCCFFFFFF),
     letterSpacing: 1.2,
   );
 
   // Stats Bar Text
   static const TextStyle statStreak = TextStyle(
-    fontFamily: dinNext,
+    fontFamily: displayFont,
+    fontFamilyFallback: fallbackFonts,
     fontSize: 16,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w800,
     color: AppColors.orange,
   );
 
   static const TextStyle statGems = TextStyle(
-    fontFamily: dinNext,
+    fontFamily: displayFont,
+    fontFamilyFallback: fallbackFonts,
     fontSize: 16,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w800,
     color: AppColors.blue,
   );
 
   static const TextStyle statHearts = TextStyle(
-    fontFamily: dinNext,
+    fontFamily: displayFont,
+    fontFamilyFallback: fallbackFonts,
     fontSize: 16,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w800,
     color: AppColors.red,
   );
 
   // Path Tooltip
   static const TextStyle pathTooltip = TextStyle(
-    fontFamily: dinNext,
+    fontFamily: displayFont,
+    fontFamilyFallback: fallbackFonts,
     fontSize: 15,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w800,
     color: AppColors.green,
     letterSpacing: 0.5,
   );
 
   // Bottom Navigation
   static const TextStyle navItemActive = TextStyle(
-    fontFamily: dinNext,
+    fontFamily: displayFont,
+    fontFamilyFallback: fallbackFonts,
     fontSize: 12,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w800,
     color: AppColors.green,
     letterSpacing: 0.8,
   );
 
   static const TextStyle navItemInactive = TextStyle(
-    fontFamily: dinNext,
+    fontFamily: displayFont,
+    fontFamilyFallback: fallbackFonts,
     fontSize: 12,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w700,
     color: AppColors.textMuted,
     letterSpacing: 0.8,
   );

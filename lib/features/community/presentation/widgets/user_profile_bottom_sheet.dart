@@ -2,21 +2,25 @@ import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prashnix/core/config/supabase_config.dart';
+import 'package:prashnix/core/l10n/app_strings.dart';
 import 'package:prashnix/core/state/user_state.dart';
 import 'package:prashnix/core/theme/app_colors.dart';
+import 'package:prashnix/core/theme/app_typography.dart';
+import 'package:prashnix/core/widgets/prashnix_3d_action_button.dart';
 import 'package:prashnix/features/gamification/domain/models/league_tier.dart';
+import 'package:prashnix/features/gamification/presentation/providers/streak_provider.dart';
 import 'package:prashnix/features/gamification/presentation/widgets/user_avatar.dart';
 import 'package:prashnix/features/profile/data/repositories/progress_repository.dart';
+import 'package:prashnix/features/profile/domain/models/subject_stat_model.dart';
+import 'package:prashnix/features/profile/presentation/providers/subject_analytics_provider.dart';
 import 'package:prashnix/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:prashnix/features/skill_tree/presentation/components/prashnix_audio_service.dart';
 
-/// Interactive Cadet Profile Sheet shown when tapping any user avatar or username.
-/// Strictly designed in English without Marathi, and with ONLY Like and Cheer actions
-/// (NO direct messaging or chat buttons). Bulletproofed against spam, double-taps,
-/// network race conditions, and UI overflow glitches.
+/// Tactile Cadet Profile Sheet shown when tapping any cadet on the Leaderboard
+/// or Community feed. Uses Prashnix flat-bevel card styling, vector icons, and
+/// verified data (no fabricated percentages or emoji badge clutter).
 class UserProfileBottomSheet extends ConsumerStatefulWidget {
   final String username;
   final String? userId;
@@ -25,7 +29,9 @@ class UserProfileBottomSheet extends ConsumerStatefulWidget {
   final String district;
   final int? streakDays;
   final int? totalXp;
+  final int? weeklyXp;
   final int? accuracyPercentage;
+  final int? rank;
 
   const UserProfileBottomSheet({
     super.key,
@@ -36,10 +42,12 @@ class UserProfileBottomSheet extends ConsumerStatefulWidget {
     this.district = 'Maharashtra',
     this.streakDays,
     this.totalXp,
+    this.weeklyXp,
     this.accuracyPercentage,
+    this.rank,
   });
 
-  /// Static helper to display the sheet from anywhere in the app
+  /// Displays the Cadet Profile sheet from anywhere in the app.
   static void show(
     BuildContext context, {
     required String username,
@@ -49,16 +57,19 @@ class UserProfileBottomSheet extends ConsumerStatefulWidget {
     String district = 'Maharashtra',
     int? streakDays,
     int? totalXp,
+    int? weeklyXp,
     int? accuracyPercentage,
+    int? rank,
   }) {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       sheetAnimationStyle: AnimationStyle(
-        duration: const Duration(milliseconds: 320),
+        duration: const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic,
-        reverseDuration: const Duration(milliseconds: 240),
+        reverseDuration: const Duration(milliseconds: 180),
         reverseCurve: Curves.easeInCubic,
       ),
       builder: (ctx) => UserProfileBottomSheet(
@@ -69,7 +80,9 @@ class UserProfileBottomSheet extends ConsumerStatefulWidget {
         district: district,
         streakDays: streakDays,
         totalXp: totalXp,
+        weeklyXp: weeklyXp,
         accuracyPercentage: accuracyPercentage,
+        rank: rank,
       ),
     );
   }
@@ -83,19 +96,17 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
 
   bool _isLiked = false;
   bool _hasCheered = false;
-  bool _isLiking = false; // Debounce lock
-  bool _isCheering = false; // Debounce lock
-  late int _likeCount;
-  late int _cheerCount;
+  bool _isLiking = false;
+  bool _isCheering = false;
+  int _likeCount = 0;
+  int _cheerCount = 0;
 
-  // Live profile details
   String? _resolvedUserId;
   String? _resolvedAvatarUrl;
   String? _resolvedDistrict;
-  String _resolvedTier = 'bronze';
   int? _resolvedStreak;
   int? _resolvedXp;
-  int? _resolvedAccuracy;
+  int? _resolvedWeeklyXp;
 
   @override
   void initState() {
@@ -103,30 +114,12 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
     _resolvedUserId = widget.userId;
     _resolvedAvatarUrl = widget.avatarUrl;
     _resolvedDistrict = widget.district.trim().isNotEmpty ? widget.district.trim() : 'Maharashtra';
-    _resolvedTier = _sanitizeTier(widget.leagueTier);
-
-    // Seed stable baseline counts based on username hash
-    final hash = widget.username.hashCode.abs();
-    _likeCount = 35 + (hash % 85);
-    _cheerCount = 20 + (hash % 50);
-
-    _resolvedStreak = widget.streakDays ?? (5 + (hash % 20));
-    _resolvedXp = widget.totalXp ?? (1200 + (hash % 3800));
-    _resolvedAccuracy = widget.accuracyPercentage ?? (75 + (hash % 20));
-
-    // Update tier from totalXp if available
-    if (_resolvedXp != null) {
-      _resolvedTier = _sanitizeTier(LeagueTier.fromXp(_resolvedXp!).name);
-    }
+    _resolvedStreak = widget.streakDays;
+    _resolvedXp = widget.totalXp;
+    _resolvedWeeklyXp = widget.weeklyXp;
 
     _loadPersistedInteractions();
     _fetchLiveProfileIfNeeded();
-  }
-
-  static String _sanitizeTier(String tier) {
-    final lower = tier.toLowerCase().replaceAll(' league', '').trim();
-    const validTiers = ['champion', 'diamond', 'platinum', 'gold', 'silver', 'bronze'];
-    return validTiers.contains(lower) ? lower : 'bronze';
   }
 
   String get _storageKey {
@@ -153,6 +146,8 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
         setState(() {
           _isLiked = liked == '1';
           _hasCheered = cheered == '1';
+          if (_isLiked && _likeCount == 0) _likeCount = 1;
+          if (_hasCheered && _cheerCount == 0) _cheerCount = 1;
         });
       }
     } catch (_) {}
@@ -161,10 +156,11 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
   Future<void> _fetchLiveProfileIfNeeded() async {
     try {
       Map<String, dynamic>? data;
+      const selectCols = 'id, avatar_id, district, streak_count, total_xp, weekly_xp, likes_count, cheers_count';
       if (_resolvedUserId != null && _isUuid(_resolvedUserId!)) {
         data = await SupabaseConfig.client
             .from('profiles')
-            .select()
+            .select(selectCols)
             .eq('id', _resolvedUserId!)
             .maybeSingle();
       }
@@ -172,7 +168,7 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
       if (data == null && widget.username.isNotEmpty) {
         data = await SupabaseConfig.client
             .from('profiles')
-            .select()
+            .select(selectCols)
             .eq('username', widget.username)
             .maybeSingle();
       }
@@ -185,34 +181,35 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
           if (data['avatar_id'] != null && data['avatar_id'].toString().isNotEmpty) {
             _resolvedAvatarUrl = data['avatar_id'].toString();
           }
-          if (data['district'] != null && data['district'].toString().isNotEmpty) {
-            _resolvedDistrict = data['district'].toString();
+          if (data['district'] != null && data['district'].toString().trim().isNotEmpty) {
+            _resolvedDistrict = data['district'].toString().trim();
           }
           if (data['streak_count'] != null) {
             _resolvedStreak = int.tryParse(data['streak_count'].toString()) ?? _resolvedStreak;
           }
           if (data['total_xp'] != null) {
             _resolvedXp = int.tryParse(data['total_xp'].toString()) ?? _resolvedXp;
-            _resolvedTier = _sanitizeTier(LeagueTier.fromXp(_resolvedXp!).name);
+          }
+          if (data['weekly_xp'] != null) {
+            _resolvedWeeklyXp = int.tryParse(data['weekly_xp'].toString()) ?? _resolvedWeeklyXp;
           }
           if (data['likes_count'] != null) {
-            final baseLikes = int.tryParse(data['likes_count'].toString()) ?? 0;
-            _likeCount = baseLikes + (_isLiked ? 1 : 0);
+            final dbLikes = int.tryParse(data['likes_count'].toString()) ?? 0;
+            _likeCount = math.max(dbLikes, _isLiked ? 1 : 0);
           }
           if (data['cheers_count'] != null) {
-            final baseCheers = int.tryParse(data['cheers_count'].toString()) ?? 0;
-            _cheerCount = baseCheers + (_hasCheered ? 1 : 0);
+            final dbCheers = int.tryParse(data['cheers_count'].toString()) ?? 0;
+            _cheerCount = math.max(dbCheers, _hasCheered ? 1 : 0);
           }
         });
       }
     } catch (_) {
-      // Graceful fallback to initial seed values
+      // Offline / uninitialized Supabase fallback uses passed real metrics.
     }
   }
 
-  Future<void> _handleToggleLike(bool isMe) async {
-    if (isMe) return; // Prevent self-like loophole
-    if (_isLiking) return; // Debounce rapid multi-taps
+  Future<void> _handleToggleLike(bool isMe, AppStrings s) async {
+    if (isMe || _isLiking) return;
     _isLiking = true;
 
     HapticFeedback.mediumImpact();
@@ -240,7 +237,6 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
       }
     } catch (e) {
       debugPrint('Like error: $e');
-      // Rollback on unexpected failure
       if (mounted) {
         setState(() {
           _isLiked = prevLiked;
@@ -252,9 +248,10 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
     }
 
     if (mounted && newLiked) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Liked ${widget.username}\'s profile! ❤️'),
+          content: Text(s.likedProfileSnack(widget.username)),
           duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -263,16 +260,16 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
     }
   }
 
-  Future<void> _handleSendCheers(bool isMe) async {
-    if (isMe) return; // Prevent self-cheer loophole
+  Future<void> _handleSendCheers(bool isMe, AppStrings s) async {
+    if (isMe) return;
 
-    // Prevent cheer spam loophole: only 1 cheer per cadet per session
     if (_hasCheered) {
       HapticFeedback.lightImpact();
       if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('You have already cheered for ${widget.username}! 🎉'),
+            content: Text(s.alreadyCheeredSnack(widget.username)),
             duration: const Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -282,7 +279,7 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
       return;
     }
 
-    if (_isCheering) return; // Debounce rapid multi-taps
+    if (_isCheering) return;
     _isCheering = true;
 
     HapticFeedback.heavyImpact();
@@ -299,9 +296,7 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
       if (_resolvedUserId != null && _isUuid(_resolvedUserId!)) {
         await SupabaseConfig.client.rpc(
           'increment_user_cheers',
-          params: {
-            'target_user_id': _resolvedUserId!,
-          },
+          params: {'target_user_id': _resolvedUserId!},
         );
       }
     } catch (e) {
@@ -311,22 +306,23 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
     }
 
     if (mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF10B981),
+          backgroundColor: AppColors.primaryGreenDark,
           content: Row(
             children: [
-              const Icon(CupertinoIcons.sparkles, color: Colors.white, size: 20),
+              const Icon(Icons.celebration_rounded, color: Colors.white, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'You cheered for ${widget.username}! Keep inspiring each other! 🎉',
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                  s.cheeredSuccessSnack(widget.username),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
                 ),
               ),
             ],
           ),
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
@@ -334,1141 +330,871 @@ class _UserProfileBottomSheetState extends ConsumerState<UserProfileBottomSheet>
     }
   }
 
-  Color _getTierColor(String tier) {
-    switch (_sanitizeTier(tier)) {
-      case 'champion':
-        return const Color(0xFFFF3366);
-      case 'diamond':
-        return const Color(0xFFA855F7);
-      case 'platinum':
-        return const Color(0xFF06B6D4);
-      case 'gold':
-        return const Color(0xFFFFB800);
-      case 'silver':
-        return const Color(0xFF64748B);
-      case 'bronze':
-      default:
-        return const Color(0xFFCD7F32);
+  LeagueTier _resolveLeagueTier(int xp) {
+    if (widget.totalXp != null || _resolvedXp != null || xp > 0) {
+      return LeagueTier.fromXp(xp);
     }
-  }
-
-  int _getTierNumber(String tier) {
-    switch (_sanitizeTier(tier)) {
-      case 'champion':
-        return 6;
-      case 'diamond':
-        return 5;
-      case 'platinum':
-        return 4;
-      case 'gold':
-        return 3;
-      case 'silver':
-        return 2;
-      case 'bronze':
-      default:
-        return 1;
-    }
-  }
-
-  IconData _getTierIconData(String tier) {
-    switch (_sanitizeTier(tier)) {
-      case 'champion':
-        return Icons.local_fire_department_rounded;
-      case 'diamond':
-        return Icons.diamond_rounded;
-      case 'platinum':
-        return Icons.military_tech_rounded;
-      case 'gold':
-        return Icons.workspace_premium_rounded;
-      case 'silver':
-      case 'bronze':
-      default:
-        return Icons.shield_rounded;
-    }
-  }
-
-  String _getTierBadgeAsset(String tier) {
-    switch (_sanitizeTier(tier)) {
-      case 'champion':
-        return 'assets/leagues/champion.png';
-      case 'diamond':
-        return 'assets/leagues/diamond.png';
-      case 'platinum':
-        return 'assets/leagues/platinum.png';
-      case 'gold':
-        return 'assets/leagues/gold.png';
-      case 'silver':
-        return 'assets/leagues/silver.png';
-      case 'bronze':
-      default:
-        return 'assets/leagues/bronze.png';
-    }
+    final clean = widget.leagueTier.toLowerCase().replaceAll(' league', '').trim();
+    return LeagueTier.tiers.firstWhere(
+      (t) => t.name.toLowerCase().startsWith(clean),
+      orElse: () => LeagueTier.tiers.first,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final currentUserState = ref.watch(userStoreProvider);
+    final s = ref.watch(appStringsProvider);
+    final currentUser = ref.watch(userStoreProvider);
 
     String? authUserId;
     try {
       authUserId = SupabaseConfig.client.auth.currentUser?.id;
     } catch (_) {
-      // Supabase uninitialized or offline
+      // Supabase uninitialized in isolated tests or offline launch
     }
 
     final isMe = (_resolvedUserId != null && authUserId != null && _resolvedUserId == authUserId) ||
         (widget.username.isNotEmpty &&
-            currentUserState.username.isNotEmpty &&
-            widget.username.trim().toLowerCase() == currentUserState.username.trim().toLowerCase());
+            currentUser.username.isNotEmpty &&
+            widget.username.trim().toLowerCase() == currentUser.username.trim().toLowerCase());
+    final localStreak = isMe ? ref.watch(streakProvider).currentStreak : 0;
 
     final isAdmin = widget.username.toLowerCase().contains('admin') || widget.username.contains('ॲडमिन');
 
-    final tierColor = _getTierColor(_resolvedTier);
-    final badgeAsset = _getTierBadgeAsset(_resolvedTier);
+    // Always prefer verified user/live state over guessing
+    final displayXp = isMe
+        ? math.max(_resolvedXp ?? 0, currentUser.totalXp)
+        : (_resolvedXp ?? 0);
+    final displayStreak = isMe
+        ? math.max(_resolvedStreak ?? 0, math.max(currentUser.streakCount, localStreak))
+        : (_resolvedStreak ?? 0);
+    final displayWeeklyXp = isMe
+        ? (_resolvedWeeklyXp ?? currentUser.weeklyXp)
+        : _resolvedWeeklyXp;
+    final displayDistrict = isMe && currentUser.selectedDistrict.isNotEmpty && currentUser.selectedDistrict != 'Beginner District'
+        ? currentUser.selectedDistrict
+        : (_resolvedDistrict ?? widget.district);
+    final displayAvatar = isMe && currentUser.avatarId.isNotEmpty
+        ? currentUser.avatarId
+        : (_resolvedAvatarUrl ?? widget.avatarUrl);
+
+    final tier = _resolveLeagueTier(displayXp);
+    final analyticsState = isMe ? ref.watch(subjectAnalyticsProvider) : null;
+    final realAccuracyPct = widget.accuracyPercentage ??
+        ((isMe && analyticsState != null && analyticsState.summary.totalAttempts > 0)
+            ? analyticsState.summary.overallAccuracyPct.round()
+            : null);
+
+    final bgColor = isDark ? AppColors.backgroundDark : Colors.white;
+    final cardColor = isDark ? AppColors.surfaceDark : Colors.white;
+    final stripColor = isDark ? AppColors.surfaceDark : AppColors.surfaceDimLight;
+    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
+    final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+    final mutedColor = isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
+    final bevelColor = isDark ? const Color(0xFF152026) : const Color(0xFFDCE1E7);
+
+    final headerCaption = isMe
+        ? s.yourCadetProfileHeading
+        : (isAdmin ? s.officialAdminHeading : s.cadetProfileHeading);
+
+    final String col3Value;
+    final String col3Label;
+    final IconData col3Icon;
+    final Color col3Color;
+
+    if (realAccuracyPct != null) {
+      col3Value = '$realAccuracyPct%';
+      col3Label = s.accuracyMetricLabel;
+      col3Icon = Icons.track_changes_rounded;
+      col3Color = AppColors.waterBlue;
+    } else if (displayWeeklyXp != null) {
+      col3Value = '$displayWeeklyXp XP';
+      col3Label = s.weeklyXpLabel;
+      col3Icon = Icons.trending_up_rounded;
+      col3Color = AppColors.waterBlue;
+    } else {
+      col3Value = '$_likeCount';
+      col3Label = s.likesMetricLabel;
+      col3Icon = Icons.favorite_rounded;
+      col3Color = AppColors.red;
+    }
+
+    final milestones = _buildEarnedMilestones(
+      s: s,
+      xp: displayXp,
+      streak: displayStreak,
+      tier: tier,
+      rank: widget.rank,
+    );
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 28,
-            offset: const Offset(0, -6),
+        color: bgColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border(top: BorderSide(color: borderColor, width: 1)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.86,
           ),
-        ],
-      ),
-      padding: EdgeInsets.only(
-        top: 12,
-        left: 20,
-        right: 20,
-        bottom: MediaQuery.of(context).padding.bottom + 20,
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.88,
-        ),
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Top Drag Handle
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(10),
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Handle bar
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: borderColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 8),
 
-              // Header Row: Tag & Close Icon
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (isMe)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryGreen.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.3)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('🎖️', style: TextStyle(fontSize: 12)),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Your Cadet Profile',
-                            style: TextStyle(
-                              color: AppColors.primaryGreen,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else if (isAdmin)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF3B82F6).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFF3B82F6).withValues(alpha: 0.3)),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.verified_rounded, color: Color(0xFF3B82F6), size: 13),
-                          SizedBox(width: 4),
-                          Text(
-                            'Official Admin',
-                            style: TextStyle(
-                              color: Color(0xFF3B82F6),
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: tierColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: tierColor.withValues(alpha: 0.3)),
-                      ),
-                      child: Text(
-                        'Cadet Profile',
-                        style: TextStyle(
-                          color: tierColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: isDark ? Colors.white54 : const Color(0xFF64748B),
-                      size: 22,
-                    ),
-                  ),
-                ],
-              ),
-
-              // Profile Avatar with Hero Aura & League Tier Ring
-              Center(
-                child: Stack(
-                  alignment: Alignment.center,
+                // Top header row: simple uppercase label + accessible close button
+                Row(
                   children: [
-                    // Ambient Glow Halo
-                    Container(
-                      width: 110,
-                      height: 110,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: tierColor.withValues(alpha: 0.35),
-                            blurRadius: 24,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Outer Shimmer Tier Ring
-                    Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [
-                            tierColor,
-                            tierColor.withValues(alpha: 0.55),
-                            tierColor,
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                    if (isAdmin) ...[
+                      const Icon(Icons.verified_rounded, color: Color(0xFF3B82F6), size: 15),
+                      const SizedBox(width: 6),
+                    ],
+                    Expanded(
+                      child: Text(
+                        headerCaption,
+                        style: AppTypography.labelSmall.copyWith(
+                          color: isMe
+                              ? (isDark ? AppColors.primaryGreen : AppColors.primaryGreenDark)
+                              : (isAdmin ? const Color(0xFF3B82F6) : mutedColor),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.9,
                         ),
                       ),
                     ),
-                    // User Avatar with Inner Boundary
-                    UserAvatar(
-                      avatarId: isMe ? currentUserState.avatarId : (_resolvedAvatarUrl ?? widget.avatarUrl),
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        tooltip: s.closeCaps,
+                        icon: Icon(Icons.close_rounded, color: mutedColor, size: 22),
+                      ),
+                    ),
+                  ],
+                ),
+
+                // Avatar (flat crisp ring, zero blur halo or corner stamp)
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isAdmin ? const Color(0xFF3B82F6) : tier.primaryColor,
+                        width: 2.5,
+                      ),
+                    ),
+                    child: UserAvatar(
+                      avatarId: displayAvatar,
                       username: widget.username,
-                      size: 88,
-                      borderColor: isDark ? const Color(0xFF0F172A) : Colors.white,
-                      borderWidth: 3.5,
+                      size: 76,
                     ),
-                    // Mini League Tier Badge at bottom right of avatar
-                    Positioned(
-                      bottom: 2,
-                      right: 2,
-                      child: Container(
-                        padding: const EdgeInsets.all(3.5),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF0F172A) : Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Cadet Name & Grounded Subtitle
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        widget.username,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.headlineLarge.copyWith(
+                          color: textColor,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (isAdmin) ...[
+                      const SizedBox(width: 6),
+                      const Icon(Icons.verified_rounded, color: Color(0xFF3B82F6), size: 20),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      isAdmin ? Icons.shield_outlined : Icons.place_outlined,
+                      size: 14,
+                      color: mutedColor,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        isAdmin ? s.officialAdminSubtitle : s.cadetSubtitle(displayDistrict),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelMedium.copyWith(color: mutedColor),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+
+                // Unified 3-column metrics strip (matches ProfileScreen / LeagueScreen)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: stripColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: borderColor, width: 1.5),
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        _MetricColumn(
+                          icon: Icons.local_fire_department_rounded,
+                          iconColor: AppColors.stepOrange,
+                          value: s.daysStreakValue(displayStreak),
+                          label: s.dayStreakTitle,
+                          textColor: textColor,
+                          mutedColor: mutedColor,
+                        ),
+                        VerticalDivider(width: 1, thickness: 1, color: borderColor),
+                        _MetricColumn(
+                          icon: Icons.bolt_rounded,
+                          iconColor: AppColors.primaryGreen,
+                          value: '$displayXp XP',
+                          label: s.totalXpLabel,
+                          textColor: textColor,
+                          mutedColor: mutedColor,
+                        ),
+                        VerticalDivider(width: 1, thickness: 1, color: borderColor),
+                        _MetricColumn(
+                          icon: col3Icon,
+                          iconColor: col3Color,
+                          value: col3Value,
+                          label: col3Label,
+                          textColor: textColor,
+                          mutedColor: mutedColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // League Standing Card (solid flat card + tactile bottom bevel + real XP progress)
+                _buildCardContainer(
+                  cardColor: cardColor,
+                  borderColor: borderColor,
+                  bevelColor: bevelColor,
+                  child: Row(
+                    children: [
+                      Image.asset(
+                        tier.badgeAsset,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => Icon(tier.icon, color: tier.primaryColor, size: 36),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 2,
+                              children: [
+                                Text(
+                                  tier.localizedName(s.isMarathi),
+                                  style: AppTypography.headlineSmall.copyWith(
+                                    color: textColor,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                Text(
+                                  widget.rank != null
+                                      ? '${s.districtRankTag(widget.rank!)} · ${s.tierOfTotalLabel(tier.tierLevel, 6)}'
+                                      : s.tierOfTotalLabel(tier.tierLevel, 6),
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: mutedColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              tier.nextTier != null
+                                  ? s.xpToNextLeague(
+                                      tier.xpNeededForNext(displayXp),
+                                      tier.nextTier!.localizedName(s.isMarathi),
+                                    )
+                                  : s.topTierReached,
+                              style: AppTypography.bodySmall.copyWith(color: mutedColor),
+                            ),
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                value: tier.progress(displayXp),
+                                minHeight: 6,
+                                backgroundColor: borderColor,
+                                valueColor: AlwaysStoppedAnimation<Color>(tier.primaryColor),
+                              ),
                             ),
                           ],
                         ),
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [tierColor, tierColor.withValues(alpha: 0.75)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              _getTierIconData(_resolvedTier),
-                              color: Colors.white,
-                              size: 13,
-                            ),
-                          ),
-                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ).animate().scale(begin: const Offset(0.85, 0.85), end: const Offset(1.0, 1.0), duration: 320.ms, curve: Curves.easeOutBack).fadeIn(duration: 220.ms),
-              const SizedBox(height: 14),
-
-              // Cadet Username & District Subtitle
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          widget.username,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Prashnix Sans',
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
-                          ),
-                        ),
-                      ),
-                      if (isAdmin) ...[
-                        const SizedBox(width: 6),
-                        const Icon(Icons.verified_rounded, color: Color(0xFF3B82F6), size: 20),
-                      ],
                     ],
                   ),
-                  Center(
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        isAdmin
-                            ? '🛡️ Prashnix Official • Police Bharti Cell'
-                            : '📍 ${_resolvedDistrict ?? widget.district} • Police Bharti Aspirant',
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ).animate().fadeIn(duration: 250.ms, delay: 50.ms).slideY(begin: 0.12, end: 0, duration: 250.ms, curve: Curves.easeOutCubic),
-              const SizedBox(height: 16),
-
-              // League Banner Card
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      tierColor.withValues(alpha: isDark ? 0.30 : 0.16),
-                      tierColor.withValues(alpha: isDark ? 0.12 : 0.05),
-                      isDark ? const Color(0xFF1E293B) : Colors.white,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: tierColor.withValues(alpha: 0.38), width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: tierColor.withValues(alpha: isDark ? 0.18 : 0.08),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF0F172A).withValues(alpha: 0.5) : Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: tierColor.withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Image.asset(
-                        badgeAsset,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Icon(Icons.shield_rounded, color: tierColor, size: 36),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  '${_resolvedTier.toUpperCase()} LEAGUE',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Prashnix Sans',
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14.5,
-                                    letterSpacing: 0.4,
-                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                                decoration: BoxDecoration(
-                                  color: tierColor.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: tierColor.withValues(alpha: 0.35)),
-                                ),
-                                child: Text(
-                                  'Tier ${_getTierNumber(_resolvedTier)}/6',
-                                  style: TextStyle(
-                                    fontFamily: 'Prashnix Sans',
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: tierColor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Active Aspirant • Division Rank Standing',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ).animate().fadeIn(duration: 260.ms, delay: 90.ms).slideY(begin: 0.12, end: 0, duration: 260.ms, curve: Curves.easeOutCubic),
-              const SizedBox(height: 16),
 
-              // Performance Stats Grid (Streak, Total XP, Accuracy)
-              Row(
-                children: [
-                  _buildStatTile(
-                    icon: '🔥',
-                    value: '$_resolvedStreak Days',
-                    label: 'Day Streak',
-                    color: AppColors.orange,
-                    isDark: isDark,
-                  ),
-                  const SizedBox(width: 10),
-                  _buildStatTile(
-                    icon: '💎',
-                    value: '$_resolvedXp XP',
-                    label: 'Total XP',
-                    color: AppColors.blue,
-                    isDark: isDark,
-                  ),
-                  const SizedBox(width: 10),
-                  _buildStatTile(
-                    icon: '🎯',
-                    value: '$_resolvedAccuracy%',
-                    label: 'Accuracy',
-                    color: AppColors.green,
-                    isDark: isDark,
-                  ),
-                ],
-              ).animate().fadeIn(duration: 280.ms, delay: 130.ms).slideY(begin: 0.12, end: 0, duration: 280.ms, curve: Curves.easeOutCubic),
-              const SizedBox(height: 20),
-
-              // Strongest Subjects (Strictly in English)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Text(
-                      'Strongest Subjects',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Prashnix Sans',
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.2,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryGreen.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.25)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.bolt_rounded, size: 12, color: AppColors.primaryGreen),
-                          const SizedBox(width: 3),
-                          Text(
-                            'Exam Readiness',
-                            style: TextStyle(
-                              fontFamily: 'Prashnix Sans',
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryGreen,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _buildSubjectBar(
-                title: 'Marathi Grammar & Vocabulary',
-                progress: 0.94,
-                percentText: '94%',
-                startColor: const Color(0xFF10B981),
-                endColor: const Color(0xFF059669),
-                icon: '📚',
-                masteryLabel: 'Mastery Level 5 • Elite',
-                isDark: isDark,
-              ),
-              const SizedBox(height: 10),
-              _buildSubjectBar(
-                title: 'Mental Ability & Reasoning',
-                progress: 0.88,
-                percentText: '88%',
-                startColor: const Color(0xFF38BDF8),
-                endColor: const Color(0xFF2563EB),
-                icon: '🧠',
-                masteryLabel: 'Mastery Level 4 • Expert',
-                isDark: isDark,
-              ),
-              const SizedBox(height: 10),
-              _buildSubjectBar(
-                title: 'Police Administration & GK',
-                progress: 0.82,
-                percentText: '82%',
-                startColor: const Color(0xFFFBBF24),
-                endColor: const Color(0xFFEA580C),
-                icon: '🛡️',
-                masteryLabel: 'Mastery Level 4 • Skilled',
-                isDark: isDark,
-              ),
-              const SizedBox(height: 10),
-              _buildSubjectBar(
-                title: 'Mathematics & Numerical Ability',
-                progress: 0.78,
-                percentText: '78%',
-                startColor: const Color(0xFFA78BFA),
-                endColor: const Color(0xFF7C3AED),
-                icon: '📐',
-                masteryLabel: 'Mastery Level 3 • Proficient',
-                isDark: isDark,
-              ),
-              const SizedBox(height: 20),
-
-              // Earned Badges Showcase
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+                // Real Subject Performance (Self only, backed by SQLite analytics)
+                if (isMe && analyticsState != null) ...[
+                  const SizedBox(height: 20),
                   Text(
-                    'Earned Badges',
-                    style: TextStyle(
-                      fontFamily: 'Prashnix Sans',
+                    s.subjectAccuracyHeading,
+                    style: AppTypography.headlineSmall.copyWith(
+                      color: textColor,
+                      fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.2,
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                   ),
-                  Text(
-                    '5 Unlocked',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  const SizedBox(height: 10),
+                  _buildCardContainer(
+                    cardColor: cardColor,
+                    borderColor: borderColor,
+                    bevelColor: bevelColor,
+                    child: _buildRealSubjectContent(
+                      s: s,
+                      analyticsState: analyticsState,
+                      textColor: textColor,
+                      mutedColor: mutedColor,
+                      borderColor: borderColor,
                     ),
+                  ),
+                ] else if (milestones.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    s.milestonesHeading,
+                    style: AppTypography.headlineSmall.copyWith(
+                      color: textColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: milestones,
                   ),
                 ],
-              ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: [
-                    _buildBadgePill('🏆 Centurion', '100+ Qs Solved', const Color(0xFFF59E0B), isDark),
-                    const SizedBox(width: 10),
-                    _buildBadgePill('⚡ Sharpshooter', 'High Accuracy Cadet', const Color(0xFF3B82F6), isDark),
-                    const SizedBox(width: 10),
-                    _buildBadgePill('🔥 Flame Keeper', 'Daily Streak Master', const Color(0xFFEF4444), isDark),
-                    const SizedBox(width: 10),
-                    _buildBadgePill('🛡️ Khaki Cadet', 'Maharashtra Police', const Color(0xFF10B981), isDark),
-                    const SizedBox(width: 10),
-                    _buildBadgePill('💎 Elite Vanguard', 'Division Contender', const Color(0xFF8B5CF6), isDark),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
 
-              // ACTION BAR: STRICTLY NO CHAT OPTION, ONLY LIKE & CHEER (OR EDIT IF ME)
-              if (isMe) ...[
-                // Current User: Edit Profile CTA
-                Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          Navigator.of(context).pop();
-                          Navigator.of(context).push(
-                            CupertinoPageRoute(
-                              builder: (context) => const EditProfileScreen(),
-                            ),
-                          );
-                        },
-                        behavior: HitTestBehavior.opaque,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF2563EB).withValues(alpha: 0.35),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.edit_rounded, color: Colors.white, size: 18),
-                              SizedBox(width: 8),
-                              Text(
-                                'Edit Profile & Avatar',
-                                style: TextStyle(
-                                  fontFamily: 'Prashnix Sans',
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ).animate().fadeIn(duration: 300.ms, delay: 170.ms).slideY(begin: 0.12, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
-              ] else ...[
-                // Other Cadets: ONLY Like & Cheer Actions
-                Row(
-                  children: [
-                    // 1. Like Button (Debounced and guarded)
-                    Expanded(
-                      flex: 2,
-                      child: GestureDetector(
-                        onTap: () => _handleToggleLike(isMe),
-                        behavior: HitTestBehavior.opaque,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          decoration: BoxDecoration(
-                            color: _isLiked
-                                ? const Color(0xFFF43F5E).withValues(alpha: 0.15)
-                                : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: _isLiked
-                                  ? const Color(0xFFF43F5E)
-                                  : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
-                              width: 1.5,
-                            ),
-                            boxShadow: _isLiked
-                                ? [
-                                    BoxShadow(
-                                      color: const Color(0xFFF43F5E).withValues(alpha: 0.25),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ]
-                                : [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.03),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                _isLiked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
-                                color: _isLiked
-                                    ? const Color(0xFFF43F5E)
-                                    : (isDark ? Colors.white70 : const Color(0xFF64748B)),
-                                size: 20,
-                              ).animate(target: _isLiked ? 1 : 0).scale(
-                                    begin: const Offset(1, 1),
-                                    end: const Offset(1.25, 1.25),
-                                    duration: 150.ms,
-                                    curve: Curves.easeOutBack,
-                                  ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '$_likeCount',
-                                style: TextStyle(
-                                  fontFamily: 'Prashnix Sans',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: _isLiked
-                                      ? const Color(0xFFF43F5E)
-                                      : (isDark ? Colors.white : const Color(0xFF0F172A)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
+                const SizedBox(height: 24),
 
-                    // 2. Send Cheers Button (Debounced and guarded)
-                    Expanded(
-                      flex: 3,
-                      child: GestureDetector(
-                        onTap: () => _handleSendCheers(isMe),
-                        behavior: HitTestBehavior.opaque,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF10B981), Color(0xFF059669)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF10B981).withValues(alpha: 0.4),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                              const BoxShadow(
-                                color: Color(0xFF047857),
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('👏', style: TextStyle(fontSize: 18)),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    _hasCheered ? 'Cheered! ($_cheerCount)' : 'Send Cheers ($_cheerCount)',
-                                    style: const TextStyle(
-                                      fontFamily: 'Prashnix Sans',
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                // Action Bar (strictly no DM/chat controls)
+                if (isMe)
+                  Prashnix3DActionButton(
+                    icon: Icons.edit_rounded,
+                    text: s.editProfileCta,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        CupertinoPageRoute(builder: (context) => const EditProfileScreen()),
+                      );
+                    },
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: _LikeActionButton(
+                          isLiked: _isLiked,
+                          count: _likeCount,
+                          isDark: isDark,
+                          textColor: textColor,
+                          mutedColor: mutedColor,
+                          borderColor: borderColor,
+                          onTap: () => _handleToggleLike(isMe, s),
                         ),
                       ),
-                    ),
-                  ],
-                ).animate().fadeIn(duration: 300.ms, delay: 170.ms).slideY(begin: 0.12, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 3,
+                        child: Prashnix3DActionButton(
+                          icon: _hasCheered ? Icons.check_circle_rounded : Icons.celebration_rounded,
+                          text: _hasCheered ? s.cheeredCta(_cheerCount) : s.sendCheersCta(_cheerCount),
+                          onTap: () => _handleSendCheers(isMe, s),
+                        ),
+                      ),
+                    ],
+                  ),
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildStatTile({
-    required String icon,
-    required String value,
-    required String label,
-    required Color color,
-    required bool isDark,
+  Widget _buildCardContainer({
+    required Color cardColor,
+    required Color borderColor,
+    required Color bevelColor,
+    required Widget child,
   }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-            width: 1.2,
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: bevelColor,
+            offset: const Offset(0, 3),
+            blurRadius: 0,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-            BoxShadow(
-              color: color.withValues(alpha: isDark ? 0.08 : 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildRealSubjectContent({
+    required AppStrings s,
+    required SubjectAnalyticsState analyticsState,
+    required Color textColor,
+    required Color mutedColor,
+    required Color borderColor,
+  }) {
+    if (analyticsState.isLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primaryGreen),
+          ),
         ),
-        child: Column(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: isDark ? 0.2 : 0.12),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: color.withValues(alpha: 0.25),
-                  width: 1,
-                ),
-              ),
-              child: Center(
-                child: Text(icon, style: const TextStyle(fontSize: 18)),
-              ),
+      );
+    }
+
+    // Merge rows that normalize to the same localized subject title
+    final Map<String, SubjectStatModel> merged = {};
+    for (final item in analyticsState.summary.subjectStats) {
+      final label = s.localizeSubject(item.formattedSubjectName);
+      final existing = merged[label];
+      if (existing == null) {
+        merged[label] = SubjectStatModel(
+          rawSubjectTag: item.rawSubjectTag,
+          formattedSubjectName: label,
+          totalAttempts: item.totalAttempts,
+          correctCount: item.correctCount,
+          incorrectCount: item.incorrectCount,
+          accuracyPct: item.totalAttempts > 0 ? (item.correctCount / item.totalAttempts) * 100.0 : 0.0,
+          masteryLevel: item.masteryLevel,
+        );
+      } else {
+        final combinedTotal = existing.totalAttempts + item.totalAttempts;
+        final combinedCorrect = existing.correctCount + item.correctCount;
+        final combinedIncorrect = existing.incorrectCount + item.incorrectCount;
+        final combinedPct = combinedTotal > 0 ? (combinedCorrect / combinedTotal) * 100.0 : 0.0;
+        merged[label] = SubjectStatModel(
+          rawSubjectTag: existing.rawSubjectTag,
+          formattedSubjectName: label,
+          totalAttempts: combinedTotal,
+          correctCount: combinedCorrect,
+          incorrectCount: combinedIncorrect,
+          accuracyPct: combinedPct,
+          masteryLevel: SubjectStatModel.calculateMastery(combinedTotal, combinedPct),
+        );
+      }
+    }
+
+    final stats = merged.values.toList()
+      ..sort((a, b) => b.totalAttempts.compareTo(a.totalAttempts));
+
+    if (stats.isEmpty) {
+      return Row(
+        children: [
+          Icon(Icons.insights_rounded, size: 20, color: mutedColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              s.noSubjectDataYet,
+              style: AppTypography.bodySmall.copyWith(color: mutedColor),
             ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Prashnix Sans',
-                fontWeight: FontWeight.w800,
-                fontSize: 14.5,
-                letterSpacing: -0.2,
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
+          ),
+        ],
+      );
+    }
+
+    final topStats = stats.take(4).toList();
+    return Column(
+      children: [
+        for (int i = 0; i < topStats.length; i++) ...[
+          if (i > 0) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: borderColor)),
+          _RealSubjectRow(
+            stat: topStats[i],
+            s: s,
+            textColor: textColor,
+            mutedColor: mutedColor,
+            borderColor: borderColor,
+          ),
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _buildEarnedMilestones({
+    required AppStrings s,
+    required int xp,
+    required int streak,
+    required LeagueTier tier,
+    required int? rank,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final chipBg = isDark ? AppColors.surfaceDark : AppColors.surfaceDimLight;
+    final chipBorder = isDark ? AppColors.borderDark : AppColors.borderLight;
+    final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+
+    final List<Widget> chips = [];
+    if (rank != null && rank <= 3) {
+      chips.add(_MilestoneChip(
+        icon: Icons.workspace_premium_rounded,
+        color: AppColors.canaryYellowShadow,
+        label: s.districtRankTag(rank),
+        bg: chipBg,
+        border: chipBorder,
+        textColor: textColor,
+      ));
+    }
+    if (xp >= 25000) {
+      chips.add(_MilestoneChip(
+        icon: Icons.bolt_rounded,
+        color: tier.primaryColor,
+        label: '25K+ XP',
+        bg: chipBg,
+        border: chipBorder,
+        textColor: textColor,
+      ));
+    } else if (xp >= 5000) {
+      chips.add(_MilestoneChip(
+        icon: Icons.bolt_rounded,
+        color: AppColors.primaryGreenDark,
+        label: '5K+ XP',
+        bg: chipBg,
+        border: chipBorder,
+        textColor: textColor,
+      ));
+    } else if (xp >= 1000) {
+      chips.add(_MilestoneChip(
+        icon: Icons.bolt_rounded,
+        color: AppColors.primaryGreenDark,
+        label: '1K+ XP',
+        bg: chipBg,
+        border: chipBorder,
+        textColor: textColor,
+      ));
+    }
+    if (streak >= 30) {
+      chips.add(_MilestoneChip(
+        icon: Icons.local_fire_department_rounded,
+        color: AppColors.stepOrange,
+        label: s.milestoneStreakTag(30),
+        bg: chipBg,
+        border: chipBorder,
+        textColor: textColor,
+      ));
+    } else if (streak >= 7) {
+      chips.add(_MilestoneChip(
+        icon: Icons.local_fire_department_rounded,
+        color: AppColors.stepOrange,
+        label: s.milestoneStreakTag(7),
+        bg: chipBg,
+        border: chipBorder,
+        textColor: textColor,
+      ));
+    }
+    if (tier.tierLevel >= 5) {
+      chips.add(_MilestoneChip(
+        icon: tier.icon,
+        color: tier.primaryColor,
+        label: s.milestoneTopDivision,
+        bg: chipBg,
+        border: chipBorder,
+        textColor: textColor,
+      ));
+    }
+    return chips;
+  }
+}
+
+class _MetricColumn extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
+  final Color textColor;
+  final Color mutedColor;
+
+  const _MetricColumn({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.label,
+    required this.textColor,
+    required this.mutedColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, color: iconColor, size: 18),
+                  const SizedBox(width: 4),
+                  Text(
+                    value,
+                    style: AppTypography.headlineSmall.copyWith(
+                      color: textColor,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 3),
             Text(
               label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 10.5,
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
-              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSmall.copyWith(color: mutedColor),
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildCustomProgressBar({
-    required double progress,
-    required Color startColor,
-    required Color endColor,
-    required bool isDark,
-  }) {
-    return Container(
-      height: 10,
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final clamped = progress.clamp(0.0, 1.0);
-          final barWidth = constraints.maxWidth * clamped;
-          return Stack(
-            children: [
-              // Filled Gradient Capsule
-              Container(
-                width: barWidth,
-                height: 10,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [startColor, endColor],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: endColor.withValues(alpha: 0.45),
-                      blurRadius: 6,
-                      offset: const Offset(0, 1.5),
-                    ),
-                  ],
-                ),
+class _RealSubjectRow extends StatelessWidget {
+  final SubjectStatModel stat;
+  final AppStrings s;
+  final Color textColor;
+  final Color mutedColor;
+  final Color borderColor;
+
+  const _RealSubjectRow({
+    required this.stat,
+    required this.s,
+    required this.textColor,
+    required this.mutedColor,
+    required this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = stat.accuracyPct.clamp(0.0, 100.0);
+    final barColor = pct >= 80
+        ? AppColors.primaryGreen
+        : (pct >= 60 ? AppColors.stepOrange : AppColors.red);
+    final localizedName = s.localizeSubject(stat.formattedSubjectName);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                localizedName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelLarge.copyWith(color: textColor, fontSize: 14),
               ),
-              // Top Gloss Reflection (Tactile 3D Candy/Pill Highlight)
-              if (barWidth > 12)
-                Positioned(
-                  top: 1.5,
-                  left: 3,
-                  width: math.max(0, barWidth - 6),
-                  child: Container(
-                    height: 2.5,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${pct.round()}%',
+              style: AppTypography.labelLarge.copyWith(
+                color: barColor,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          s.subjectScoreRatio(stat.correctCount, stat.totalAttempts),
+          style: AppTypography.labelSmall.copyWith(color: mutedColor),
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: pct / 100.0,
+            minHeight: 5,
+            backgroundColor: borderColor,
+            valueColor: AlwaysStoppedAnimation<Color>(barColor),
+          ),
+        ),
+      ],
     );
   }
+}
 
-  Widget _buildSubjectBar({
-    required String title,
-    required double progress,
-    required String percentText,
-    required Color startColor,
-    required Color endColor,
-    required String icon,
-    required String masteryLabel,
-    required bool isDark,
-  }) {
+class _MilestoneChip extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final Color bg;
+  final Color border;
+  final Color textColor;
+
+  const _MilestoneChip({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.bg,
+    required this.border,
+    required this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-          BoxShadow(
-            color: startColor.withValues(alpha: isDark ? 0.08 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: border, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: textColor,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    );
+  }
+}
+
+class _LikeActionButton extends StatefulWidget {
+  final bool isLiked;
+  final int count;
+  final bool isDark;
+  final Color textColor;
+  final Color mutedColor;
+  final Color borderColor;
+  final VoidCallback onTap;
+
+  const _LikeActionButton({
+    required this.isLiked,
+    required this.count,
+    required this.isDark,
+    required this.textColor,
+    required this.mutedColor,
+    required this.borderColor,
+    required this.onTap,
+  });
+
+  @override
+  State<_LikeActionButton> createState() => _LikeActionButtonState();
+}
+
+class _LikeActionButtonState extends State<_LikeActionButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeColor = AppColors.red;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedScale(
+        scale: _pressed ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: Container(
+          height: 54,
+          decoration: BoxDecoration(
+            color: widget.isLiked
+                ? activeColor.withValues(alpha: 0.12)
+                : (widget.isDark ? AppColors.surfaceDark : AppColors.surfaceDimLight),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: widget.isLiked ? activeColor : widget.borderColor,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Icon Squircle with subtle gradient wash
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      startColor.withValues(alpha: isDark ? 0.28 : 0.16),
-                      endColor.withValues(alpha: isDark ? 0.14 : 0.08),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: startColor.withValues(alpha: 0.35),
-                    width: 1,
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    icon,
-                    style: const TextStyle(fontSize: 17),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              // Subject Title and Mastery Tag
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Prashnix Sans',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      masteryLabel,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                ),
+              Icon(
+                widget.isLiked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+                color: widget.isLiked ? activeColor : widget.mutedColor,
+                size: 20,
               ),
               const SizedBox(width: 8),
-              // Percentage Pill Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                decoration: BoxDecoration(
-                  color: startColor.withValues(alpha: isDark ? 0.22 : 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: startColor.withValues(alpha: 0.4),
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  percentText,
-                  style: TextStyle(
-                    fontFamily: 'Prashnix Sans',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: startColor,
-                  ),
+              Text(
+                '${widget.count}',
+                style: AppTypography.labelLarge.copyWith(
+                  color: widget.isLiked ? activeColor : widget.textColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          // Lush Multi-Stop Capsule Progress Bar
-          _buildCustomProgressBar(
-            progress: progress,
-            startColor: startColor,
-            endColor: endColor,
-            isDark: isDark,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBadgePill(String title, String subtitle, Color color, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            color.withValues(alpha: isDark ? 0.22 : 0.12),
-            color.withValues(alpha: isDark ? 0.10 : 0.04),
-            isDark ? const Color(0xFF1E293B) : Colors.white,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: color.withValues(alpha: 0.35),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: isDark ? 0.12 : 0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'Prashnix Sans',
-              fontWeight: FontWeight.w800,
-              fontSize: 12.5,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w500,
-              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-            ),
-          ),
-        ],
       ),
     );
   }

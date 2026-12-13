@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/district_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 /// Clean, searchable district selector modal supporting light and dark themes.
-class DistrictSelectionModal extends StatefulWidget {
+class DistrictSelectionModal extends ConsumerStatefulWidget {
   final String currentDistrict;
   final ValueChanged<String> onDistrictSelected;
 
@@ -34,10 +36,10 @@ class DistrictSelectionModal extends StatefulWidget {
   }
 
   @override
-  State<DistrictSelectionModal> createState() => _DistrictSelectionModalState();
+  ConsumerState<DistrictSelectionModal> createState() => _DistrictSelectionModalState();
 }
 
-class _DistrictSelectionModalState extends State<DistrictSelectionModal> {
+class _DistrictSelectionModalState extends ConsumerState<DistrictSelectionModal> {
   final TextEditingController _searchController = TextEditingController();
   List<String> _filtered = DistrictConstants.maharashtraDistricts;
 
@@ -68,6 +70,7 @@ class _DistrictSelectionModalState extends State<DistrictSelectionModal> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? const Color(0xFF161F26) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF1F2937);
@@ -132,14 +135,14 @@ class _DistrictSelectionModalState extends State<DistrictSelectionModal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Select District Leaderboard',
+                          s.selectDistrictTitle,
                           style: AppTextStyles.h3.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'Maharashtra (36 Districts)',
+                          s.maharashtraDistrictsCount,
                           style: AppTextStyles.caption.copyWith(color: mutedColor),
                         ),
                       ],
@@ -166,7 +169,7 @@ class _DistrictSelectionModalState extends State<DistrictSelectionModal> {
                   controller: _searchController,
                   style: TextStyle(color: textColor, fontSize: 14),
                   decoration: InputDecoration(
-                    hintText: 'Search district (e.g. Nashik, Pune)...',
+                    hintText: s.searchDistrictHint,
                     hintStyle: TextStyle(color: mutedColor, fontSize: 14),
                     prefixIcon: Icon(Icons.search_rounded, color: mutedColor, size: 20),
                     suffixIcon: _searchController.text.isNotEmpty
@@ -193,7 +196,7 @@ class _DistrictSelectionModalState extends State<DistrictSelectionModal> {
                   ? Padding(
                       padding: const EdgeInsets.all(32.0),
                       child: Text(
-                        'No matching districts found.',
+                        s.noMatchingDistricts,
                         style: TextStyle(color: mutedColor),
                       ),
                     )

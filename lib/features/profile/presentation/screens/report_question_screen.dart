@@ -1,12 +1,14 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../skill_tree/presentation/theme/prashnix_colors.dart';
 import '../providers/report_question_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class ReportQuestionScreen extends ConsumerStatefulWidget {
   final String? initialQuestionId;
@@ -95,6 +97,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
   }
 
   Future<void> _pasteFromClipboard() async {
+    final s = ref.read(appStringsProvider);
     HapticFeedback.lightImpact();
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (data?.text != null && data!.text!.trim().isNotEmpty) {
@@ -108,7 +111,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            content: Text('Pasted "$text" from clipboard'),
+            content: Text(s.pastedClipboardSnack(text)),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -117,6 +120,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
   }
 
   Future<void> _handleSubmit() async {
+    final s = ref.read(appStringsProvider);
     HapticFeedback.mediumImpact();
 
     if (!_formKey.currentState!.validate()) {
@@ -136,7 +140,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
     if (success) {
       _showSuccessDialog();
     } else {
-      final error = ref.read(reportQuestionProvider).errorMessage ?? 'Failed to submit report. Please try again.';
+      final error = ref.read(reportQuestionProvider).errorMessage ?? s.failedSubmitReport;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
@@ -155,6 +159,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
   }
 
   void _showSuccessDialog() {
+    final s = ref.read(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
@@ -195,7 +200,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
               ).animate().scale(curve: Curves.elasticOut, duration: 600.ms),
               const SizedBox(height: 18),
               Text(
-                'Report Submitted!',
+                s.reportSubmittedTitle,
                 style: AppTypography.headlineSmall.copyWith(
                   fontWeight: FontWeight.w900,
                   color: isDark ? Colors.white : AppColors.textPrimary,
@@ -203,7 +208,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Thank you for helping us maintain high quality questions! Our academic review team will inspect Question #${_questionIdController.text.trim()} within 24-48 hours.',
+                s.reportSubmittedDesc(_questionIdController.text.trim()),
                 textAlign: TextAlign.center,
                 style: AppTypography.bodyMedium.copyWith(
                   color: isDark ? AppColors.textMutedDark : AppColors.textSecondary,
@@ -225,9 +230,9 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
                   ),
-                  child: const Text(
-                    'DONE',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.0),
+                  child: Text(
+                    s.doneCaps,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.0),
                   ),
                 ),
               ),
@@ -240,6 +245,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     final state = ref.watch(reportQuestionProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
@@ -252,7 +258,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
       backgroundColor: bgColor,
       appBar: AppBar(
         title: Text(
-          'Report a Question',
+          s.reportAQuestion,
           style: AppTypography.headlineMedium.copyWith(
             color: textColor,
             fontWeight: FontWeight.w800,
@@ -265,6 +271,24 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
         scrolledUnderElevation: 1,
         shadowColor: Colors.black.withValues(alpha: 0.08),
         iconTheme: IconThemeData(color: textColor),
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
+          tooltip: s.back,
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/home');
+            }
+          },
+        ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.home_rounded, color: textColor, size: 24),
+            tooltip: s.homeTooltip,
+            onPressed: () => context.go('/home'),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Form(
@@ -307,7 +331,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Academic Quality Assurance',
+                            s.academicQaTitle,
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
@@ -316,7 +340,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Report mistakes, incorrect answer keys, or confusing explanations. All reports are verified by subject matter experts.',
+                            s.academicQaDesc,
                             style: TextStyle(
                               fontSize: 12.5,
                               color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF15803D),
@@ -346,7 +370,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Cooldown Active: Please wait ${state.cooldownSecondsRemaining}s before submitting another report.',
+                          s.cooldownActiveMsg(state.cooldownSecondsRemaining),
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
@@ -368,14 +392,14 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.block_rounded, color: AppColors.error, size: 20),
-                      SizedBox(width: 10),
+                      const Icon(Icons.block_rounded, color: AppColors.error, size: 20),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Daily limit reached (15 reports). You can submit more reports tomorrow.',
-                          style: TextStyle(
+                          s.dailyReportLimitBanner,
+                          style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.error,
@@ -390,7 +414,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
               const SizedBox(height: 24),
 
               // ── Section 1: Question ID ──────────────────────────────────────
-              _buildSectionHeader('1. QUESTION IDENTIFIER', isDark),
+              _buildSectionHeader(s.sectionQuestionId, isDark),
               const SizedBox(height: 8),
               Container(
                 decoration: BoxDecoration(
@@ -419,7 +443,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                             decoration: InputDecoration(
                               counterText: '',
                               isDense: true,
-                              hintText: 'e.g., 618482 or UUID',
+                              hintText: s.questionIdHint,
                               hintStyle: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.normal,
@@ -442,11 +466,11 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                             ),
                             validator: (val) {
                               if (val == null || val.trim().isEmpty) {
-                                return 'Please enter the question ID.';
+                                return s.questionIdEmptyErr;
                               }
                               final clean = val.replaceAll('#', '').trim();
                               if (clean.length < 3) {
-                                return 'Question ID is too short (min 3 characters).';
+                                return s.questionIdShortErr;
                               }
                               return null;
                             },
@@ -461,14 +485,14 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                               color: PrashnixColors.green.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.paste_rounded, size: 14, color: PrashnixColors.green),
-                                SizedBox(width: 4),
+                                const Icon(Icons.paste_rounded, size: 14, color: PrashnixColors.green),
+                                const SizedBox(width: 4),
                                 Text(
-                                  'Paste',
-                                  style: TextStyle(
+                                  s.pasteLabel,
+                                  style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: PrashnixColors.green,
@@ -482,7 +506,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'You can copy the 6-digit question ID found at the top of any question card.',
+                      s.questionIdTip,
                       style: TextStyle(fontSize: 11.5, color: mutedColor),
                     ),
                   ],
@@ -492,7 +516,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
               const SizedBox(height: 24),
 
               // ── Section 2: Reason Category ──────────────────────────────────
-              _buildSectionHeader('2. REASON FOR REPORTING', isDark),
+              _buildSectionHeader(s.sectionReportReason, isDark),
               const SizedBox(height: 8),
               Container(
                 decoration: BoxDecoration(
@@ -504,12 +528,13 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   children: _reportCategories.map((cat) {
-                    final isSelected = _selectedCategory == cat['id'];
+                    final catId = cat['id'] as String;
+                    final isSelected = _selectedCategory == catId;
                     final Color catColor = cat['color'] as Color;
                     return InkWell(
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _selectedCategory = cat['id'] as String);
+                        setState(() => _selectedCategory = catId);
                       },
                       borderRadius: BorderRadius.circular(14),
                       child: AnimatedContainer(
@@ -542,7 +567,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    cat['label'] as String,
+                                    s.reportCategoryTitle(catId),
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -550,7 +575,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                                     ),
                                   ),
                                   Text(
-                                    cat['description'] as String,
+                                    s.reportCategoryDesc(catId),
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       color: mutedColor,
@@ -585,7 +610,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
               const SizedBox(height: 18),
 
               // ── Section 2b: Detailed Explanation ───────────────────────────
-              _buildSectionHeader('EXPLANATION & DETAILS', isDark),
+              _buildSectionHeader(s.sectionExplanationDetails, isDark),
               const SizedBox(height: 8),
               Container(
                 decoration: BoxDecoration(
@@ -605,16 +630,16 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                       maxLength: 500,
                       style: TextStyle(fontSize: 14, color: textColor),
                       decoration: InputDecoration(
-                        hintText: 'Describe specifically what is wrong (e.g. "Option C was marked as correct, but calculating 9000 at 125 days gives Option B: 18.25%")',
+                        hintText: s.explanationDetailsHint,
                         hintStyle: TextStyle(fontSize: 13, color: mutedColor, height: 1.4),
                         border: InputBorder.none,
                       ),
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
-                          return 'Please provide explanation details.';
+                          return s.explanationDetailsEmptyErr;
                         }
                         if (val.trim().length < 10) {
-                          return 'Please write at least 10 characters.';
+                          return s.explanationDetailsShortErr;
                         }
                         return null;
                       },
@@ -626,7 +651,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
               const SizedBox(height: 24),
 
               // ── Section 3: Suggested Correct Answer ────────────────────────
-              _buildSectionHeader('3. WHAT IS THE CORRECT ANSWER ACCORDING TO YOU?', isDark),
+              _buildSectionHeader(s.sectionSuggestedAnswer, isDark),
               const SizedBox(height: 8),
               Container(
                 decoration: BoxDecoration(
@@ -646,16 +671,16 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                       maxLength: 300,
                       style: TextStyle(fontSize: 14, color: textColor),
                       decoration: InputDecoration(
-                        hintText: 'Enter the right answer or option (e.g. "18.25 % or Option B")',
+                        hintText: s.suggestedAnswerHint,
                         hintStyle: TextStyle(fontSize: 13, color: mutedColor, height: 1.4),
                         border: InputBorder.none,
                       ),
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
-                          return 'Please enter what you consider the correct answer.';
+                          return s.suggestedAnswerEmptyErr;
                         }
                         if (val.trim().length < 2) {
-                          return 'Answer suggestion is too short (min 2 characters).';
+                          return s.suggestedAnswerShortErr;
                         }
                         return null;
                       },
@@ -671,11 +696,11 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Daily Submission Quota',
+                    s.dailySubmissionQuota,
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: mutedColor),
                   ),
                   Text(
-                    '${state.dailyReportsCount} / 15 reports used today',
+                    s.dailyReportsUsed(state.dailyReportsCount),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -687,8 +712,8 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
 
               const SizedBox(height: 16),
 
-              // ── 3D Duolingo Action Button ─────────────────────────────────
-              _buildSubmitButton(state, isDark),
+              // ── 3D Prashnix Action Button ─────────────────────────────────
+              _buildSubmitButton(state, isDark, s),
             ],
           ),
         ),
@@ -708,7 +733,7 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
     );
   }
 
-  Widget _buildSubmitButton(ReportQuestionState state, bool isDark) {
+  Widget _buildSubmitButton(ReportQuestionState state, bool isDark, AppStrings s) {
     final isDisabled = !state.canSubmit;
 
     return GestureDetector(
@@ -752,8 +777,8 @@ class _ReportQuestionScreenState extends ConsumerState<ReportQuestionScreen> {
                     const SizedBox(width: 8),
                     Text(
                       state.isInCooldown
-                          ? 'WAIT ${state.cooldownSecondsRemaining}S (COOLDOWN)'
-                          : (state.isDailyLimitReached ? 'DAILY LIMIT REACHED' : 'SUBMIT REPORT'),
+                          ? s.waitCooldownCaps(state.cooldownSecondsRemaining)
+                          : (state.isDailyLimitReached ? s.dailyLimitReachedCaps : s.submitReportCaps),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w900,

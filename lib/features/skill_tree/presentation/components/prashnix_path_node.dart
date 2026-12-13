@@ -150,7 +150,7 @@ class _PrashnixPathNodeState extends State<PrashnixPathNode> {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Duolingo Iconic Top-Edge Gloss Highlight
+                    // Prashnix Iconic Top-Edge Gloss Highlight
                     if (widget.type != PrashnixNodeType.locked)
                       Positioned(
                         top: 6,

@@ -1,19 +1,21 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 
-class OfflineWrapper extends StatefulWidget {
+class OfflineWrapper extends ConsumerStatefulWidget {
   final Widget child;
 
   const OfflineWrapper({super.key, required this.child});
 
   @override
-  State<OfflineWrapper> createState() => _OfflineWrapperState();
+  ConsumerState<OfflineWrapper> createState() => _OfflineWrapperState();
 }
 
-class _OfflineWrapperState extends State<OfflineWrapper> {
+class _OfflineWrapperState extends ConsumerState<OfflineWrapper> {
   bool _isOffline = false;
   late StreamSubscription<List<ConnectivityResult>> _connectivitySubscription;
 
@@ -47,6 +49,8 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
+
     return Stack(
       children: [
         widget.child,
@@ -80,10 +84,10 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
                         const SizedBox(height: 32),
                         
                         // Clear Message
-                        const Text(
-                          "No Internet Connection",
+                        Text(
+                          s.noInternetTitle,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,
@@ -93,10 +97,10 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
                         
                         const SizedBox(height: 16),
                         
-                        const Text(
-                          "Prashnix needs an active internet connection to sync your progress, update the leaderboard, and fetch new questions.\n\nPlease connect to Wi-Fi or mobile data to continue learning.",
+                        Text(
+                          s.noInternetDesc,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 15,
                             height: 1.45,
                             fontWeight: FontWeight.w400,
@@ -114,10 +118,10 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: AppColors.border),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              SizedBox(
+                              const SizedBox(
                                 width: 16,
                                 height: 16,
                                 child: CircularProgressIndicator(
@@ -125,10 +129,10 @@ class _OfflineWrapperState extends State<OfflineWrapper> {
                                   strokeWidth: 2,
                                 ),
                               ),
-                              SizedBox(width: 12),
+                              const SizedBox(width: 12),
                               Text(
-                                "Waiting for connection...",
-                                style: TextStyle(
+                                s.waitingForConnection,
+                                style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                   color: AppColors.textPrimary,

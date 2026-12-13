@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/state/user_state.dart';
 import 'settings_screen.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -56,11 +57,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         .replaceAll(RegExp(r'[\r\n\t]+'), ' ')
         .trim();
 
+    final s = ref.read(appStringsProvider);
     if (trimmedUsername.isEmpty) {
       HapticFeedback.lightImpact();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Username cannot be empty.'),
+        SnackBar(
+          content: Text(s.usernameEmptyErr),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -70,8 +72,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (trimmedUsername.length < 3) {
       HapticFeedback.lightImpact();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Username must be at least 3 characters.'),
+        SnackBar(
+          content: Text(s.usernameShortErr),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -81,8 +83,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (trimmedUsername.length > 25) {
       HapticFeedback.lightImpact();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Username cannot exceed 25 characters.'),
+        SnackBar(
+          content: Text(s.usernameLongErr),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -98,11 +100,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Row(
+        content: Row(
           children: [
-            Icon(Icons.check_circle_rounded, color: Colors.white),
-            SizedBox(width: 8),
-            Expanded(child: Text('Profile updated successfully!')),
+            const Icon(Icons.check_circle_rounded, color: Colors.white),
+            const SizedBox(width: 8),
+            Expanded(child: Text(s.profileUpdatedSnack)),
           ],
         ),
         backgroundColor: AppColors.primaryGreen,
@@ -116,10 +118,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     return Scaffold(
       backgroundColor: const Color(0xFF0F1115),
       appBar: AppBar(
-        title: Text('Edit Profile', style: AppTextStyles.h2.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: Text(s.editProfileTitle, style: AppTextStyles.h2.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -166,7 +169,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Choose Avatar', style: AppTextStyles.h3.copyWith(color: Colors.white)).animate().fade().slideX(),
+                  Text(s.chooseAvatar, style: AppTextStyles.h3.copyWith(color: Colors.white)).animate().fade().slideX(),
                   const SizedBox(height: 16),
                   
                   // Avatar Grid (Glassmorphism)
@@ -237,17 +240,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   
                   const SizedBox(height: 32),
                   
-                  Text('Username', style: AppTextStyles.h3.copyWith(color: Colors.white)).animate().fade(delay: 300.ms),
+                  Text(s.usernameLabel, style: AppTextStyles.h3.copyWith(color: Colors.white)).animate().fade(delay: 300.ms),
                   const SizedBox(height: 12),
                   _buildGlassTextField(
                     controller: _usernameController,
-                    hint: 'Enter your username',
+                    hint: s.enterUsernameHint,
                     icon: Icons.person_rounded,
                   ).animate().fade(delay: 400.ms).slideY(begin: 0.1),
                   
                   const SizedBox(height: 24),
 
-                  Text('District', style: AppTextStyles.h3.copyWith(color: Colors.white)).animate().fade(delay: 500.ms),
+                  Text(s.districtLabel, style: AppTextStyles.h3.copyWith(color: Colors.white)).animate().fade(delay: 500.ms),
                   const SizedBox(height: 12),
                   _buildGlassDropdown().animate().fade(delay: 600.ms).slideY(begin: 0.1),
                   
@@ -267,7 +270,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       ),
                       child: Center(
                         child: Text(
-                          'SAVE PROFILE',
+                          s.saveProfileCaps,
                           style: AppTextStyles.h2.copyWith(color: AppColors.deepTealNavy, fontWeight: FontWeight.bold),
                         ),
                       ),

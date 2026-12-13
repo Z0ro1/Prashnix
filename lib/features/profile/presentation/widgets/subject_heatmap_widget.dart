@@ -10,6 +10,7 @@ import '../providers/subject_analytics_provider.dart';
 import '../providers/settings_provider.dart';
 import '../../data/repositories/analytics_repository.dart';
 import '../screens/retry_sprint_screen.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class SubjectHeatmapWidget extends ConsumerStatefulWidget {
   const SubjectHeatmapWidget({super.key});
@@ -44,10 +45,11 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
 
     if (!context.mounted) return;
 
+    final s = ref.read(appStringsProvider);
     if (drillQuestions.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${subject.formattedSubjectName} चे पुरेसे प्रश्न उपलब्ध नाहीत.'),
+          content: Text(s.insufficientQuestionsMsg(s.localizeSubject(subject.formattedSubjectName))),
           backgroundColor: AppColors.stepOrange,
           behavior: SnackBarBehavior.floating,
         ),
@@ -67,6 +69,7 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     final state = ref.watch(subjectAnalyticsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
@@ -104,7 +107,7 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
                 const Icon(Icons.analytics_rounded, color: PrashnixColors.green, size: 22),
                 const SizedBox(width: 8),
                 Text(
-                  'विषयनिहाय पकड व अचूकता',
+                  s.subjectMasteryHeading,
                   style: AppTextStyles.h2.copyWith(
                     color: textColor,
                     fontSize: 18,
@@ -114,7 +117,7 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
               ],
             ),
             Text(
-              '${summary.subjectStats.length} विषय',
+              s.subjectsCountLabel(summary.subjectStats.length),
               style: AppTextStyles.bodySmall.copyWith(color: mutedColor),
             ),
           ],
@@ -136,6 +139,7 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
     Color textColor,
     Color mutedColor,
   ) {
+    final s = ref.watch(appStringsProvider);
     final pct = summary.overallAccuracyPct;
     final Color gaugeColor = pct >= 80.0
         ? PrashnixColors.green
@@ -162,7 +166,7 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'एकूण तयारी अचूकता',
+                    s.overallAccuracyTitle,
                     style: AppTextStyles.bodySmall.copyWith(
                       color: mutedColor,
                       fontWeight: FontWeight.w700,
@@ -184,8 +188,8 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
                       const SizedBox(width: 8),
                       Text(
                         pct >= 80.0
-                            ? 'उत्कृष्ट प्रगती 🔥'
-                            : (pct >= 60.0 ? 'चांगली तयारी 👍' : 'सराव वाढवा ⚠️'),
+                            ? s.excellentProgress
+                            : (pct >= 60.0 ? s.goodPrep : s.practiceMore),
                         style: AppTextStyles.body.copyWith(
                           color: gaugeColor,
                           fontWeight: FontWeight.bold,
@@ -226,9 +230,9 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildMiniMetric('सोडवले', '${summary.totalAttempts}', Icons.quiz_outlined, isDark, textColor, mutedColor),
-              _buildMiniMetric('बरोबर', '${summary.totalCorrect}', Icons.check_circle_rounded, isDark, PrashnixColors.green, mutedColor),
-              _buildMiniMetric('चुका', '${summary.totalIncorrect}', Icons.cancel_rounded, isDark, PrashnixColors.red, mutedColor),
+              _buildMiniMetric(s.solvedMetric, '${summary.totalAttempts}', Icons.quiz_outlined, isDark, textColor, mutedColor),
+              _buildMiniMetric(s.correctMetric, '${summary.totalCorrect}', Icons.check_circle_rounded, isDark, PrashnixColors.green, mutedColor),
+              _buildMiniMetric(s.mistakesMetric, '${summary.totalIncorrect}', Icons.cancel_rounded, isDark, PrashnixColors.red, mutedColor),
             ],
           ),
         ],
@@ -282,6 +286,7 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
     Color textColor,
     Color mutedColor,
   ) {
+    final s = ref.watch(appStringsProvider);
     final Color badgeColor;
     final IconData statusIcon;
 
@@ -343,7 +348,7 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              subject.formattedSubjectName,
+                              s.localizeSubject(subject.formattedSubjectName),
                               style: AppTextStyles.h3.copyWith(
                                 color: textColor,
                                 fontSize: 16,
@@ -371,7 +376,7 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
                           Icon(statusIcon, color: badgeColor, size: 14),
                           const SizedBox(width: 4),
                           Text(
-                            subject.masteryLevel.labelMarathi,
+                            subject.masteryLevel.labelLocalized(s.isMarathi),
                             style: AppTextStyles.caption.copyWith(
                               color: badgeColor,
                               fontWeight: FontWeight.bold,
@@ -402,11 +407,11 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${subject.totalAttempts} सोडवले • ${subject.incorrectCount} चुका',
+                      s.attemptsAndWrong(subject.totalAttempts, subject.incorrectCount),
                       style: AppTextStyles.caption.copyWith(color: mutedColor),
                     ),
                     Text(
-                      '${subject.accuracyPct.toStringAsFixed(1)}% अचूकता',
+                      s.accuracyPercentLabel(subject.accuracyPct),
                       style: AppTextStyles.caption.copyWith(
                         color: badgeColor,
                         fontWeight: FontWeight.bold,
@@ -430,9 +435,9 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
                       ),
                       onPressed: () => _startTargetedDrill(context, subject),
                       icon: const Icon(Icons.bolt_rounded, size: 18),
-                      label: const Text(
-                        'या विषयाचा सराव करा (१० प्रश्न)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      label: Text(
+                        s.practiceThisSubjectBtn,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                     ),
                   ),
@@ -453,7 +458,7 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'उपघटक विश्लेषण (${subject.subtopics.length})',
+                      s.subtopicBreakdownLabel(subject.subtopics.length),
                       style: AppTextStyles.caption.copyWith(
                         color: mutedColor,
                         fontWeight: FontWeight.bold,
@@ -561,12 +566,12 @@ class _SubjectHeatmapWidgetState extends ConsumerState<SubjectHeatmapWidget> {
             ),
             const SizedBox(height: 20),
             Text(
-              'अजून पुरेसा डेटा नाही',
+              ref.watch(appStringsProvider).noAnalyticsYetTitle,
               style: AppTextStyles.h2.copyWith(color: textColor, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             Text(
-              'दैनिक धडे, टेस्ट किंवा चुकांचा सराव करा. तुमचे मजबूत व कच्चे विषय येथे आपोआप वर्गीकृत होतील!',
+              ref.watch(appStringsProvider).noAnalyticsYetDesc,
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(color: mutedColor, height: 1.5),
             ),

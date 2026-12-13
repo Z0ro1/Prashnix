@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -8,6 +9,7 @@ import '../../../../core/theme/text_styles.dart';
 import '../../../../core/models/question_model.dart';
 import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../providers/saved_questions_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class SavedQuestionsScreen extends ConsumerWidget {
   const SavedQuestionsScreen({super.key});
@@ -15,6 +17,7 @@ class SavedQuestionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final savedQuestionsAsync = ref.watch(savedQuestionsProvider);
+    final s = ref.watch(appStringsProvider);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
@@ -24,7 +27,7 @@ class SavedQuestionsScreen extends ConsumerWidget {
       backgroundColor: bgColor,
       appBar: AppBar(
         title: Text(
-          'Saved Questions',
+          s.savedQuestionsTitle,
           style: AppTextStyles.h2.copyWith(
             color: textColor,
             fontWeight: FontWeight.bold,
@@ -35,8 +38,22 @@ class SavedQuestionsScreen extends ConsumerWidget {
         centerTitle: true,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
-          onPressed: () => Navigator.pop(context),
+          tooltip: s.back,
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/home');
+            }
+          },
         ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.home_rounded, color: textColor),
+            tooltip: s.homeTooltip,
+            onPressed: () => context.go('/home'),
+          ),
+        ],
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -80,7 +97,7 @@ class SavedQuestionsScreen extends ConsumerWidget {
                   child: Container(
                     height: MediaQuery.of(context).size.height * 0.7,
                     alignment: Alignment.center,
-                    child: Text('Error: $error', style: AppTextStyles.body.copyWith(color: AppColors.error)),
+                    child: Text(s.errorWithDetails(error), style: AppTextStyles.body.copyWith(color: AppColors.error)),
                   ),
                 ),
               ),
@@ -90,51 +107,57 @@ class SavedQuestionsScreen extends ConsumerWidget {
   }
 
   Widget _buildEmptyState() {
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
-      child: Container(
-        height: 500,
-        alignment: Alignment.center,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF1E293B),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 2))
-                ],
-              ),
-              child: const Icon(Icons.bookmark_border_rounded, size: 64, color: Color(0xFFF59E0B)),
-            ).animate().fade(duration: 300.ms, curve: Curves.easeOut),
-            const SizedBox(height: 32),
-            Text(
-              'No saved questions yet.',
-              style: AppTextStyles.h2.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-            ).animate().fade(delay: 200.ms).slideY(begin: 0.2),
-            const SizedBox(height: 12),
-            Text(
-              'Tap the bookmark icon during a quiz\nto save questions here.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: Colors.white54, height: 1.5),
-            ).animate().fade(delay: 300.ms).slideY(begin: 0.2),
-            const SizedBox(height: 16),
-            Text(
-              'Pull down to reload',
-              style: AppTextStyles.caption.copyWith(color: Colors.white38),
+    return Consumer(
+      builder: (context, ref, _) {
+        final s = ref.watch(appStringsProvider);
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          child: Container(
+            height: 500,
+            alignment: Alignment.center,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF1E293B),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 2))
+                    ],
+                  ),
+                  child: const Icon(Icons.bookmark_border_rounded, size: 64, color: Color(0xFFF59E0B)),
+                ).animate().fade(duration: 300.ms, curve: Curves.easeOut),
+                const SizedBox(height: 32),
+                Text(
+                  s.noSavedQuestions,
+                  style: AppTextStyles.h2.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                ).animate().fade(delay: 200.ms).slideY(begin: 0.2),
+                const SizedBox(height: 12),
+                Text(
+                  s.savedQuestionsEmptyHint,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body.copyWith(color: Colors.white54, height: 1.5),
+                ).animate().fade(delay: 300.ms).slideY(begin: 0.2),
+                const SizedBox(height: 16),
+                Text(
+                  s.pullDownReloadSimple,
+                  style: AppTextStyles.caption.copyWith(color: Colors.white38),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
   Widget _buildQuestionCard(BuildContext context, WidgetRef ref, QuestionModel question) {
+    final s = ref.watch(appStringsProvider);
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
@@ -171,7 +194,7 @@ class SavedQuestionsScreen extends ConsumerWidget {
                             backgroundColor: const Color(0xFF1F2937),
                             duration: const Duration(seconds: 2),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            content: const Text('Question removed from bookmarks'),
+                            content: Text(s.bookmarkRemovedSnack),
                           ),
                         );
                       }
@@ -205,7 +228,7 @@ class SavedQuestionsScreen extends ConsumerWidget {
                           backgroundColor: const Color(0xFF1F2937),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           duration: const Duration(seconds: 2),
-                          content: Text('Question ID #${question.displayCode} copied!'),
+                          content: Text(s.questionIdCopied(question.displayCode)),
                         ),
                       );
                     },

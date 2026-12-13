@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:prashnix/core/config/supabase_config.dart';
 import 'package:prashnix/core/state/user_state.dart';
 import 'package:prashnix/core/theme/app_colors.dart';
+import 'package:prashnix/core/theme/app_typography.dart';
 import 'package:prashnix/core/widgets/component_error_boundary.dart';
 import 'package:prashnix/features/community/domain/models/community_item_model.dart';
 import 'package:prashnix/features/community/domain/models/community_message_model.dart';
@@ -323,7 +324,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   Text(
                     'Police Community',
                     style: TextStyle(
-                      fontFamily: 'Prashnix Sans',
+                      fontFamily: AppTypography.displayFont,
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                       color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
@@ -575,7 +576,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   Text(
                     'No messages yet',
                     style: TextStyle(
-                      fontFamily: 'Prashnix Sans',
+                      fontFamily: AppTypography.displayFont,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
@@ -734,7 +735,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       child: Text(
                         msg.username,
                         style: TextStyle(
-                          fontFamily: 'Prashnix Sans',
+                          fontFamily: AppTypography.displayFont,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                           color: tierColor,
@@ -1199,7 +1200,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     Text(
                       item.title,
                       style: TextStyle(
-                        fontFamily: 'Prashnix Sans',
+                        fontFamily: AppTypography.displayFont,
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                         color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
@@ -1336,7 +1337,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       Text(
                         'No community posts yet',
                         style: TextStyle(
-                          fontFamily: 'Prashnix Sans',
+                          fontFamily: AppTypography.displayFont,
                           fontWeight: FontWeight.bold,
                           color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),
                           fontSize: 16,
@@ -1538,7 +1539,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                           Text(
                             tip.title,
                             style: TextStyle(
-                              fontFamily: 'Prashnix Sans',
+                              fontFamily: AppTypography.displayFont,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
                               color: isDark ? AppColors.textPrimaryDark : const Color(0xFF0F172A),

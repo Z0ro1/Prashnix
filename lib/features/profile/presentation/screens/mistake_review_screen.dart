@@ -7,10 +7,12 @@ import '../../../../core/models/question_model.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/state/user_state.dart';
+import '../../../../core/widgets/prashnix_3d_action_button.dart';
 import '../../../skill_tree/data/repositories/sync_service.dart';
 import '../../../skill_tree/presentation/theme/prashnix_colors.dart';
 import '../providers/mistake_provider.dart';
 import '../providers/settings_provider.dart';
+import '../../../../core/l10n/app_strings.dart';
 import '../widgets/mistake_card.dart';
 import 'retry_sprint_screen.dart';
 
@@ -79,6 +81,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
     final state = ref.watch(mistakeProvider);
     final notifier = ref.read(mistakeProvider.notifier);
     final userState = ref.watch(userStoreProvider);
+    final s = ref.watch(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final sprintCount = state.filteredMistakes.length > 5 ? 5 : state.filteredMistakes.length;
@@ -111,7 +114,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Mistake Bank',
+                  s.mistakeBank,
                   style: AppTextStyles.h2.copyWith(
                     color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
                     fontSize: 19,
@@ -119,7 +122,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
                   ),
                 ),
                 Text(
-                  !state.isLoading ? '${state.mistakes.length} चुका दुरुस्त करा' : 'डेटा लोड होत आहे...',
+                  !state.isLoading ? s.mistakesToFix(state.mistakes.length) : s.loadingData,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -199,6 +202,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
                                   final count = filter == 'All'
                                       ? state.mistakes.length
                                       : state.mistakes.where((m) => m.question.formattedSubject == filter).length;
+                                  final displayFilter = filter == 'All' ? s.allLabel : s.localizeSubject(filter);
 
                                   return GestureDetector(
                                     onTap: () {
@@ -224,7 +228,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
                                         ),
                                       ),
                                       child: Text(
-                                        '$filter ($count)',
+                                        '$displayFilter ($count)',
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           color: isActive
@@ -262,27 +266,16 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
                       ],
                     ),
 
-                    // Docked 3D Duolingo Action Button (Above Floating Nav Bar)
+                    // Docked 3D Prashnix Action Button (Above Floating Nav Bar)
                     if (state.filteredMistakes.isNotEmpty)
                       Positioned(
                         bottom: 12, // Sits cleanly above the floating navbar
                         left: 20,
                         right: 20,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.12),
-                                blurRadius: 16,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: _Prashnix3DButton(
-                            text: 'QUICK SPRINT ($sprintCount MISTAKES)',
-                            icon: Icons.bolt_rounded,
-                            onTap: () => _startSprint(count: 5),
-                          ),
+                        child: Prashnix3DActionButton(
+                          text: s.quickSprintCaps(sprintCount),
+                          icon: Icons.bolt_rounded,
+                          onTap: () => _startSprint(count: 5),
                         ),
                       ),
                   ],
@@ -293,6 +286,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
       child: SingleChildScrollView(
@@ -312,7 +306,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
              .scale(begin: const Offset(1, 1), end: const Offset(1.05, 1.05), duration: 2.seconds),
             const SizedBox(height: 24),
             Text(
-              'Flawless!',
+              s.flawlessTitle,
               style: AppTextStyles.h1.copyWith(
                 color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
                 fontWeight: FontWeight.w800,
@@ -320,7 +314,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              "You have zero pending mistakes.\nKeep up the perfect streak!",
+              s.flawlessSubtitle,
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(
                 color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
@@ -329,94 +323,9 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              "Pull down to refresh",
+              s.pullDownRefresh,
               style: AppTextStyles.caption.copyWith(
                 color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Prashnix3DButton extends StatefulWidget {
-  final VoidCallback onTap;
-  final String text;
-  final IconData icon;
-
-  const _Prashnix3DButton({
-    required this.onTap,
-    required this.text,
-    required this.icon,
-  });
-
-  @override
-  State<_Prashnix3DButton> createState() => _Prashnix3DButtonState();
-}
-
-class _Prashnix3DButtonState extends State<_Prashnix3DButton> {
-  bool _isPressed = false;
-  static const double _bevel = 4.0;
-  static const double _height = 54.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final topOffset = _isPressed ? _bevel : 0.0;
-
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) {
-        setState(() => _isPressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _isPressed = false),
-      child: SizedBox(
-        height: _height + _bevel,
-        child: Stack(
-          children: [
-            // Bottom 3D shadow bevel
-            Positioned(
-              top: _bevel,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: PrashnixColors.greenDarkBevel,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-              ),
-            ),
-            // Top interactive face
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 60),
-              top: topOffset,
-              left: 0,
-              right: 0,
-              bottom: _bevel - topOffset,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: PrashnixColors.green,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(widget.icon, color: Colors.white, size: 22),
-                    const SizedBox(width: 8),
-                    Text(
-                      widget.text,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14.5,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ],

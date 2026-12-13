@@ -13,6 +13,7 @@ import '../../../auth/data/repositories/auth_repository.dart';
 import 'package:prashnix/features/skill_tree/data/repositories/sync_service.dart';
 import 'package:prashnix/features/skill_tree/presentation/providers/skill_tree_provider.dart';
 import '../../../../core/services/crashlytics_service.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -21,6 +22,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
+    final s = ref.watch(appStringsProvider);
     
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
@@ -29,11 +31,29 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        title: Text('Settings', style: AppTypography.headlineMedium.copyWith(color: textColor)),
+        title: Text(s.settingsTitle, style: AppTypography.headlineMedium.copyWith(color: textColor)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: textColor),
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
+          tooltip: s.back,
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/home');
+            }
+          },
+        ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.home_rounded, color: textColor, size: 24),
+            tooltip: s.homeTooltip,
+            onPressed: () => context.go('/home'),
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -42,13 +62,13 @@ class SettingsScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildSectionTitle('Preferences', context).animate().fade().slideX(),
+              _buildSectionTitle(s.preferencesSection, context).animate().fade().slideX(),
               const SizedBox(height: 12),
               _buildSettingsCard(
                 context,
                 children: [
                   _buildSwitchTile(
-                    'Dark Mode', 
+                    s.darkMode, 
                     Icons.dark_mode_rounded, 
                     settings.darkMode, 
                     (val) => notifier.toggleDarkMode(val),
@@ -56,7 +76,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildSwitchTile(
-                    'Sound Effects', 
+                    s.soundEffects, 
                     Icons.volume_up_rounded, 
                     settings.soundEnabled, 
                     (val) => notifier.toggleSound(val),
@@ -64,7 +84,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildSwitchTile(
-                    'Haptic Feedback', 
+                    s.hapticFeedback, 
                     Icons.vibration_rounded, 
                     settings.hapticsEnabled, 
                     (val) => notifier.toggleHaptics(val),
@@ -72,11 +92,11 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildListTile(
-                    'App Language / भाषा',
+                    s.appLanguageTitle,
                     Icons.translate_rounded,
                     textColor,
                     context,
-                    subtitle: settings.appLanguage == 'mr' ? 'मराठी (Marathi)' : 'English',
+                    subtitle: s.appLanguageSubtitle,
                     onTap: () {
                       HapticFeedback.lightImpact();
                       final newLang = settings.appLanguage == 'mr' ? 'en' : 'mr';
@@ -88,13 +108,13 @@ class SettingsScreen extends ConsumerWidget {
               
               const SizedBox(height: 32),
               
-              _buildSectionTitle('Notifications', context).animate().fade(delay: 200.ms).slideX(),
+              _buildSectionTitle(s.notificationsSection, context).animate().fade(delay: 200.ms).slideX(),
               const SizedBox(height: 12),
               _buildSettingsCard(
                 context,
                 children: [
                   _buildSwitchTile(
-                    'Daily Reminders', 
+                    s.dailyReminders, 
                     Icons.notifications_active_rounded, 
                     settings.notificationsEnabled, 
                     (val) => notifier.toggleNotifications(val),
@@ -105,17 +125,17 @@ class SettingsScreen extends ConsumerWidget {
               
               const SizedBox(height: 32),
               
-              _buildSectionTitle('Cloud Backup & Sync', context).animate().fade(delay: 350.ms).slideX(),
+              _buildSectionTitle(s.cloudBackupSection, context).animate().fade(delay: 350.ms).slideX(),
               const SizedBox(height: 12),
               _buildSettingsCard(
                 context,
                 children: [
                   _buildListTile(
-                    'Backup Progress to Cloud',
+                    s.backupProgressTitle,
                     Icons.cloud_upload_rounded,
                     AppColors.primaryGreen,
                     context,
-                    subtitle: 'Save XP, Streaks, Lessons & Tests',
+                    subtitle: s.backupProgressSubtitle,
                     onTap: () async {
                       HapticFeedback.mediumImpact();
                       final scaffold = ScaffoldMessenger.of(context);
@@ -123,8 +143,8 @@ class SettingsScreen extends ConsumerWidget {
                       scaffold.showSnackBar(
                         SnackBar(
                           content: Text(success
-                              ? '✅ Progress backed up to cloud! Reinstalling will keep where you left.'
-                              : 'Cloud sync updated.'),
+                              ? s.backupSuccessSnack
+                              : s.cloudSyncUpdated),
                           backgroundColor: const Color(0xFF10B981),
                         ),
                       );
@@ -132,11 +152,11 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildListTile(
-                    'Restore Cloud Progress',
+                    s.restoreProgressTitle,
                     Icons.cloud_download_rounded,
                     AppColors.blue,
                     context,
-                    subtitle: 'Restore latest saved progress',
+                    subtitle: s.restoreProgressSubtitle,
                     onTap: () async {
                       HapticFeedback.mediumImpact();
                       final scaffold = ScaffoldMessenger.of(context);
@@ -147,8 +167,8 @@ class SettingsScreen extends ConsumerWidget {
                       scaffold.showSnackBar(
                         SnackBar(
                           content: Text(success
-                              ? '✅ Latest progress restored from cloud!'
-                              : 'Progress is already up to date.'),
+                              ? s.restoreSuccessSnack
+                              : s.progressUpToDate),
                           backgroundColor: const Color(0xFF3B82F6),
                         ),
                       );
@@ -159,17 +179,17 @@ class SettingsScreen extends ConsumerWidget {
 
               const SizedBox(height: 32),
               
-              _buildSectionTitle('Support & Feedback', context).animate().fade(delay: 450.ms).slideX(),
+              _buildSectionTitle(s.supportSection, context).animate().fade(delay: 450.ms).slideX(),
               const SizedBox(height: 12),
               _buildSettingsCard(
                 context,
                 children: [
                   _buildListTile(
-                    'Report a Question',
+                    s.reportQuestionTitle,
                     Icons.flag_rounded,
                     AppColors.red,
                     context,
-                    subtitle: 'Found an error or wrong answer in a question?',
+                    subtitle: s.reportQuestionSubtitle,
                     onTap: () {
                       HapticFeedback.lightImpact();
                       context.push('/report_question');
@@ -177,35 +197,35 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildListTile(
-                    'Report a Bug / Feedback',
+                    s.reportBugTitle,
                     Icons.bug_report_rounded,
                     textColor,
                     context,
-                    subtitle: 'Encountered a bug or have an idea to improve?',
+                    subtitle: s.reportBugSubtitle,
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      _showBugReportFeedbackSheet(context);
+                      _showBugReportFeedbackSheet(context, s);
                     },
                   ),
                   _buildDivider(context),
                   _buildListTile(
-                    'Help Center',
+                    s.helpCenterTitle,
                     Icons.help_outline_rounded,
                     textColor,
                     context,
-                    subtitle: 'FAQ, rules, learning guide & support',
+                    subtitle: s.helpCenterSubtitle,
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      _showHelpCenterModal(context);
+                      _showHelpCenterModal(context, s);
                     },
                   ),
                   _buildDivider(context),
                   _buildListTile(
-                    'App Tour / ॲप गाईड (इन्स्पेक्टर शिंदे)',
+                    s.appTourTitle,
                     Icons.explore_rounded,
                     const Color(0xFF58CC02),
                     context,
-                    subtitle: 'Re-watch the guided tour by Inspector Shinde',
+                    subtitle: s.appTourSubtitle,
                     onTap: () {
                       HapticFeedback.lightImpact();
                       context.push('/walkthrough');
@@ -213,14 +233,14 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildListTile(
-                    'Test Firebase Crashlytics',
+                    s.testCrashlyticsTitle,
                     Icons.bug_report_outlined,
                     AppColors.orange,
                     context,
-                    subtitle: 'Trigger a test crash or error to verify reporting',
+                    subtitle: s.testCrashlyticsSubtitle,
                     onTap: () {
                       HapticFeedback.heavyImpact();
-                      _showTestCrashConfirmationDialog(context);
+                      _showTestCrashConfirmationDialog(context, s);
                     },
                   ),
                 ],
@@ -228,17 +248,17 @@ class SettingsScreen extends ConsumerWidget {
               
               const SizedBox(height: 32),
 
-              _buildSectionTitle('Legal & Compliance', context).animate().fade(delay: 520.ms).slideX(),
+              _buildSectionTitle(s.legalSection, context).animate().fade(delay: 520.ms).slideX(),
               const SizedBox(height: 12),
               _buildSettingsCard(
                 context,
                 children: [
                   _buildListTile(
-                    'Non-Government Disclaimer',
+                    s.disclaimerTitle,
                     Icons.gavel_rounded,
                     const Color(0xFFEF4444),
                     context,
-                    subtitle: 'Independent platform transparency notice',
+                    subtitle: s.disclaimerSubtitle,
                     onTap: () {
                       HapticFeedback.lightImpact();
                       context.push('/disclaimer');
@@ -246,11 +266,11 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildListTile(
-                    'Privacy Policy',
+                    s.privacyTitle,
                     Icons.security_rounded,
                     const Color(0xFF3B82F6),
                     context,
-                    subtitle: 'How your learning data and account are protected',
+                    subtitle: s.privacySubtitle,
                     onTap: () {
                       HapticFeedback.lightImpact();
                       context.push('/privacy');
@@ -258,11 +278,11 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildListTile(
-                    'Terms & Conditions',
+                    s.termsTitle,
                     Icons.description_rounded,
                     const Color(0xFF10B981),
                     context,
-                    subtitle: 'Rules of fair play, learning, and usage',
+                    subtitle: s.termsSubtitle,
                     onTap: () {
                       HapticFeedback.lightImpact();
                       context.push('/terms');
@@ -270,11 +290,11 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildListTile(
-                    'Open Source Licenses',
+                    s.licensesTitle,
                     Icons.code_rounded,
                     const Color(0xFF8B5CF6),
                     context,
-                    subtitle: 'Third-party open source software acknowledgments',
+                    subtitle: s.licensesSubtitle,
                     onTap: () {
                       HapticFeedback.lightImpact();
                       showLicensePage(
@@ -290,24 +310,24 @@ class SettingsScreen extends ConsumerWidget {
               
               const SizedBox(height: 32),
               
-              _buildSectionTitle('Account', context).animate().fade(delay: 550.ms).slideX(),
+              _buildSectionTitle(s.accountSection, context).animate().fade(delay: 550.ms).slideX(),
               const SizedBox(height: 12),
               _buildSettingsCard(
                 context,
                 children: [
                   _buildListTile(
-                    'Log Out',
+                    s.logOut,
                     Icons.logout_rounded,
                     AppColors.warning,
                     context,
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      _showLogoutConfirmationDialog(context);
+                      _showLogoutConfirmationDialog(context, s);
                     },
                   ),
                   _buildDivider(context),
-                  _buildListTile('Delete Account', Icons.delete_forever_rounded, AppColors.error, context, onTap: () {
-                    _showDeleteAccountDialog(context, ref);
+                  _buildListTile(s.deleteAccount, Icons.delete_forever_rounded, AppColors.error, context, onTap: () {
+                    _showDeleteAccountDialog(context, ref, s);
                   }),
                 ],
               ).animate().fade(delay: 700.ms).slideY(begin: 0.1),
@@ -324,7 +344,7 @@ class SettingsScreen extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'Powered by Crexst Technologies',
+                        s.poweredBy,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.labelMedium.copyWith(
                           color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
@@ -441,7 +461,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
+  void _showDeleteAccountDialog(BuildContext context, WidgetRef ref, AppStrings s) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
@@ -471,10 +491,10 @@ class SettingsScreen extends ConsumerWidget {
                 child: const Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 48),
               ),
               const SizedBox(height: 24),
-              Text('Delete Account?', style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold)),
+              Text(s.deleteAccountConfirmTitle, style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               Text(
-                'Are you sure you want to permanently delete your account? All your streak, XP, progress, saved questions, and data will be permanently wiped. This action cannot be undone.',
+                s.deleteAccountConfirmDesc,
                 style: AppTypography.bodyMedium.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight),
                 textAlign: TextAlign.center,
               ),
@@ -484,7 +504,7 @@ class SettingsScreen extends ConsumerWidget {
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: Text('CANCEL', style: AppTypography.labelLarge.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight)),
+                      child: Text(s.cancelCaps, style: AppTypography.labelLarge.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight)),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -518,7 +538,7 @@ class SettingsScreen extends ConsumerWidget {
                                   children: [
                                     const CircularProgressIndicator(color: AppColors.error),
                                     const SizedBox(height: 16),
-                                    Text('Deleting account...', style: AppTypography.bodyMedium.copyWith(color: textColor)),
+                                    Text(s.deletingAccount, style: AppTypography.bodyMedium.copyWith(color: textColor)),
                                   ],
                                 ),
                               ),
@@ -539,7 +559,7 @@ class SettingsScreen extends ConsumerWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Your account and data have been permanently deleted.',
+                                  s.accountDeletedSnack,
                                   style: AppTypography.bodyMedium.copyWith(color: Colors.white),
                                 ),
                                 backgroundColor: AppColors.error,
@@ -554,7 +574,7 @@ class SettingsScreen extends ConsumerWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Failed to delete account: $e',
+                                  s.failedToDeleteAccount(e),
                                   style: AppTypography.bodyMedium.copyWith(color: Colors.white),
                                 ),
                                 backgroundColor: AppColors.error,
@@ -565,7 +585,7 @@ class SettingsScreen extends ConsumerWidget {
                           }
                         }
                       },
-                      child: Text('DELETE', style: AppTypography.labelLarge.copyWith(color: Colors.white)),
+                      child: Text(s.deleteCaps, style: AppTypography.labelLarge.copyWith(color: Colors.white)),
                     ),
                   ),
                 ],
@@ -577,7 +597,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showLogoutConfirmationDialog(BuildContext context) {
+  void _showLogoutConfirmationDialog(BuildContext context, AppStrings s) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
@@ -607,10 +627,10 @@ class SettingsScreen extends ConsumerWidget {
                 child: const Icon(Icons.logout_rounded, color: AppColors.warning, size: 40),
               ),
               const SizedBox(height: 20),
-              Text('Log Out?', style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold)),
+              Text(s.logoutConfirmTitle, style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               Text(
-                'Are you sure you want to log out? Your streak and progress are safely backed up in the cloud.',
+                s.logoutConfirmDesc,
                 style: AppTypography.bodyMedium.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight),
                 textAlign: TextAlign.center,
               ),
@@ -620,7 +640,7 @@ class SettingsScreen extends ConsumerWidget {
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: Text('CANCEL', style: AppTypography.labelLarge.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight)),
+                      child: Text(s.cancelCaps, style: AppTypography.labelLarge.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight)),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -638,7 +658,7 @@ class SettingsScreen extends ConsumerWidget {
                         await ProgressRepository().saveLocalState('is_onboarded', '0');
                         await SupabaseConfig.client.auth.signOut();
                       },
-                      child: const Text('LOG OUT', style: TextStyle(fontWeight: FontWeight.bold)),
+                      child: Text(s.logOutCaps, style: const TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],
@@ -650,28 +670,26 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showTestCrashConfirmationDialog(BuildContext context) {
+  void _showTestCrashConfirmationDialog(BuildContext context, AppStrings s) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppColors.orange, size: 28),
-            SizedBox(width: 10),
-            Expanded(child: Text('Test Crashlytics', style: TextStyle(fontWeight: FontWeight.bold))),
+            const Icon(Icons.warning_amber_rounded, color: AppColors.orange, size: 28),
+            const SizedBox(width: 10),
+            Expanded(child: Text(s.testCrashlyticsHeading, style: const TextStyle(fontWeight: FontWeight.bold))),
           ],
         ),
-        content: const Text(
-          'Choose a test action to verify Firebase Crashlytics reporting in the Firebase Console:\n\n'
-          '• Record Non-Fatal: Logs an error without terminating the app.\n'
-          '• Force Crash (Fatal): Calls FirebaseCrashlytics.instance.crash() which forcefully aborts the process.',
-          style: TextStyle(fontSize: 14, height: 1.4),
+        content: Text(
+          s.testCrashlyticsBody,
+          style: const TextStyle(fontSize: 14, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(s.cancel),
           ),
           OutlinedButton(
             onPressed: () async {
@@ -679,14 +697,14 @@ class SettingsScreen extends ConsumerWidget {
               await CrashlyticsService().testNonFatalError();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Non-fatal test error recorded to Firebase Crashlytics!'),
-                    backgroundColor: Color(0xFF58CC02),
+                  SnackBar(
+                    content: Text(s.nonFatalRecordedSnack),
+                    backgroundColor: const Color(0xFF58CC02),
                   ),
                 );
               }
             },
-            child: const Text('Log Non-Fatal'),
+            child: Text(s.logNonFatal),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -697,22 +715,23 @@ class SettingsScreen extends ConsumerWidget {
               Navigator.pop(ctx);
               CrashlyticsService().testCrash();
             },
-            child: const Text('Force Crash'),
+            child: Text(s.forceCrash),
           ),
         ],
       ),
     );
   }
 
-  void _showBugReportFeedbackSheet(BuildContext context) {
+  void _showBugReportFeedbackSheet(BuildContext context, AppStrings s) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final mutedColor = isDark ? Colors.white70 : const Color(0xFF64748B);
 
     final textController = TextEditingController();
-    String selectedCategory = 'UI Bug';
-    final categories = ['UI Bug', 'Question / Content', 'App Crash', 'Performance', 'Feature Idea'];
+    const enCategories = ['UI Bug', 'Question / Content', 'App Crash', 'Performance', 'Feature Idea'];
+    final categories = s.bugCategories;
+    int selectedCategoryIdx = 0;
 
     showModalBottomSheet(
       context: context,
@@ -763,7 +782,7 @@ class SettingsScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Report a Bug or Feedback',
+                                s.bugSheetTitle,
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -772,7 +791,7 @@ class SettingsScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Help us polish Prashnix to perfection',
+                                s.bugSheetSubtitle,
                                 style: TextStyle(fontSize: 12, color: mutedColor),
                               ),
                             ],
@@ -782,20 +801,21 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Category',
+                      s.categoryLabel,
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textColor),
                     ),
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: categories.map((cat) {
-                        final isSelected = cat == selectedCategory;
+                      children: List.generate(categories.length, (idx) {
+                        final cat = categories[idx];
+                        final isSelected = idx == selectedCategoryIdx;
                         return ChoiceChip(
                           label: Text(cat),
                           selected: isSelected,
                           onSelected: (val) {
-                            if (val) setSheetState(() => selectedCategory = cat);
+                            if (val) setSheetState(() => selectedCategoryIdx = idx);
                           },
                           selectedColor: AppColors.skyBlue.withValues(alpha: 0.25),
                           backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
@@ -805,11 +825,11 @@ class SettingsScreen extends ConsumerWidget {
                             color: isSelected ? AppColors.skyBlue : textColor,
                           ),
                         );
-                      }).toList(),
+                      }),
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Description',
+                      s.descriptionLabel,
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textColor),
                     ),
                     const SizedBox(height: 8),
@@ -819,7 +839,7 @@ class SettingsScreen extends ConsumerWidget {
                       maxLength: 500,
                       style: TextStyle(color: textColor, fontSize: 14),
                       decoration: InputDecoration(
-                        hintText: 'Describe the issue or feedback with steps if applicable...',
+                        hintText: s.descriptionHint,
                         hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.black38, fontSize: 13),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
@@ -857,8 +877,8 @@ class SettingsScreen extends ConsumerWidget {
 
                         if (text.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Please enter a brief description before submitting.'),
+                            SnackBar(
+                              content: Text(s.enterDescFirst),
                               behavior: SnackBarBehavior.floating,
                             ),
                           );
@@ -876,7 +896,7 @@ class SettingsScreen extends ConsumerWidget {
                         try {
                           final user = SupabaseConfig.client.auth.currentUser;
                           await SupabaseConfig.client.from('user_feedback').insert({
-                            'category': selectedCategory,
+                            'category': enCategories[selectedCategoryIdx],
                             'message': text,
                             'user_id': user?.id,
                             'created_at': DateTime.now().toIso8601String(),
@@ -888,11 +908,11 @@ class SettingsScreen extends ConsumerWidget {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: const Row(
+                              content: Row(
                                 children: [
-                                  Icon(Icons.check_circle_rounded, color: Colors.white),
-                                  SizedBox(width: 8),
-                                  Expanded(child: Text('Thank you! Your feedback has been submitted.')),
+                                  const Icon(Icons.check_circle_rounded, color: Colors.white),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: Text(s.thankYouFeedback)),
                                 ],
                               ),
                               backgroundColor: AppColors.primaryGreen,
@@ -902,7 +922,7 @@ class SettingsScreen extends ConsumerWidget {
                           );
                         }
                       },
-                      child: const Text('SUBMIT FEEDBACK', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+                      child: Text(s.submitFeedbackCaps, style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.8)),
                     ),
                   ],
                 ),
@@ -914,38 +934,13 @@ class SettingsScreen extends ConsumerWidget {
     ).whenComplete(() => textController.dispose());
   }
 
-  void _showHelpCenterModal(BuildContext context) {
+  void _showHelpCenterModal(BuildContext context, AppStrings s) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final cardBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
 
-    final faqs = [
-      {
-        'q': '❤️ How does the Hearts system work?',
-        'a': 'Starting any lesson costs 2 Hearts. Hearts automatically regenerate 1 heart every 2 hours, or fully refill to 5/5 at midnight IST. You can also watch up to 4 rewarded video ads per day (+2 Hearts each) when your hearts drop below 5.',
-      },
-      {
-        'q': '🔥 How do Streaks and Streak Freezes work?',
-        'a': 'Complete at least 1 lesson every day before midnight to build your streak flame. You can equip up to 2 Streak Freezes from your Profile tab. A freeze automatically activates if you miss a day, protecting your hard-earned streak from resetting to zero.',
-      },
-      {
-        'q': '📝 What is the Weekly Championship Test?',
-        'a': 'Every week, the official 100-mark timed mock exam goes live in the Tests tab. It simulates the real Police Bharti exam conditions with negative marking and instant district leaderboard ranking.',
-      },
-      {
-        'q': '🎯 What is the Mistake Bank?',
-        'a': 'Every question you answer incorrectly is automatically cataloged in your Mistake Bank. Use Quick Sprints to review and master your past mistakes.',
-      },
-      {
-        'q': '🏆 How do League Tiers work?',
-        'a': 'Earn XP by completing daily lessons and weekly tests. Candidates are grouped into Bronze, Silver, Gold, Platinum, Diamond, and Champion leagues. The top 5 performers in each tier get promoted weekly.',
-      },
-      {
-        'q': '📩 Contact Academic Support',
-        'a': 'Need help with questions, technical issues, or study guidance? Email our academic QA team at support@prashnix.in and we will respond within 24 hours.',
-      },
-    ];
+    final faqs = s.helpFaqs;
 
     showModalBottomSheet(
       context: context,
@@ -986,7 +981,7 @@ class SettingsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Help Center & FAQ',
+                        s.helpCenterModalTitle,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -995,7 +990,7 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Everything you need to master Prashnix',
+                        s.helpCenterModalSubtitle,
                         style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : const Color(0xFF64748B)),
                       ),
                     ],
@@ -1065,7 +1060,7 @@ class SettingsScreen extends ConsumerWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: () => Navigator.pop(bottomSheetContext),
-                child: const Text('CLOSE', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(s.closeCaps, style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
           ],

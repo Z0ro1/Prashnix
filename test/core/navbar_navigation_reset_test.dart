@@ -3,6 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prashnix/core/navigation/app_router.dart';
 import 'package:prashnix/features/community/presentation/widgets/user_profile_bottom_sheet.dart';
+import 'package:prashnix/features/profile/presentation/providers/settings_provider.dart';
+
+class _EnSettingsNotifier extends SettingsNotifier {
+  @override
+  SettingsState build() => const SettingsState(appLanguage: 'en');
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +32,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(() => _EnSettingsNotifier()),
+        ],
         child: MaterialApp(
           home: Scaffold(
             body: Builder(
@@ -58,9 +67,9 @@ void main() {
 
     // Verify cadet name and details are rendered
     expect(find.text('Cadet Ramesh Patil'), findsOneWidget);
-    expect(find.text('SILVER LEAGUE'), findsOneWidget);
+    expect(find.text('Silver League'), findsOneWidget);
     expect(find.text('14 Days'), findsOneWidget);
     expect(find.text('1850 XP'), findsOneWidget);
-    expect(find.text('88%'), findsNWidgets(2));
+    expect(find.text('88%'), findsOneWidget);
   });
 }

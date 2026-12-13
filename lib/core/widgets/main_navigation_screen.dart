@@ -6,6 +6,7 @@ import '../../features/profile/presentation/providers/settings_provider.dart';
 import '../../features/gamification/presentation/providers/streak_provider.dart';
 import '../../features/gamification/presentation/providers/heart_economy_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../l10n/app_strings.dart';
 import '../state/user_state.dart';
 import '../../features/skill_tree/data/repositories/sync_service.dart';
 import 'package:go_router/go_router.dart';
@@ -77,6 +78,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> wit
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final s = ref.watch(appStringsProvider);
     
     return Scaffold(
       backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
@@ -105,11 +107,11 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> wit
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildNavItem(Icons.home_rounded, 'Home', 0, context),
-                _buildNavItem(Icons.auto_stories_rounded, 'Mistakes', 1, context),
-                _buildNavItem(Icons.emoji_events_rounded, 'League', 2, context),
-                _buildNavItem(Icons.assignment_turned_in_rounded, 'Weekly Test', 3, context),
-                _buildNavItem(Icons.person_rounded, 'Profile', 4, context),
+                _buildNavItem(Icons.home_rounded, s.navHome, 0, context),
+                _buildNavItem(Icons.auto_stories_rounded, s.navMistakes, 1, context),
+                _buildNavItem(Icons.emoji_events_rounded, s.navLeague, 2, context),
+                _buildNavItem(Icons.assignment_turned_in_rounded, s.navWeeklyTest, 3, context),
+                _buildNavItem(Icons.person_rounded, s.navProfile, 4, context),
               ],
             ),
           ),

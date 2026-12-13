@@ -4,6 +4,8 @@ import '../../../../core/config/supabase_config.dart';
 import '../../../../core/models/question_model.dart';
 import '../../../../core/models/weekly_test_model.dart';
 import 'question_repository.dart';
+import '../../../profile/data/repositories/progress_repository.dart';
+import '../../../../core/l10n/app_strings.dart';
 
 class WeeklyTestRepository {
   final QuestionRepository _questionRepo;
@@ -101,9 +103,14 @@ class WeeklyTestRepository {
                 ? DateTime.tryParse(meta['scheduled_date']) ?? DateTime.now()
                 : DateTime.now();
 
+            final lang = (await ProgressRepository().getLocalState('app_language')) ?? 'mr';
+            final s = AppStrings.fromCode(lang);
+            final rawNodeTitle = node['title']?.toString() ??
+                s.t('Weekly 100-Question Mock Championship', 'साप्ताहिक महासराव १०० प्रश्न चाचणी');
+
             return WeeklyTestModel(
               id: node['id'],
-              title: node['title'] ?? 'साप्ताहिक महासराव १०० प्रश्न चाचणी',
+              title: s.localizeCurriculumText(rawNodeTitle, fallbackEn: 'Weekly 100-Question Mock Championship'),
               examType: nodeExam,
               scheduledDate: scheduled,
               startTime: meta['start_time'],
@@ -132,9 +139,14 @@ class WeeklyTestRepository {
         var nextSunday = now.add(Duration(days: daysToAdd));
         nextSunday = DateTime(nextSunday.year, nextSunday.month, nextSunday.day, 12, 0, 0);
 
+        final lang = (await ProgressRepository().getLocalState('app_language')) ?? 'mr';
+        final s = AppStrings.fromCode(lang);
         return WeeklyTestModel(
           id: 'local_weekly_test_${(examType ?? 'Police Bharti').replaceAll(' ', '_')}_${nextSunday.year}_${nextSunday.month}_${nextSunday.day}',
-          title: 'महाराष्ट्र पोलीस भरती १००-प्रश्न साप्ताहिक चाचणी',
+          title: s.t(
+            'Maharashtra Police Bharti 100-Question Weekly Test',
+            'महाराष्ट्र पोलीस भरती १००-प्रश्न साप्ताहिक चाचणी',
+          ),
           examType: examType ?? 'Police Bharti',
           scheduledDate: nextSunday,
           startTime: '12:00',

@@ -2,7 +2,7 @@ class DbConstants {
   DbConstants._();
 
   static const String databaseName = 'spardha_questions.db';
-  static const int databaseVersion = 9;
+  static const int databaseVersion = 10;
 
   // Table Names
   static const String tableQuestions = 'questions';
@@ -27,7 +27,8 @@ class DbConstants {
       correct_option TEXT NOT NULL,
       explanation TEXT,
       pyq_year INTEGER,
-      district_tag TEXT
+      district_tag TEXT,
+      difficulty_level INTEGER DEFAULT 3
     )
   ''';
 
