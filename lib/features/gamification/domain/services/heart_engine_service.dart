@@ -153,4 +153,11 @@ class HeartEngineService {
     }
     return 0;
   }
+
+  /// Formats [date] (defaults to now) as 'YYYY-MM-DD' in IST.
+  String getIstDateString([DateTime? date]) {
+    if (!_tzInitialized) _initTz();
+    final istTime = tz.TZDateTime.from((date ?? DateTime.now()).toUtc(), _istLocation);
+    return '${istTime.year}-${istTime.month.toString().padLeft(2, '0')}-${istTime.day.toString().padLeft(2, '0')}';
+  }
 }

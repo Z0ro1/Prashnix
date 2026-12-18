@@ -142,6 +142,23 @@ class AppStrings {
       ['पोलीस भरती PYQ प्रश्नपत्रिका', 'Police Bharti PYQ Papers'],
       ['संपूर्ण सराव चाचणी', 'Complete Practice Test'],
       ['संपूर्ण सराव', 'Complete Practice'],
+      ['सामान्य ज्ञान व राज्यशास्त्र', 'GK & Indian Polity'],
+      ['मराठी व्याकरण', 'Marathi Grammar'],
+      ['बुद्धिमत्ता चाचणी', 'Reasoning Ability'],
+      ['बुद्धिमत्ता', 'Reasoning'],
+      ['अंकगणित व बुद्धिमत्ता', 'Maths & Reasoning'],
+      ['अंकगणित', 'Mathematics'],
+      ['महाराष्ट्राचा इतिहास', 'Maharashtra History'],
+      ['महाराष्ट्राचा भूगोल', 'Maharashtra Geography'],
+      ['राज्यशास्त्र व प्रशासन', 'Polity & Governance'],
+      ['सामान्य ज्ञान', 'General Knowledge'],
+      ['राज्यशास्त्र', 'Indian Polity'],
+      ['सामान्य विज्ञान', 'General Science'],
+      ['चालू घडामोडी', 'Current Affairs'],
+      ['इतिहास', 'History'],
+      ['भूगोल', 'Geography'],
+      ['विज्ञान', 'Science'],
+      ['गणित', 'Mathematics'],
       ['प्रश्नपत्रिका', 'Question Paper'],
       ['पोलीस भरती', 'Police Bharti'],
       ['नागपूर शहर पोलीस', 'Nagpur City Police'],
@@ -153,10 +170,20 @@ class AppStrings {
       ['मध्यम काठिण्य पातळी सराव', 'Medium Difficulty Practice'],
       ['प्रगत प्रश्न व PYQ सराव', 'Advanced & PYQ Practice'],
       ['वेग व अचूकता महासराव', 'Speed & Accuracy Drill'],
+      ['संमिश्र महासराव (Boss)', 'Mixed 4-Subject Boss'],
+      ['संमिश्र महासराव', 'Mixed 4-Subject Boss'],
+      ['पायाभूत संच', 'Foundation Set'],
+      ['मध्यम सराव संच', 'Standard Practice Set'],
+      ['महासराव संच', 'Mastery Drill Set'],
+      ['महासराव', 'Mastery Drill'],
       ['नोड अंतिम उजळणी व परीक्षा', 'Final Revision & Test'],
       ['विशेष सराव चाचणी', 'Special Practice Test'],
       ['अंतिम कौशल्य सराव', 'Final Mastery Practice'],
       ['सराव भाग', 'Practice Part'],
+      ['संच', 'Set'],
+      ['पायाभूत', 'Foundation'],
+      ['सराव', 'Practice'],
+      ['भाग', 'Part'],
       ['चाचणी', 'Test'],
       ['पेपर', 'Paper'],
       ['पोलीस', 'Police'],
@@ -242,26 +269,26 @@ class AppStrings {
   String errorLoadingCurriculum(Object err) =>
       isMarathi ? 'अभ्यासक्रम लोड करताना त्रुटी: $err' : 'Error loading curriculum: $err';
 
-  String get mascotCompleted => t('Congrats! 🎉', 'अभिनंदन! 🎉');
-  String get mascotReady => t('Ready to practice? 🔥', 'तयार आहात का? 🔥');
+  String get mascotCompleted => t('Congrats!', 'अभिनंदन!');
+  String get mascotReady => t('Ready to practice?', 'तयार आहात का?');
   String lessonTooltip(int current, int total) =>
       isMarathi ? 'धडा $current / $total' : 'Lesson $current / $total';
   String get startPractice => t('Start Practice', 'सराव सुरू करा');
   String lessonNumberOfTotal(int current, int total) =>
       isMarathi ? 'धडा $current पैकी $total' : 'LESSON $current OF $total';
   String get activeNodeDesc => t(
-        'Complete questions to extend your streak shield and claim +25 XP! Cost: 2 ❤️.',
-        'तुमची स्ट्रीक टिकवण्यासाठी आणि +25 XP मिळवण्यासाठी प्रश्न सोडवा! खर्च: 2 ❤️.',
+        'Complete questions to extend your streak shield and claim +25 XP! Cost: 2 Hearts.',
+        'तुमची स्ट्रीक टिकवण्यासाठी आणि +25 XP मिळवण्यासाठी प्रश्न सोडवा! खर्च: २ हार्ट्स.',
       );
   String startLessonButton(int number) =>
-      isMarathi ? 'धडा $number सुरू करा (2 ❤️)' : 'START LESSON $number (2 ❤️)';
+      isMarathi ? 'धडा $number सुरू करा (२ हार्ट्स)' : 'START LESSON $number (2 Hearts)';
 
   String get practiceCompletedNodeCaps => t('PRACTICE COMPLETED NODE', 'पूर्ण झालेला घटक सराव');
   String get completedNodeDesc => t(
-        'You have completed all lessons in this node! You can practice again anytime to sharpen your skills. Cost: 2 ❤️.',
-        'तुम्ही या घटकातील सर्व धडे पूर्ण केले आहेत! अधिक सरावासाठी तुम्ही पुन्हा सराव करू शकता. खर्च: 2 ❤️.',
+        'You have completed all lessons in this node! You can practice again anytime to sharpen your skills. Cost: 2 Hearts.',
+        'तुम्ही या घटकातील सर्व धडे पूर्ण केले आहेत! अधिक सरावासाठी तुम्ही पुन्हा सराव करू शकता. खर्च: २ हार्ट्स.',
       );
-  String get practiceAgainButton => t('PRACTICE AGAIN (2 ❤️)', 'पुन्हा सराव करा (2 ❤️)');
+  String get practiceAgainButton => t('PRACTICE AGAIN (2 Hearts)', 'पुन्हा सराव करा (२ हार्ट्स)');
   String lockedNodeMessage(String title) => isMarathi
       ? '"$title" अनलॉक करण्यासाठी मागील धडे पूर्ण करा.'
       : 'Complete previous lessons to unlock "$title".';
@@ -282,8 +309,8 @@ class AppStrings {
   // ── Hearts / Streak / XP Modals ────────────────────────────────────────
   String get needHeartsTitle => t('Need 2 Hearts to Play!', 'खेळण्यासाठी २ हार्ट्स आवश्यक!');
   String needHeartsDesc(int hearts) => isMarathi
-      ? 'प्रत्येक धड्यासाठी २ हार्ट्स लागतात. तुमच्याकडे सध्या $hearts / 5 ❤️ आहेत.'
-      : 'Each lesson costs 2 hearts. You currently have $hearts / 5 ❤️.';
+      ? 'प्रत्येक धड्यासाठी २ हार्ट्स लागतात. तुमच्याकडे सध्या $hearts / 5 हार्ट्स आहेत.'
+      : 'Each lesson costs 2 hearts. You currently have $hearts / 5 hearts.';
   String dailyAdsCount(int used, int maxAds, int remaining) => isMarathi
       ? 'दैनिक जाहिराती: $used / $maxAds ($remaining शिल्लक)'
       : 'Daily Ads: $used / $maxAds ($remaining left)';
@@ -298,13 +325,13 @@ class AppStrings {
         'तुम्ही आजच्या सर्व ४ जाहिराती पाहिल्या आहेत.\nदर २ तासांनी १ हार्ट मिळतो किंवा मध्यरात्री पूर्ण भरतात.',
       );
   String get loadingAdCaps => t('LOADING AD...', 'जाहिरात लोड होत आहे...');
-  String get watchAdCaps => t('WATCH AD (+2 ❤️)', 'जाहिरात पहा (+2 ❤️)');
+  String get watchAdCaps => t('WATCH AD (+2 HEARTS)', 'जाहिरात पहा (+२ हार्ट्स)');
   String heartsEarnedSnack(int total) => isMarathi
-      ? '+2 हार्ट्स मिळाले! तुमच्याकडे आता $total ❤️ आहेत'
-      : '+2 Hearts Earned! You now have $total ❤️';
+      ? '+२ हार्ट्स मिळाले! तुमच्याकडे आता $total हार्ट्स आहेत'
+      : '+2 Hearts Earned! You now have $total hearts';
   String heartsClaimedSnack(int total) => isMarathi
-      ? '+2 हार्ट्स मिळाले! ($total ❤️)'
-      : '+2 Hearts Claimed! ($total ❤️)';
+      ? '+२ हार्ट्स मिळाले! ($total हार्ट्स)'
+      : '+2 Hearts Claimed! ($total hearts)';
   String get dailyLimitReachedShort => t('Daily limit reached (Max 4/day)', 'दैनिक मर्यादा संपली (कमाल ४/दिवस)');
   String get couldNotClaimHearts => t(
         'Could not claim hearts. Daily ad limit reached or hearts full.',
@@ -315,23 +342,23 @@ class AppStrings {
         'Each lesson costs 2 hearts. Hearts refill 1 per 2 hours (or fully at midnight IST). No hearts lost on wrong answers!',
         'प्रत्येक धड्यासाठी २ हार्ट्स लागतात. दर २ तासांनी १ हार्ट आपोआप मिळतो. चुकीच्या उत्तरावर हार्ट्स कमी होत नाहीत!',
       );
-  String get heartsFull => t('Hearts are full (5/5) ❤️', 'हार्ट्स पूर्ण भरले आहेत (5/5) ❤️');
+  String get heartsFull => t('Hearts are full (5/5)', 'हार्ट्स पूर्ण भरले आहेत (5/5)');
   String get refillOptionsAndPractice => t('REFILL OPTIONS & PRACTICE', 'रीफिल पर्याय व सराव');
 
   String streakDaysTitle(int count) => isMarathi ? '$count दिवसांची स्ट्रीक!' : '$count Day Streak!';
   String get streakDoneToday => t(
-        'Practiced today! Streak is safe! 🎉',
-        'आजचा सराव पूर्ण! स्ट्रीक सुरक्षित आहे! 🎉',
+        'Practiced today! Streak is safe!',
+        'आजचा सराव पूर्ण! स्ट्रीक सुरक्षित आहे!',
       );
   String get streakSavePrompt => t(
-        'Save your streak! Complete 1 lesson before 12:00 AM IST ⏳',
-        'स्ट्रीक वाचवा! १२:०० AM आधी १ धडा सोडवा ⏳',
+        'Save your streak! Complete 1 lesson before 12:00 AM IST',
+        'स्ट्रीक वाचवा! १२:०० AM आधी १ धडा सोडवा',
       );
   String streakFreezeCount(int freezes) => isMarathi ? 'स्ट्रीक फ्रीझ ($freezes / 2)' : 'Streak Freeze ($freezes / 2)';
   String get streakFreezeDesc => t('Protects your streak if you miss a day.', 'एखाद्या दिवशी सराव चुकल्यास स्ट्रीक सुरक्षित ठेवतो.');
   String get equipCaps => t('EQUIP', 'घ्या');
-  String get fullFreezeCaps => t('FULL ❄️', 'पूर्ण ❄️');
-  String get freezeEquippedSnack => t('+1 Streak Freeze Equipped! ❄️', '+1 स्ट्रीक फ्रीझ जोडला! ❄️');
+  String get fullFreezeCaps => t('FULL', 'पूर्ण');
+  String get freezeEquippedSnack => t('+1 Streak Freeze Equipped!', '+1 स्ट्रीक फ्रीझ जोडला!');
 
   String totalXpTitle(int xp) => isMarathi ? '$xp एकूण XP' : '$xp Total XP';
   String get xpModalDesc => t(
@@ -347,8 +374,8 @@ class AppStrings {
   String get viewLeagueLeaderboard => t('VIEW LEAGUE LEADERBOARD', 'लीग लीडरबोर्ड पहा');
 
   // ── Weekly Test Screen ─────────────────────────────────────────────────
-  String get liveNowBadge => t('🔴 LIVE NOW', '🔴 आता लाइव्ह');
-  String get championshipBadge => t('🏆 100-MARK CHAMPIONSHIP', '🏆 १००-गुणांची महास्पर्धा');
+  String get liveNowBadge => t('LIVE NOW', 'आता लाइव्ह');
+  String get championshipBadge => t('100-MARK CHAMPIONSHIP', '१००-गुणांची महास्पर्धा');
   String get sundayReminderSet => t('Sunday Exam Reminder Set!', 'रविवार परीक्षेची आठवण सेट केली!');
   String get sundayReminderSetDesc => t(
         'We will notify you on Sunday at 9:00 AM when the test opens.',
@@ -712,6 +739,9 @@ class AppStrings {
       );
 
   String get editProfileTitle => t('Edit Profile', 'प्रोफाइल संपादित करा');
+  String profileActivitySummary(int bestStreak, int activeDays) => isMarathi
+      ? 'सर्वोत्तम स्ट्रीक $bestStreak दिवस · $activeDays सक्रिय दिवस'
+      : 'Best streak ${bestStreak}d · $activeDays ${activeDays == 1 ? 'active day' : 'active days'}';
   String get chooseAvatar => t('Choose Avatar', 'अवतार निवडा');
   String get usernameLabel => t('Username', 'वापरकर्तानाव');
   String get enterUsernameHint => t('Enter your username', 'तुमचे नाव प्रविष्ट करा');
@@ -1104,7 +1134,153 @@ class AppStrings {
       isMarathi ? '$total पैकी $done' : '$done of $total';
   String unitMockGateTitle(int unitNumber) =>
       isMarathi ? 'घटक $unitNumber मॉक गेट' : 'Unit $unitNumber Mock Gate';
-  String unitPillHeading(int unitNumber, String title) =>
-      isMarathi ? 'घटक $unitNumber • $title' : 'Unit $unitNumber • $title';
-  String get masteredBadgeLabel => t('Done ★', 'पूर्ण ★');
+  String unitPillHeading(int unitNumber, String title) {
+    final cleaned = title
+        .replaceFirst(
+          RegExp(r'^\s*(?:Unit|घटक)\s*\d+\s*[•·\-–:\.]*\s*', caseSensitive: false),
+          '',
+        )
+        .trim();
+    final body = cleaned.isNotEmpty ? cleaned : title.trim();
+    return isMarathi ? 'घटक $unitNumber • $body' : 'Unit $unitNumber • $body';
+  }
+
+  String get masteredBadgeLabel => t('Done', 'पूर्ण');
+  String get completeNodeBadgeLabel => t('Complete Set', 'पूर्ण संच');
+  String get incompleteNodeBadgeLabel => t('Incomplete', 'अपूर्ण');
+  String incompleteNodeHint(int readyLessons) => isMarathi
+      ? 'अपूर्ण संच ($readyLessons/5 धडे तयार) • उर्वरित विषय लवकरच येतील'
+      : 'Incomplete set ($readyLessons/5 lessons ready) • more subjects coming soon';
+  String get completeNodeHint => isMarathi
+      ? 'सर्व ४ विषय व संमिश्र महासराव तयार'
+      : 'All 4 subjects + Mixed Boss ready';
+  String get lessonsInSetHeader => t('SUBJECTS IN THIS NODE', 'या टप्प्यातील विषय धडे');
+  String missingSubjectsLabel(String joined) =>
+      isMarathi ? 'लवकरच येत आहे: $joined' : 'Coming next: $joined';
+
+  String canonicalSlotSubjectName(int orderIndex) {
+    switch (orderIndex) {
+      case 1:
+        return t('Marathi Grammar', 'मराठी व्याकरण');
+      case 2:
+        return t('GK & Indian Polity', 'सामान्य ज्ञान व राज्यशास्त्र');
+      case 3:
+        return t('Mathematics', 'अंकगणित');
+      case 4:
+        return t('Reasoning Ability', 'बुद्धिमत्ता चाचणी');
+      default:
+        return t('Mixed 4-Subject Boss', 'संमिश्र महासराव (Boss)');
+    }
+  }
+
+  // ── Redesigned Weekly Arena, Timed Exam & Analytics ───────────────────
+  String get weeklyExamHeaderTitle => t('Weekly Arena', 'साप्ताहिक परीक्षा');
+  String get weeklyExamSubtitle => t(
+        'State Championship Timed Mock',
+        'राज्यस्तरीय वेळबद्ध महासराव परीक्षा',
+      );
+  String get openCategoryBadge => t('OPEN', 'सुरू');
+  String get comingSoonBadge => t('SOON', 'लवकरच');
+
+  String examCategoryLabel(String raw) {
+    switch (raw) {
+      case 'Police Bharti':
+        return t('Police Bharti', 'पोलीस भरती');
+      case 'MPSC Rajyaseva':
+        return t('MPSC Rajyaseva', 'MPSC राज्यसेवा');
+      case 'Combine Group B & C':
+        return t('Combine Gr. B & C', 'संयुक्त गट ब व क');
+      case 'Talathi Bharti':
+        return t('Talathi Bharti', 'तलाठी भरती');
+      default:
+        return isMarathi ? raw : (containsDevanagari(raw) ? 'Police Bharti' : raw);
+    }
+  }
+
+  String comingSoonSheetTitle(String exam) => isMarathi
+      ? '$exam — लवकरच येत आहे'
+      : '$exam — Coming Soon';
+
+  String comingSoonSheetDesc(String exam) => isMarathi
+      ? 'आम्ही सध्या $exam साठी अचूक मागील प्रश्नपत्रिका आणि विषयवार चाचण्या तयार करत आहोत. तोपर्यंत पोलीस भरती साप्ताहिक परीक्षा सुरू आहे!'
+      : 'We are preparing verified past papers and subject-balanced mock sets for $exam. Meanwhile, the Police Bharti weekly arena is open!';
+
+  String get comingSoonHighlights => t(
+        '100-Mark Timed Exams • Real Merit Rank • Verified Keys',
+        '१००-गुणांच्या वेळबद्ध चाचण्या • राज्यस्तरीय रँक • अचूक स्पष्टीकरण',
+      );
+  String get notifyWhenOpen => t('Notify me when this unlocks', 'सुरू झाल्यावर सूचना द्या');
+  String get notifyWaitlistJoined => t('Alert enabled for launch day', 'सुरू होताच सूचना दिली जाईल');
+  String waitlistSavedSnack(String exam) => isMarathi
+      ? '$exam सुरू झाल्यावर तुम्हाला सूचना मिळेल.'
+      : 'Reminder saved! We will alert you when $exam launches.';
+  String get continuePoliceBharti => t('CONTINUE POLICE BHARTI', 'पोलीस भरती सुरू ठेवा');
+
+  String get countdownDaysShort => t('DAYS', 'दिवस');
+  String get countdownHoursShort => t('HRS', 'तास');
+  String get countdownMinsShort => t('MIN', 'मिनिटे');
+  String get countdownSecsShort => t('SEC', 'सेकंद');
+  String get examWindowOpenTitle => t('Live Exam Window Open', 'परीक्षा विंडो सध्या सुरू आहे');
+  String examWindowClosesIn(String d) =>
+      isMarathi ? 'सत्र बंद होण्यास: $d' : 'Window closes in: $d';
+  String get rulesAndPatternTitle => t('Exam Pattern & Rules', 'परीक्षेचे नियम व आराखडा');
+  String get rulePositiveOnly => t(
+        '+1 mark per correct answer • No negative marking',
+        'प्रत्येक बरोबर उत्तरास +१ गुण • निगेटिव्ह मार्किंग नाही',
+      );
+  String get ruleAutoSubmit => t(
+        'Full exam timer auto-submits when time runs out',
+        'वेळ संपल्यास परीक्षा पेपर आपोआप सबमिट होतो',
+      );
+  String get ruleMarkReview => t(
+        'Flag tricky questions and jump via the Q-palette anytime',
+        'कठीण प्रश्न चिन्हांकित करून सूचीतून केव्हाही सोडवता येतात',
+      );
+  String questionsCountTag(int count) => isMarathi ? '$count प्रश्न' : '$count Qs';
+  String marksCountTag(int marks) => isMarathi ? '$marks गुण' : '$marks Marks';
+  String get viewLeaderboardShort => t('View State Standings', 'लीडरबोर्ड पहा');
+
+  // ── Timed Exam & Post-Test Analytics ──────────────────────────────────
+  String get quitExamTitle => t('Quit Timed Exam?', 'परीक्षेतून बाहेर पडायचे?');
+  String get quitExamDesc => t(
+        'Your unsaved exam attempt will be lost and weekly rewards will not be granted.',
+        'तुमचा चालू पेपर जतन होणार नाही आणि साप्ताहिक बक्षीस मिळणार नाही.',
+      );
+  String get submitExamTitle => t('Submit Weekly Exam?', 'चाचणी पेपर सबमिट करायचा?');
+  String submitExamDesc(int answered, int total, int flagged) => isMarathi
+      ? 'तुम्ही $total पैकी $answered प्रश्न सोडवले आहेत ($flagged पुनरावलोकनासाठी). आता सबमिट करायचे?'
+      : 'You answered $answered of $total questions ($flagged marked for review). Submit now?';
+  String get submitCaps => t('SUBMIT', 'सबमिट करा');
+  String get questionPaletteTitle => t('Question Navigator', 'प्रश्न सूची');
+  String get reviewFlagLabel => t('Mark Review', 'चिन्हांकित करा');
+  String get reviewedFlagLabel => t('Marked', 'चिन्हांकित');
+  String get clearChoiceLabel => t('Clear', 'निवड काढा');
+  String get prevQuestionLabel => t('Previous', 'मागील');
+  String get nextQuestionLabel => t('Next', 'पुढील');
+  String get answeredCountLabel => t('Answered', 'सोडवलेले');
+  String get remainingCountLabel => t('Unanswered', 'बाकी');
+  String get markedReviewLabel => t('Marked', 'चिन्हांकित');
+  String get examSubmittedTitle => t('Exam Completed!', 'चाचणी पूर्ण झाली!');
+  String get analyzingScoreSync => t(
+        'Grading paper & syncing weekly rewards...',
+        'पेपर तपासला जात आहे आणि बक्षिसे सिंक होत आहेत...',
+      );
+  String get finalScoreLabel => t('Final Score', 'अंतिम गुण');
+  String outOfTotalLabel(int total) => isMarathi ? '$total पैकी' : 'out of $total';
+  String get attemptedLabel => t('Attempted', 'सोडवलेले');
+  String get correctShortLabel => t('Correct', 'बरोबर');
+  String get incorrectShortLabel => t('Incorrect', 'चूक');
+  String get subjectBreakdownHeading => t('Subject Performance', 'विषयनिहाय कामगिरी');
+  String get rewardsUnlockedHeading => t('Rewards Earned', 'मिळालेली बक्षिसे');
+  String get weeklyXpBonusSub => t('Added to league score', 'लीग गुणांमध्ये जोडले');
+  String get heartsRestoredSub => t('5/5 hearts refilled', 'सर्व ५ हार्ट्स भरले');
+  String get reviewAnswerKeyHeading => t('Answer Key & Explanations', 'उत्तरतालिका व स्पष्टीकरण');
+  String get filterMistakesOnly => t('Wrong Only', 'फक्त चुका');
+  String get filterAllQuestions => t('All', 'सर्व');
+  String get backToWeeklyArena => t('BACK TO WEEKLY ARENA', 'साप्ताहिक मंचावर परत या');
+  String yourAnswerPrefix(String opt) => isMarathi ? 'तुमचे उत्तर: $opt' : 'Your answer: $opt';
+  String correctAnswerPrefix(String opt) => isMarathi ? 'बरोबर उत्तर: $opt' : 'Correct answer: $opt';
+  String get skippedAnswerLabel => t('Skipped', 'सोडवले नाही');
+  String get refreshStatsTooltip => t('Refresh stats', 'माहिती रिफ्रेश करा');
+  String get syncingStatsLabel => t('Syncing latest stats...', 'नवीन माहिती सिंक होत आहे...');
 }

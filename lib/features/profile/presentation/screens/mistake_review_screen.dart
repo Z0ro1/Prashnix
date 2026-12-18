@@ -8,7 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/state/user_state.dart';
 import '../../../../core/widgets/prashnix_3d_action_button.dart';
-import '../../../skill_tree/data/repositories/sync_service.dart';
+import '../../../../core/state/app_refresh_helper.dart';
 import '../../../skill_tree/presentation/theme/prashnix_colors.dart';
 import '../providers/mistake_provider.dart';
 import '../providers/settings_provider.dart';
@@ -167,11 +167,7 @@ class _MistakeReviewScreenState extends ConsumerState<MistakeReviewScreen> {
             if (ref.read(settingsProvider).hapticsEnabled) {
               HapticFeedback.mediumImpact();
             }
-            await Future.wait([
-              ref.read(userStoreProvider.notifier).refreshProfile(),
-              SyncService().pullProgress(),
-            ]);
-            await notifier.loadMistakes();
+            await refreshAllAppData(ref, refreshMistakesAndSaved: true);
           },
           color: PrashnixColors.green,
           backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,

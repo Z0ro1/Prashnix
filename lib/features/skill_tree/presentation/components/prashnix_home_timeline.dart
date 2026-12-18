@@ -588,16 +588,46 @@ class _PrashnixCheckpointTimelineRowState extends State<PrashnixCheckpointTimeli
                 ),
               ),
               const SizedBox(height: 7),
-              Text(
-                widget.strings.lessonsRatio(completedLessons, totalLessons),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: PrashnixTextStyles.bodyFont,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.textMutedDark : PrashnixColors.textSecondary,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.strings.lessonsRatio(completedLessons, totalLessons),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: PrashnixTextStyles.bodyFont,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.textMutedDark : PrashnixColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  if (widget.node.isIncomplete && !isCompleted) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: PrashnixColors.yellow.withValues(alpha: isDark ? 0.2 : 0.18),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: PrashnixColors.yellowShadow.withValues(alpha: 0.45),
+                          width: 1,
+                        ),
+                      ),
+                      child: Text(
+                        widget.strings.incompleteNodeBadgeLabel,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: PrashnixTextStyles.displayFont,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? PrashnixColors.yellow : const Color(0xFF926000),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               if (!isLocked) ...[
                 const SizedBox(height: 5),
@@ -651,7 +681,7 @@ class _PrashnixCheckpointTimelineRowState extends State<PrashnixCheckpointTimeli
 
     final iconData = isLocked
         ? Icons.lock_rounded
-        : _resolveSubjectIcon(widget.node.title, isCompleted: isCompleted);
+        : _resolveSubjectIcon(widget.node, isCompleted: isCompleted);
 
     final circle = GestureDetector(
       onTap: widget.onTap,
@@ -735,15 +765,26 @@ class _PrashnixCheckpointTimelineRowState extends State<PrashnixCheckpointTimeli
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: PrashnixColors.yellowShadow, width: 1.5),
               ),
-              child: Text(
-                widget.strings.mascotReady,
-                maxLines: 1,
-                style: const TextStyle(
-                  fontFamily: PrashnixTextStyles.displayFont,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF7A4E00),
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.local_fire_department_rounded,
+                    size: 13,
+                    color: Color(0xFFD97706),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    widget.strings.mascotReady,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontFamily: PrashnixTextStyles.displayFont,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF7A4E00),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -808,14 +849,25 @@ class _PrashnixCheckpointTimelineRowState extends State<PrashnixCheckpointTimeli
                 width: 1.2,
               ),
             ),
-            child: Text(
-              widget.strings.masteredBadgeLabel,
-              style: TextStyle(
-                fontFamily: PrashnixTextStyles.displayFont,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: isDark ? PrashnixColors.yellow : const Color(0xFF926000),
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.star_rounded,
+                  size: 13,
+                  color: isDark ? PrashnixColors.yellow : const Color(0xFF926000),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  widget.strings.masteredBadgeLabel,
+                  style: TextStyle(
+                    fontFamily: PrashnixTextStyles.displayFont,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? PrashnixColors.yellow : const Color(0xFF926000),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1009,7 +1061,10 @@ Color _darken(Color base, double amount) {
   return hsl.withLightness((hsl.lightness - amount).clamp(0.0, 1.0)).toColor();
 }
 
-IconData _resolveSubjectIcon(String rawTitle, {required bool isCompleted}) {
+IconData _resolveSubjectIcon(SkillNode node, {required bool isCompleted}) {
+  if (isCompleted) return Icons.check_rounded;
+  if (node.isIncomplete) return Icons.hourglass_bottom_rounded;
+  final rawTitle = node.title;
   final lower = rawTitle.toLowerCase();
   if (lower.contains('marathi') || rawTitle.contains('मराठी') || lower.contains('grammar')) {
     return Icons.menu_book_rounded;
@@ -1038,6 +1093,9 @@ IconData _resolveSubjectIcon(String rawTitle, {required bool isCompleted}) {
       rawTitle.contains('बुद्धिमत्ता')) {
     return Icons.psychology_rounded;
   }
-  return isCompleted ? Icons.check_rounded : Icons.star_rounded;
+  if (rawTitle.contains('संच') || lower.contains('set')) {
+    return Icons.auto_awesome_rounded;
+  }
+  return Icons.star_rounded;
 }
 

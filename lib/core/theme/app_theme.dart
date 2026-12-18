@@ -12,7 +12,7 @@ class AppTheme {
       fontFamily: AppTypography.bodyFont,
       fontFamilyFallback: AppTypography.fallbackFonts,
       colorScheme: const ColorScheme.light(
-        primary: AppColors.featherGreen,
+        primary: AppColors.prashnixGreen,
         secondary: AppColors.skyBlue,
         surface: AppColors.surfaceLight,
         error: AppColors.targetPink,
@@ -39,7 +39,7 @@ class AppTheme {
       fontFamily: AppTypography.bodyFont,
       fontFamilyFallback: AppTypography.fallbackFonts,
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.featherGreen,
+        primary: AppColors.prashnixGreen,
         secondary: AppColors.skyBlue,
         surface: AppColors.surfaceDark,
         error: AppColors.targetPink,

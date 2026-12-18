@@ -35,63 +35,79 @@ class PrashnixStatsBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(60);
+  Size get preferredSize => const Size.fromHeight(58);
 
   Widget _buildBrandBadge(bool isDark) {
+    final titleColor = isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary;
+    final subColor = isDark ? AppColors.textMutedDark : PrashnixColors.textSecondary;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: PrashnixColors.green,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: const [
-              BoxShadow(
-                color: PrashnixColors.greenDarkBevel,
-                offset: Offset(0, 2.5),
-                blurRadius: 0,
-              ),
-            ],
-          ),
-          child: const Icon(
-            Icons.shield_rounded,
-            color: Colors.white,
-            size: 18,
-          ),
-        ),
-        const SizedBox(width: 9),
         Flexible(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                leadingTitle!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: PrashnixTextStyles.displayFont,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  height: 1.05,
-                  color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
-                ),
-              ),
-              if (leadingSubtitle != null && leadingSubtitle!.trim().isNotEmpty)
-                Text(
-                  leadingSubtitle!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: PrashnixTextStyles.bodyFont,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    height: 1.15,
-                    color: isDark ? AppColors.textMutedDark : PrashnixColors.textSecondary,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Flexible(
+                    child: Text(
+                      leadingTitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: PrashnixTextStyles.displayFont,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.6,
+                        height: 1.0,
+                        color: titleColor,
+                      ),
+                    ),
                   ),
+                  const SizedBox(width: 3),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    margin: const EdgeInsets.only(bottom: 3),
+                    decoration: const BoxDecoration(
+                      color: PrashnixColors.green,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ),
+              if (leadingSubtitle != null && leadingSubtitle!.trim().isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.place_rounded,
+                      size: 11.5,
+                      color: PrashnixColors.greenDarkBevel,
+                    ),
+                    const SizedBox(width: 3),
+                    Flexible(
+                      child: Text(
+                        leadingSubtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: PrashnixTextStyles.bodyFont,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.1,
+                          color: subColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+              ],
             ],
           ),
         ),
@@ -100,27 +116,23 @@ class PrashnixStatsBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _buildFlagPill(BuildContext context, bool isDark) {
-    return GestureDetector(
+    final rawLabel = (languageFlag ?? 'Pune').replaceFirst('📍', '').trim();
+    return InkWell(
       onTap: () {
         HapticFeedback.selectionClick();
         PrashnixAudioService.playTap();
         onFlagTap?.call();
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDimDark : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isDark ? AppColors.borderDark : PrashnixColors.border,
-            width: 1.5,
-          ),
-        ),
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const Icon(Icons.place_rounded, size: 15, color: PrashnixColors.greenDarkBevel),
+            const SizedBox(width: 4),
             Text(
-              languageFlag ?? '📍 Pune',
+              rawLabel,
               style: TextStyle(
                 fontFamily: PrashnixTextStyles.displayFont,
                 fontSize: 14,
@@ -128,9 +140,9 @@ class PrashnixStatsBar extends StatelessWidget implements PreferredSizeWidget {
                 color: isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 2),
             Icon(
-              Icons.arrow_drop_down_rounded,
+              Icons.keyboard_arrow_down_rounded,
               color: isDark ? AppColors.textMutedDark : PrashnixColors.textSecondary,
               size: 18,
             ),
@@ -140,13 +152,10 @@ class PrashnixStatsBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _buildStatPill({
+  Widget _buildStatItem({
     required Widget icon,
     required String value,
-    required Color accentColor,
-    required Color lightBg,
     required TextStyle textStyle,
-    required bool isDark,
     required VoidCallback? onTap,
   }) {
     return InkWell(
@@ -154,22 +163,14 @@ class PrashnixStatsBar extends StatelessWidget implements PreferredSizeWidget {
         HapticFeedback.selectionClick();
         onTap?.call();
       },
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: isDark ? accentColor.withValues(alpha: 0.14) : lightBg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: accentColor.withValues(alpha: isDark ? 0.32 : 0.35),
-            width: 1.2,
-          ),
-        ),
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             icon,
-            const SizedBox(width: 5),
+            const SizedBox(width: 4),
             Text(
               value,
               style: textStyle,
@@ -183,47 +184,44 @@ class PrashnixStatsBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   List<Widget> _buildStatItems(bool isDark) {
+    final numColor = isDark ? AppColors.textPrimaryDark : PrashnixColors.textPrimary;
+    final numStyle = TextStyle(
+      fontFamily: PrashnixTextStyles.displayFont,
+      fontSize: 15,
+      fontWeight: FontWeight.w800,
+      color: numColor,
+    );
+
     return [
       // 1. Streak Flame Stat
-      _buildStatPill(
+      _buildStatItem(
         icon: const Icon(
           Icons.local_fire_department_rounded,
-          size: 18,
+          size: 20,
           color: PrashnixColors.orange,
         ),
         value: '$streakDays',
-        accentColor: PrashnixColors.orange,
-        lightBg: PrashnixColors.orangeLight.withValues(alpha: 0.55),
-        textStyle: PrashnixTextStyles.statStreak,
-        isDark: isDark,
+        textStyle: numStyle,
         onTap: onStreakTap ?? () => PrashnixAudioService.playStreakFlame(),
       ),
 
       // 2. XP Energy Lightning Stat
-      _buildStatPill(
-        icon: const XpLightningIcon(size: 16),
+      _buildStatItem(
+        icon: const XpLightningIcon(size: 18),
         value: '$gems',
-        accentColor: const Color(0xFFF59E0B),
-        lightBg: PrashnixColors.greenLight.withValues(alpha: 0.55),
-        textStyle: PrashnixTextStyles.statGems.copyWith(
-          color: PrashnixColors.greenDarkBevel,
-        ),
-        isDark: isDark,
+        textStyle: numStyle,
         onTap: onGemsTap ?? () => PrashnixAudioService.playGemsReward(),
       ),
 
       // 3. Heart Stat
-      _buildStatPill(
+      _buildStatItem(
         icon: const Icon(
           Icons.favorite_rounded,
-          size: 17,
+          size: 19,
           color: PrashnixColors.red,
         ),
         value: '$hearts',
-        accentColor: PrashnixColors.red,
-        lightBg: PrashnixColors.redLight.withValues(alpha: 0.65),
-        textStyle: PrashnixTextStyles.statHearts,
-        isDark: isDark,
+        textStyle: numStyle,
         onTap: onHeartsTap ?? () => PrashnixAudioService.playTap(),
       ),
     ];
@@ -233,7 +231,8 @@ class PrashnixStatsBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final barBg = isDark ? const Color(0xFF131F24) : Colors.white;
-    final borderCol = isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.08);
+    final borderCol = isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06);
+    final dividerCol = isDark ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.09);
     final showFlag = languageFlag != null && onFlagTap != null;
     final showBrand = !showFlag && leadingTitle != null && leadingTitle!.trim().isNotEmpty;
 
@@ -246,9 +245,9 @@ class PrashnixStatsBar extends StatelessWidget implements PreferredSizeWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             statItems[0],
-            const SizedBox(width: 8),
+            Container(width: 1, height: 15, color: dividerCol, margin: const EdgeInsets.symmetric(horizontal: 3)),
             statItems[1],
-            const SizedBox(width: 8),
+            Container(width: 1, height: 15, color: dividerCol, margin: const EdgeInsets.symmetric(horizontal: 3)),
             statItems[2],
           ],
         ),
@@ -260,8 +259,8 @@ class PrashnixStatsBar extends StatelessWidget implements PreferredSizeWidget {
       child: SafeArea(
         bottom: false,
         child: Container(
-          height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          height: 58,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: barBg,
             border: Border(

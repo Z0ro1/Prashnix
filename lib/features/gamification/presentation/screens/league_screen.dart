@@ -9,7 +9,7 @@ import '../../../../core/config/supabase_config.dart';
 import '../../../../core/state/user_state.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../leaderboard/presentation/providers/leaderboard_provider.dart';
-import '../../../skill_tree/data/repositories/sync_service.dart';
+import '../../../../core/state/app_refresh_helper.dart';
 import '../../domain/models/league_tier.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/district_selection_modal.dart';
@@ -333,8 +333,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> with SingleTickerPr
             HapticFeedback.mediumImpact();
             await Future.wait([
               notifier.refresh(),
-              ref.read(userStoreProvider.notifier).refreshProfile(),
-              SyncService().pullProgress(),
+              refreshAllAppData(ref),
             ]);
           },
           color: AppColors.primaryGreen,

@@ -345,6 +345,63 @@ class NotificationService {
     }
   }
 
+  /// Schedules a localized reminder for a specific weekly test start timestamp (IST).
+  /// Falls back cleanly to Sunday 09:00 AM if [scheduledAt] is in the past.
+  Future<void> scheduleWeeklyExamAt(DateTime scheduledAt, {String? customTitle}) async {
+    if (!_isInitialized) await initialize();
+
+    final enabled = await _areNotificationsEnabled();
+    if (!enabled) {
+      await cancelNotification(idSundayExam);
+      return;
+    }
+
+    try {
+      final location = tz.getLocation(_istTimezone);
+      final nowIst = tz.TZDateTime.now(location);
+      // Remind 15 minutes before the scheduled start time (or fallback if too close/past)
+      final reminderInstant = scheduledAt.subtract(const Duration(minutes: 15));
+      final targetTz = tz.TZDateTime.from(reminderInstant.toUtc(), location);
+
+      if (!targetTz.isAfter(nowIst)) {
+        await scheduleSundayExamNotification();
+        return;
+      }
+
+      const androidDetails = AndroidNotificationDetails(
+        channelExamsId,
+        'Weekly Exam Alerts',
+        channelDescription: 'Weekly mock test reminder alerts',
+        importance: Importance.high,
+        priority: Priority.high,
+        color: Color(0xFF58CC02),
+        icon: '@mipmap/launcher_icon',
+      );
+
+      const notificationDetails = NotificationDetails(
+        android: androidDetails,
+        iOS: DarwinNotificationDetails(sound: 'default'),
+      );
+
+      final lang = (await _progressRepo.getLocalState('app_language')) ?? 'mr';
+      final s = AppStrings.fromCode(lang);
+
+      await _notificationsPlugin.zonedSchedule(
+        id: idSundayExam,
+        title: customTitle?.trim().isNotEmpty == true ? customTitle! : s.notifExamTitle,
+        body: s.notifExamBody,
+        scheduledDate: targetTz,
+        notificationDetails: notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: '/weekly',
+      );
+
+      debugPrint('[NotificationService] Scheduled Weekly Exam reminder for $targetTz');
+    } catch (e) {
+      debugPrint('[NotificationService] Error scheduling weekly exam reminder: $e');
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // 4. IMMEDIATE UTILITY NOTIFICATION
   // ---------------------------------------------------------------------------

@@ -188,6 +188,12 @@ class StreakNotifier extends Notifier<StreakInfo> {
     }
   }
 
+  /// Reloads streak metadata cleanly from SQLite after a cloud sync / manual refresh.
+  Future<void> refreshFromStorage() async {
+    _initCompleter ??= Completer<void>();
+    await _loadStreakData();
+  }
+
   /// Records practice activity (completing a lesson or quiz).
   /// Automatically computes streak progression, IST date, and cloud sync.
   /// Returns `true` if this practice legitimately incremented the streak count.

@@ -58,12 +58,33 @@ void main() {
         s.localizeCurriculumText('महाराष्ट्र पोलीस भरती साप्ताहिक महासराव चाचणी #2'),
         s.localizeCurriculumText('पोलीस भरती PYQ प्रश्नपत्रिका', unitNumber: 1),
         s.localizeCurriculumText('काहीतरी नवीन मराठी धडा'),
+        s.localizeCurriculumText('पायाभूत संच 1'),
+        s.localizeCurriculumText('मध्यम सराव संच 2'),
+        s.localizeCurriculumText('महासराव संच 3'),
+        s.localizeCurriculumText('Lesson 5: संमिश्र महासराव (Boss)'),
+        s.completeNodeBadgeLabel,
+        s.incompleteNodeBadgeLabel,
+        s.completeNodeHint,
+        s.incompleteNodeHint(3),
+        s.lessonsInSetHeader,
+        s.missingSubjectsLabel('Reasoning'),
+        s.canonicalSlotSubjectName(1),
+        s.canonicalSlotSubjectName(5),
       ];
 
       for (final text in enSamples) {
         expect(AppStrings.containsDevanagari(text), isFalse, reason: 'Found Devanagari in "$text"');
       }
       expect(s.localizeSubject('मराठी व्याकरण'), equals('Marathi Grammar'));
+      expect(s.localizeCurriculumText('मराठी व्याकरण • भाग 1'), equals('Marathi Grammar • Part 1'));
+      expect(s.localizeCurriculumText('सामान्य ज्ञान व राज्यशास्त्र • भाग 2'), equals('GK & Indian Polity • Part 2'));
+      expect(s.localizeCurriculumText('अंकगणित • भाग 2'), equals('Mathematics • Part 2'));
+      expect(s.localizeCurriculumText('बुद्धिमत्ता चाचणी'), equals('Reasoning Ability'));
+      expect(s.localizeCurriculumText('पायाभूत संच 1'), equals('Foundation Set 1'));
+      expect(s.localizeCurriculumText('मध्यम सराव संच 2'), equals('Standard Practice Set 2'));
+      expect(s.localizeCurriculumText('महासराव संच 3'), equals('Mastery Drill Set 3'));
+      expect(s.localizeCurriculumText('Lesson 5: संमिश्र महासराव (Boss)'), equals('Lesson 5: Mixed 4-Subject Boss'));
+      expect(s.unitPillHeading(1, 'Unit 1 • Foundation (Beginner)'), equals('Unit 1 • Foundation (Beginner)'));
       expect(s.localizeCurriculumText('नागपूर शहर पोलीस पेपर'), contains('Nagpur'));
       expect(s.localizeCurriculumText('नागपूर शहर पोलीस पेपर'), contains('Police'));
     });

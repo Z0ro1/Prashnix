@@ -73,8 +73,8 @@ void main() {
       // Force valid username state via hack or mock?
       // Since state is read-only from outside, we can't easily force it without mocking.
       // But we can test Avatar and District selection state.
-      notifier.setAvatar('avatar_01');
-      expect(container.read(onboardingProvider).selectedAvatarId, 'avatar_01');
+      notifier.setAvatar('Shlok.webp');
+      expect(container.read(onboardingProvider).selectedAvatarId, 'Shlok.webp');
 
       notifier.setDistrict('Pune');
       expect(container.read(onboardingProvider).selectedDistrict, 'Pune');

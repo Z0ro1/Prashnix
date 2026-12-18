@@ -1,32 +1,20 @@
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 
-/// Audio service for Prashnix gamified sound effects.
+/// Haptic feedback helper for Prashnix UI interactions (bundled audio removed).
 class PrashnixAudioService {
-  static final AudioPlayer _player = AudioPlayer();
-
-  static Future<void> playSound(String soundName) async {
+  static Future<void> playSound(String _) async {
     try {
-      HapticFeedback.lightImpact();
-      await _player.stop();
-      await _player.play(AssetSource('audio/$soundName'));
-    } catch (_) {
-      // Audio playback fallback gracefully ignored if asset path is unconfigured
-    }
+      await HapticFeedback.lightImpact();
+    } catch (_) {}
   }
 
-  /// Node click sound
-  static Future<void> playTap() => playSound('tap_token_press_a_27.mp3');
+  static Future<void> playTap() => playSound('tap');
 
-  /// Star completion / active node chime
-  static Future<void> playStarChime() => playSound('star_chime.mp3');
+  static Future<void> playStarChime() => playSound('star');
 
-  /// Node completed chime
-  static Future<void> playNodeComplete() => playSound('node_complete.mp3');
+  static Future<void> playNodeComplete() => playSound('node_complete');
 
-  /// Gem / Chest reward audio
-  static Future<void> playGemsReward() => playSound('gems_large_reward_v9.mp3');
+  static Future<void> playGemsReward() => playSound('gems_reward');
 
-  /// Streak flame sound
-  static Future<void> playStreakFlame() => playSound('streak_classic_flame.mp3');
+  static Future<void> playStreakFlame() => playSound('streak_flame');
 }

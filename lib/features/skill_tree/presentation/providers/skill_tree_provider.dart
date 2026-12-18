@@ -11,6 +11,18 @@ part 'skill_tree_provider.g.dart';
 enum NodeStatus { locked, active, completed }
 enum NodeType { standard, milestone }
 
+class SkillLessonSummary {
+  final String id;
+  final String title;
+  final int orderIndex;
+
+  const SkillLessonSummary({
+    required this.id,
+    required this.title,
+    required this.orderIndex,
+  });
+}
+
 class SkillNode {
   final String id;
   final String title;
@@ -19,6 +31,8 @@ class SkillNode {
   final NodeType type;
   final int completedLessons;
   final int totalLessons;
+  final bool isIncomplete;
+  final List<SkillLessonSummary> lessons;
 
   SkillNode({
     required this.id,
@@ -28,6 +42,8 @@ class SkillNode {
     required this.type,
     this.completedLessons = 0,
     required this.totalLessons,
+    this.isIncomplete = false,
+    this.lessons = const [],
   });
 
   SkillNode copyWith({
@@ -38,6 +54,8 @@ class SkillNode {
     NodeType? type,
     int? completedLessons,
     int? totalLessons,
+    bool? isIncomplete,
+    List<SkillLessonSummary>? lessons,
   }) {
     return SkillNode(
       id: id ?? this.id,
@@ -47,6 +65,8 @@ class SkillNode {
       type: type ?? this.type,
       completedLessons: completedLessons ?? this.completedLessons,
       totalLessons: totalLessons ?? this.totalLessons,
+      isIncomplete: isIncomplete ?? this.isIncomplete,
+      lessons: lessons ?? this.lessons,
     );
   }
 }
@@ -181,41 +201,83 @@ class SkillTreeNotifier extends _$SkillTreeNotifier {
       }
     }
 
+    return buildVisibleSkillTreeUnits(
+      unitsData: unitsData,
+      nodesData: nodesData,
+      lessonsData: lessonsData,
+      allLocalStates: allLocalStates,
+    );
+  }
+
+  /// Builds learner-visible skill units containing ONLY Complete nodes (and units
+  /// that have at least one Complete learning node), hiding Incomplete staging nodes.
+  @visibleForTesting
+  static List<SkillUnit> buildVisibleSkillTreeUnits({
+    required List<dynamic> unitsData,
+    required List<dynamic> nodesData,
+    required List<dynamic> lessonsData,
+    required Map<String, String> allLocalStates,
+  }) {
     final units = <SkillUnit>[];
-    
-    // Group lessons by node_id to find total lessons per node
-    final Map<String, int> nodeTotalLessons = {};
+
+    // Group sorted lessons by node_id
+    final Map<String, List<SkillLessonSummary>> lessonsByNode = {};
     for (final lesson in lessonsData) {
-      final nodeId = lesson['node_id'] as String;
-      nodeTotalLessons[nodeId] = (nodeTotalLessons[nodeId] ?? 0) + 1;
+      final nodeId = lesson['node_id']?.toString();
+      final lessonId = lesson['id']?.toString();
+      if (nodeId == null || lessonId == null) continue;
+      final list = lessonsByNode.putIfAbsent(nodeId, () => []);
+      list.add(
+        SkillLessonSummary(
+          id: lessonId,
+          title: lesson['title']?.toString() ?? 'Lesson ${list.length + 1}',
+          orderIndex: (lesson['order_index'] as num?)?.toInt() ?? (list.length + 1),
+        ),
+      );
+    }
+    for (final list in lessonsByNode.values) {
+      list.sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
     }
 
     for (int u = 0; u < unitsData.length; u++) {
       final unitRow = unitsData[u];
       final unitId = unitRow['id'] as String;
-      final unitNodesData = nodesData.where((n) => n['unit_id'] == unitId).toList();
-      
+      final unitNodesData = nodesData
+          .where((n) =>
+              n['unit_id'] == unitId &&
+              (n['node_type']?.toString().toLowerCase() ?? '') != 'weekly_test')
+          .toList();
+
       final nodes = <SkillNode>[];
-      
+
       for (int i = 0; i < unitNodesData.length; i++) {
         final nodeRow = unitNodesData[i];
         final nodeId = nodeRow['id'] as String;
-        final isMilestone = nodeRow['node_type'] == 'milestone';
-        
+        final rawNodeType = (nodeRow['node_type']?.toString() ?? '').trim().toLowerCase();
+        final isMilestone = rawNodeType == 'milestone' || rawNodeType == 'reward';
+
+        final nodeLessons = lessonsByNode[nodeId] ?? const [];
+        final totalLessons = nodeLessons.isEmpty ? 1 : nodeLessons.length;
+        final isIncomplete =
+            rawNodeType == 'incomplete' || (!isMilestone && nodeLessons.length < 5);
+
+        // Hide incomplete staging nodes from learner view
+        if (!isMilestone && isIncomplete) {
+          continue;
+        }
+
         NodeStatus status;
-        
-        final totalLessons = nodeTotalLessons[nodeId] ?? 0;
         int completedLessons = 0;
-        
+
         // Instant in-memory map lookup (0ms vs individual SQLite query)
-        final savedLessonsStr = allLocalStates['progress_node_$nodeId'] ?? 
+        final savedLessonsStr = allLocalStates['progress_node_$nodeId'] ??
             allLocalStates['progress_$nodeId'];
-        final savedStatusStr = allLocalStates['status_node_$nodeId'] ?? 
+        final savedStatusStr = allLocalStates['status_node_$nodeId'] ??
             allLocalStates['status_$nodeId'];
 
         if (savedLessonsStr != null) {
-          completedLessons = int.tryParse(savedLessonsStr) ?? 0;
-          if (savedStatusStr == '1') {
+          completedLessons = (int.tryParse(savedLessonsStr) ?? 0).clamp(0, totalLessons);
+          if (savedStatusStr == '1' && completedLessons >= totalLessons) {
             status = NodeStatus.completed;
           } else if (completedLessons > 0) {
             status = NodeStatus.active;
@@ -223,60 +285,72 @@ class SkillTreeNotifier extends _$SkillTreeNotifier {
             status = NodeStatus.locked;
           }
         } else {
-           status = NodeStatus.locked;
+          status = NodeStatus.locked;
         }
 
         nodes.add(SkillNode(
           id: nodeId,
-          title: nodeRow['title'] ?? (isMilestone ? 'Unit Review' : 'Level ${i + 1}'),
+          title: nodeRow['title'] ?? (isMilestone ? 'Unit Review' : 'Level ${nodes.length + 1}'),
           icon: nodeRow['icon_name'] ?? 'star',
           status: status,
           type: isMilestone ? NodeType.milestone : NodeType.standard,
-          totalLessons: totalLessons == 0 ? 1 : totalLessons,
+          totalLessons: totalLessons,
           completedLessons: completedLessons,
+          isIncomplete: false,
+          lessons: nodeLessons,
         ));
       }
-      
+
+      // Skip units that have zero Complete learning nodes so learners never see empty unit banners
+      final hasCompleteLearningNode = nodes.any((n) => n.type != NodeType.milestone);
+      if (!hasCompleteLearningNode) {
+        continue;
+      }
+
+      final nextUnitNumber = units.length + 1;
       units.add(SkillUnit(
         id: unitId,
-        unitNumber: u + 1,
-        sectionNumber: (u ~/ 5) + 1,
-        title: unitRow['title'] ?? 'Unit ${u + 1}',
+        unitNumber: nextUnitNumber,
+        sectionNumber: ((nextUnitNumber - 1) ~/ 5) + 1,
+        title: unitRow['title'] ?? 'Unit $nextUnitNumber',
         colorHex: unitRow['theme_color'] ?? '#58CC02',
         nodes: nodes,
       ));
     }
-    
-    // Auto-unlock logic based on progress
+
+    // Auto-unlock logic based on visible Complete node progression
     bool foundActive = false;
     for (int u = 0; u < units.length; u++) {
-       for (int i = 0; i < units[u].nodes.length; i++) {
-          if (units[u].nodes[i].status == NodeStatus.active || units[u].nodes[i].status == NodeStatus.completed) {
-              foundActive = true;
-          }
-       }
+      for (int i = 0; i < units[u].nodes.length; i++) {
+        if (units[u].nodes[i].status == NodeStatus.active ||
+            units[u].nodes[i].status == NodeStatus.completed) {
+          foundActive = true;
+        }
+      }
     }
-    
-    // If nothing is active (e.g. brand new user), unlock the first node of the first unit
+
+    // If nothing is active (e.g. brand new user), unlock the first node of the first visible unit
     if (!foundActive && units.isNotEmpty && units[0].nodes.isNotEmpty) {
-       units[0].nodes[0] = units[0].nodes[0].copyWith(status: NodeStatus.active);
+      units[0].nodes[0] = units[0].nodes[0].copyWith(status: NodeStatus.active);
     } else {
-       // Loop to unlock the next node of the last completed node
-       for (int u = 0; u < units.length; u++) {
-         for (int i = 0; i < units[u].nodes.length; i++) {
-           if (units[u].nodes[i].status == NodeStatus.completed) {
-              if (i + 1 < units[u].nodes.length) {
-                 if (units[u].nodes[i+1].status == NodeStatus.locked) {
-                    units[u].nodes[i+1] = units[u].nodes[i+1].copyWith(status: NodeStatus.active);
-                 }
-              } else if (u + 1 < units.length && units[u+1].nodes.isNotEmpty) {
-                 if (units[u+1].nodes[0].status == NodeStatus.locked) {
-                    units[u+1].nodes[0] = units[u+1].nodes[0].copyWith(status: NodeStatus.active);
-                 }
+      // Unlock the next visible node after the last completed node
+      for (int u = 0; u < units.length; u++) {
+        for (int i = 0; i < units[u].nodes.length; i++) {
+          if (units[u].nodes[i].status == NodeStatus.completed) {
+            if (i + 1 < units[u].nodes.length) {
+              if (units[u].nodes[i + 1].status == NodeStatus.locked) {
+                units[u].nodes[i + 1] =
+                    units[u].nodes[i + 1].copyWith(status: NodeStatus.active);
               }
-           }
-         }
-       }
+            } else if (u + 1 < units.length && units[u + 1].nodes.isNotEmpty) {
+              if (units[u + 1].nodes[0].status == NodeStatus.locked) {
+                units[u + 1].nodes[0] =
+                    units[u + 1].nodes[0].copyWith(status: NodeStatus.active);
+              }
+            }
+          }
+        }
+      }
     }
 
     return units;

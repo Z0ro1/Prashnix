@@ -73,6 +73,13 @@ class QuestionRepository {
 
       if (response.isNotEmpty) {
         final batch = db.batch();
+        if (targetLessonId != null) {
+          batch.delete(
+            DbConstants.tableQuestions,
+            where: 'subtopic_tag = ?',
+            whereArgs: [targetLessonId],
+          );
+        }
 
         for (final row in response) {
           final rawContent = row['content'];

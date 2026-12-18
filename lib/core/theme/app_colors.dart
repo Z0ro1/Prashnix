@@ -81,9 +81,9 @@ class AppColors {
   // -----------------------------------------------------
   // Legacy mappings to prevent breaking compilation during refactor
   // -----------------------------------------------------
-  static const Color featherGreen = green;
-  static const Color featherGreenShadow = greenShadow;
-  static const Color featherGreenContainer = greenLight;
+  static const Color prashnixGreen = green;
+  static const Color prashnixGreenShadow = greenShadow;
+  static const Color prashnixGreenContainer = greenLight;
   static const Color skyBlue = blue;
   static const Color skyBlueShadow = blueShadow;
   static const Color skyBlueContainer = blueLight;

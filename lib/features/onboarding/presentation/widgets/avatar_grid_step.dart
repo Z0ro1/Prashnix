@@ -4,16 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../providers/onboarding_provider.dart';
+import '../../../gamification/presentation/widgets/user_avatar.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class AvatarGridStep extends ConsumerWidget {
   const AvatarGridStep({super.key});
 
-  final List<String> _avatars = const [
-    'Nami.jpg', 'brook.jpg', 'chopper.jpg', 
-    'frenky.jpg', 'luffy.jpg', 'robin.jpg', 
-    'sanji.jpg', 'ussop.jpg', 'zoro.jpg',
-  ];
+  List<String> get _avatars => UserAvatar.availableAvatars;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,9 +39,9 @@ class AvatarGridStep extends ConsumerWidget {
             child: GridView.builder(
               physics: const BouncingScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
+                crossAxisCount: 4,
+                crossAxisSpacing: 14,
+                mainAxisSpacing: 14,
               ),
               itemCount: _avatars.length,
               itemBuilder: (context, index) {
@@ -82,7 +79,7 @@ class AvatarGridStep extends ConsumerWidget {
                             ]
                           : [],
                       image: DecorationImage(
-                        image: AssetImage('assets/avatars/$avatarId'),
+                        image: AssetImage(UserAvatar.resolveAvatarPath(avatarId)),
                         fit: BoxFit.cover,
                       ),
                     ),

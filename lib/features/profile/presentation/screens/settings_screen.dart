@@ -76,14 +76,6 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   _buildDivider(context),
                   _buildSwitchTile(
-                    s.soundEffects, 
-                    Icons.volume_up_rounded, 
-                    settings.soundEnabled, 
-                    (val) => notifier.toggleSound(val),
-                    context,
-                  ),
-                  _buildDivider(context),
-                  _buildSwitchTile(
                     s.hapticFeedback, 
                     Icons.vibration_rounded, 
                     settings.hapticsEnabled, 

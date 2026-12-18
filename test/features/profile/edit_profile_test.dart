@@ -20,7 +20,7 @@ void main() {
     // Seed container with a non-Pune district
     container.read(userStoreProvider.notifier).setProfile(
       username: 'TestCop',
-      avatarId: 'luffy.jpg',
+      avatarId: 'Shlok.webp',
       selectedDistrict: 'Thane',
     );
 
@@ -61,7 +61,7 @@ void main() {
 
     container.read(userStoreProvider.notifier).setProfile(
       username: 'Cop123',
-      avatarId: 'luffy.jpg',
+      avatarId: 'Shlok.webp',
       selectedDistrict: 'Pune',
     );
 
@@ -102,7 +102,7 @@ void main() {
 
     container.read(userStoreProvider.notifier).setProfile(
       username: 'OldName',
-      avatarId: 'luffy.jpg',
+      avatarId: 'Shlok.webp',
       selectedDistrict: 'Pune',
     );
 

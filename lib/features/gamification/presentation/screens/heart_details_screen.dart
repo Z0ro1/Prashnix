@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../../../core/state/app_refresh_helper.dart';
 import '../../../../core/state/user_state.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -29,7 +30,7 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
   }
 
   Future<void> _loadAdCount() async {
-    await ref.read(heartEconomyProvider.notifier).checkAndApplyRegeneration();
+    await refreshAllAppData(ref);
     final count = await ref.read(heartEconomyProvider.notifier).getDailyHeartAdCount();
     if (mounted) {
       setState(() {
@@ -62,14 +63,21 @@ class _HeartDetailsScreenState extends ConsumerState<HeartDetailsScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: IconThemeData(color: textColor),
+        actions: [
+          IconButton(
+            tooltip: s.refreshStatsTooltip,
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              _loadAdCount();
+            },
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
           HapticFeedback.mediumImpact();
-          await Future.wait([
-            ref.read(userStoreProvider.notifier).refreshProfile(),
-            _loadAdCount(),
-          ]);
+          await _loadAdCount();
         },
         color: AppColors.bpmRed,
         backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,

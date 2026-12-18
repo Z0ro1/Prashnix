@@ -19,49 +19,71 @@ class UserAvatar extends StatelessWidget {
   });
 
   static const List<String> availableAvatars = [
-    'Nami.jpg',
-    'brook.jpg',
-    'chopper.jpg',
-    'frenky.jpg',
-    'luffy.jpg',
-    'robin.jpg',
-    'sanji.jpg',
-    'ussop.jpg',
-    'zoro.jpg',
+    'Aishwarya.webp',
+    'Ajit.webp',
+    'Anvi.webp',
+    'karan.webp',
+    'Kavya.webp',
+    'Nandini.webp',
+    'Omkar.webp',
+    'Shlok.webp',
   ];
 
-  static String resolveAvatarPath(String? rawId) {
+  static const String defaultAvatar = 'Shlok.webp';
+
+  static const Map<String, String> _numberedAvatarMap = {
+    '1': 'Shlok.webp',
+    '2': 'karan.webp',
+    '3': 'Ajit.webp',
+    '4': 'Aishwarya.webp',
+    '5': 'Anvi.webp',
+    '6': 'Kavya.webp',
+    '7': 'Omkar.webp',
+    '8': 'Nandini.webp',
+  };
+
+  /// Normalizes stored or legacy avatar identifiers to a valid filename in [availableAvatars].
+  static String normalizeAvatarId(String? rawId) {
     if (rawId == null || rawId.trim().isEmpty) {
-      return 'assets/avatars/luffy.jpg';
+      return defaultAvatar;
     }
 
-    final trimmed = rawId.trim();
-
-    // Already a full asset path
-    if (trimmed.startsWith('assets/')) {
-      return trimmed;
+    var candidate = rawId.trim();
+    if (candidate.startsWith('assets/avatars/')) {
+      candidate = candidate.substring('assets/avatars/'.length);
     }
 
-    // Direct match or case-insensitive match
+    final lower = candidate.toLowerCase();
+    final stem = lower.replaceFirst(RegExp(r'\.(webp|png|jpg|jpeg)$'), '');
+
     for (final file in availableAvatars) {
-      if (file.toLowerCase() == trimmed.toLowerCase() ||
-          file.toLowerCase().startsWith(trimmed.toLowerCase())) {
-        return 'assets/avatars/$file';
+      final fileLower = file.toLowerCase();
+      final fileStem = fileLower.replaceFirst('.webp', '');
+      if (fileLower == lower || fileStem == stem) {
+        return file;
       }
     }
 
-    // Legacy avatar mappings
-    final lower = trimmed.toLowerCase();
-    if (lower.contains('1')) return 'assets/avatars/luffy.jpg';
-    if (lower.contains('2')) return 'assets/avatars/zoro.jpg';
-    if (lower.contains('3')) return 'assets/avatars/sanji.jpg';
-    if (lower.contains('4')) return 'assets/avatars/Nami.jpg';
-    if (lower.contains('5')) return 'assets/avatars/chopper.jpg';
-    if (lower.contains('6')) return 'assets/avatars/robin.jpg';
-    if (lower.contains('7')) return 'assets/avatars/ussop.jpg';
-    if (lower.contains('8')) return 'assets/avatars/brook.jpg';
+    final digitMatch = RegExp(r'(\d+)').firstMatch(stem);
+    if (digitMatch != null) {
+      final numberKey = int.tryParse(digitMatch.group(1) ?? '')?.toString();
+      if (numberKey != null && _numberedAvatarMap.containsKey(numberKey)) {
+        return _numberedAvatarMap[numberKey]!;
+      }
+    }
 
-    return 'assets/avatars/luffy.jpg';
+    // Legacy or unrecognized non-empty IDs map deterministically to one of the valid avatars.
+    final bucket = lower.codeUnits.fold<int>(0, (sum, unit) => sum + unit) %
+        availableAvatars.length;
+    return availableAvatars[bucket];
+  }
+
+  static String resolveAvatarPath(String? rawId) {
+    final trimmed = rawId?.trim() ?? '';
+    if (trimmed.startsWith('assets/') && !trimmed.startsWith('assets/avatars/')) {
+      return trimmed;
+    }
+    return 'assets/avatars/${normalizeAvatarId(rawId)}';
   }
 
   @override

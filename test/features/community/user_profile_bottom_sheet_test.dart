@@ -144,7 +144,7 @@ void main() {
           userStoreProvider.overrideWith(() => _MockUserStore(
                 const UserModel(
                   username: 'CurrentCadet',
-                  avatarId: 'luffy.jpg',
+                  avatarId: 'Shlok.webp',
                   selectedDistrict: 'Satara',
                   streakCount: 10,
                   totalXp: 2500,

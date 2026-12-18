@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/state/user_state.dart';
 import 'package:go_router/go_router.dart';
+import 'user_avatar.dart';
 
 class TopBarHUD extends ConsumerWidget implements PreferredSizeWidget {
   const TopBarHUD({super.key});
@@ -63,9 +64,7 @@ class TopBarHUD extends ConsumerWidget implements PreferredSizeWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.primaryGreen, width: 2),
                   image: DecorationImage(
-                    image: AssetImage(state.avatarId.isNotEmpty 
-                        ? 'assets/avatars/${state.avatarId}' 
-                        : 'assets/avatars/luffy.jpg'),
+                    image: AssetImage(UserAvatar.resolveAvatarPath(state.avatarId)),
                     fit: BoxFit.cover,
                   ),
                 ),

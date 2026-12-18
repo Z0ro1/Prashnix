@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/services/ad_service.dart';
+import '../../../../core/state/app_refresh_helper.dart';
 import '../../../../core/state/user_state.dart';
 import '../providers/heart_economy_provider.dart';
 import '../../../../core/l10n/app_strings.dart';
@@ -37,7 +38,7 @@ class _HeartRefillModalSheetState extends ConsumerState<HeartRefillModalSheet> {
   }
 
   Future<void> _loadDailyAdCount() async {
-    await ref.read(heartEconomyProvider.notifier).checkAndApplyRegeneration();
+    await refreshAllAppData(ref);
     final count = await ref.read(heartEconomyProvider.notifier).getDailyHeartAdCount();
     if (mounted) {
       setState(() => _dailyAdCount = count);

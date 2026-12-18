@@ -258,27 +258,6 @@ class QuizScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Subject Tag
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryGreen.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.2)),
-                        ),
-                        child: Text(
-                          question.subjectTag,
-                          style: AppTypography.labelMedium.copyWith(
-                            color: AppColors.primaryGreenDark,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    
                     // Question Text
                     Text(
                       question.questionText,

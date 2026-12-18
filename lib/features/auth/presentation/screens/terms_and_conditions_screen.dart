@@ -132,7 +132,7 @@ class TermsAndConditionsScreen extends ConsumerWidget {
               iconColor: const Color(0xFF1CB0F6),
               title: '3. Intellectual Property Rights',
               content:
-                  '• All UI designs, mascot artwork (Inspector Shinde), audio soundscapes, software algorithms, and curriculum structuring are the exclusive property of Crexst Technologies.\n'
+                  '• All UI designs, mascot artwork (Inspector Shinde), software algorithms, and curriculum structuring are the exclusive property of Crexst Technologies.\n'
                   '• Public examination questions and past papers remain in the public domain; however, all curated pedagogical explanations, mnemonics, and test sequences are protected under copyright laws.\n'
                   '• You may not scrape, reverse engineer, or redistribute our question bank without explicit written consent.',
               cardBg: cardBg,

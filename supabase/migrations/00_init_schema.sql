@@ -4,7 +4,7 @@
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   username TEXT UNIQUE NOT NULL,
-  avatar_id TEXT NOT NULL DEFAULT 'avatar_01',
+  avatar_id TEXT NOT NULL DEFAULT 'Shlok.webp',
   district TEXT NOT NULL,
   total_xp INTEGER DEFAULT 0,
   weekly_xp INTEGER DEFAULT 0,

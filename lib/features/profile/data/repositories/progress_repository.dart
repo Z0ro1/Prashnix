@@ -177,20 +177,22 @@ class ProgressRepository {
 
   /// Pulls the cloud backup from `profiles.progress_data` and writes all ground-truth keys into SQLite.
   /// Used immediately upon login or app launch to restore the user's progress.
-  Future<bool> restoreProgressFromCloud() async {
+  Future<bool> restoreProgressFromCloud({bool preferCloud = false}) async {
     try {
       final user = SupabaseConfig.client.auth.currentUser;
       if (user == null) return false;
 
       final response = await SupabaseConfig.client
           .from('profiles')
-          .select('progress_data, total_xp, weekly_xp, streak_count, current_hearts, weekly_test_level, updated_at')
+          .select('username, district, avatar_id, progress_data, total_xp, weekly_xp, streak_count, current_hearts, weekly_test_level, updated_at')
           .eq('id', user.id)
           .maybeSingle()
           .timeout(const Duration(seconds: 10));
 
       if (response == null) return false;
 
+      final hasPendingLocal = (await getLocalState('pending_cloud_sync')) == '1';
+      final acceptCloudTruth = preferCloud && !hasPendingLocal;
       final batch = <String, String>{};
 
       // 1. Unpack comprehensive progress_data JSONB first
@@ -205,11 +207,24 @@ class ProgressRepository {
         }
       }
 
-      // 2. High-Water Mark Resolution for XP
+      final cloudUsername = (response['username'] as String?)?.trim();
+      final cloudDistrict = (response['district'] as String?)?.trim();
+      final cloudAvatar = (response['avatar_id'] as String?)?.trim();
+      if (cloudUsername != null && cloudUsername.isNotEmpty) {
+        batch['cached_username'] = cloudUsername;
+      }
+      if (cloudDistrict != null && cloudDistrict.isNotEmpty) {
+        batch['cached_district'] = cloudDistrict;
+      }
+      if (cloudAvatar != null && cloudAvatar.isNotEmpty) {
+        batch['cached_avatar_id'] = cloudAvatar;
+      }
+
+      // 2. XP Resolution
       final localXpStr = await getLocalState('total_xp');
       final localXp = int.tryParse(localXpStr ?? '0') ?? 0;
       final cloudXp = (response['total_xp'] as num?)?.toInt() ?? int.tryParse(batch['total_xp'] ?? '0') ?? 0;
-      final resolvedXp = math.max(localXp, cloudXp);
+      final resolvedXp = acceptCloudTruth ? cloudXp : math.max(localXp, cloudXp);
       batch['total_xp'] = resolvedXp.toString();
 
       // Weekly XP resolution
@@ -219,20 +234,29 @@ class ProgressRepository {
       final localWeekKey = await getLocalState('current_week_key');
       final localWeeklyXp = int.tryParse(localWeeklyXpStr ?? '0') ?? 0;
       final cloudWeeklyXp = (response['weekly_xp'] as num?)?.toInt() ?? int.tryParse(batch['weekly_xp'] ?? '0');
-      final reconciledWeek = xpEngine.reconcileWeeklyXp(
-        localWeeklyXp: localWeeklyXp,
-        localWeekKey: localWeekKey,
-        cloudWeeklyXp: cloudWeeklyXp,
-        currentWeekKey: currentWeekKey,
-      );
-      batch['weekly_xp'] = reconciledWeek.weeklyXp.toString();
+      final cloudUpdatedAtStr = response['updated_at'] as String?;
+      final cloudUpdatedAt = cloudUpdatedAtStr != null ? DateTime.tryParse(cloudUpdatedAtStr) : null;
+
+      if (acceptCloudTruth) {
+        final cloudWeekIsCurrent = cloudUpdatedAt == null ||
+            xpEngine.getCurrentWeekKey(cloudUpdatedAt) == currentWeekKey;
+        batch['weekly_xp'] = (cloudWeekIsCurrent ? (cloudWeeklyXp ?? 0) : 0).toString();
+      } else {
+        final reconciledWeek = xpEngine.reconcileWeeklyXp(
+          localWeeklyXp: localWeeklyXp,
+          localWeekKey: localWeekKey,
+          cloudWeeklyXp: cloudWeeklyXp,
+          currentWeekKey: currentWeekKey,
+        );
+        batch['weekly_xp'] = reconciledWeek.weeklyXp.toString();
+      }
       batch['current_week_key'] = currentWeekKey;
 
-      // 3. High-Water Mark Resolution for Streak
+      // 3. Streak Resolution
       final localStreakStr = await getLocalState('streak_count');
       final localStreak = int.tryParse(localStreakStr ?? '0') ?? 0;
       final cloudStreak = (response['streak_count'] as num?)?.toInt() ?? int.tryParse(batch['streak_count'] ?? '0') ?? 0;
-      final resolvedStreak = math.max(localStreak, cloudStreak);
+      final resolvedStreak = acceptCloudTruth ? cloudStreak : math.max(localStreak, cloudStreak);
       batch['streak_count'] = resolvedStreak.toString();
 
       // Longest streak high-water mark
@@ -294,20 +318,36 @@ class ProgressRepository {
         batch['highest_unlocked_level'] = response['weekly_test_level'].toString();
       }
 
-      // 4. Time-Aware Heart Resolution (Never blindly overwrite with stale hearts)
+      // 4. Time-Aware Heart Resolution
       final cloudHearts = (response['current_hearts'] as num?)?.toInt();
-      final cloudUpdatedAtStr = response['updated_at'] as String?;
-      final cloudUpdatedAt = cloudUpdatedAtStr != null ? DateTime.tryParse(cloudUpdatedAtStr) : null;
 
       final localHeartsStr = await getLocalState('current_hearts');
       final localHearts = localHeartsStr != null ? int.tryParse(localHeartsStr) : null;
 
-      int resolvedHearts = localHearts ?? cloudHearts ?? HeartEngineService.maxHearts;
-      if (cloudHearts != null && cloudUpdatedAt != null) {
+      int resolvedHearts;
+      if (acceptCloudTruth && cloudHearts != null) {
+        resolvedHearts = cloudHearts;
         final engine = HeartEngineService();
-        final cloudRegen = engine.calculateRegeneratedHearts(cloudHearts, cloudUpdatedAt);
-        if (cloudRegen.updatedHearts > resolvedHearts) {
-          resolvedHearts = cloudRegen.updatedHearts;
+        if (cloudUpdatedAt != null && cloudHearts < HeartEngineService.maxHearts) {
+          final cloudRegen = engine.calculateRegeneratedHearts(cloudHearts, cloudUpdatedAt);
+          if (cloudRegen.updatedHearts > resolvedHearts) {
+            resolvedHearts = cloudRegen.updatedHearts;
+          }
+        }
+        final anchor = (cloudUpdatedAt ?? DateTime.now()).toUtc();
+        batch['last_heart_regen_time'] = anchor.toIso8601String();
+        final todayIst = engine.getIstDateString();
+        if (cloudUpdatedAt == null || engine.getIstDateString(anchor) == todayIst) {
+          batch['last_heart_refill_date'] = todayIst;
+        }
+      } else {
+        resolvedHearts = localHearts ?? cloudHearts ?? HeartEngineService.maxHearts;
+        if (cloudHearts != null && cloudUpdatedAt != null) {
+          final engine = HeartEngineService();
+          final cloudRegen = engine.calculateRegeneratedHearts(cloudHearts, cloudUpdatedAt);
+          if (cloudRegen.updatedHearts > resolvedHearts) {
+            resolvedHearts = cloudRegen.updatedHearts;
+          }
         }
       }
       batch['current_hearts'] = resolvedHearts.clamp(0, HeartEngineService.maxHearts).toString();

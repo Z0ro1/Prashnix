@@ -5,6 +5,7 @@ import '../state/user_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../constants/app_constants.dart';
+import '../../features/gamification/presentation/widgets/user_avatar.dart';
 
 class TopBarHUD extends ConsumerWidget {
   const TopBarHUD({super.key});
@@ -57,7 +58,7 @@ class TopBarHUD extends ConsumerWidget {
                     color: AppColors.deepTealNavy,
                     image: userState.avatarId.isNotEmpty
                         ? DecorationImage(
-                            image: AssetImage('assets/avatars/${userState.avatarId}'),
+                            image: AssetImage(UserAvatar.resolveAvatarPath(userState.avatarId)),
                             fit: BoxFit.cover,
                           )
                         : null,

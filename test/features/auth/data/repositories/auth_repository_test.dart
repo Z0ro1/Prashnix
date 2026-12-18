@@ -28,7 +28,7 @@ void main() {
       expect(
         () => authRepository.completeOnboarding(
           username: 'test',
-          avatarId: 'avatar_01',
+          avatarId: 'Shlok.webp',
           district: 'Pune',
         ),
         throwsA(isA<AuthException>()),

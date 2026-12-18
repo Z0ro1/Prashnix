@@ -178,7 +178,7 @@ class PracticeScreen extends StatelessWidget {
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
                 child: Container(
-                  color: AppColors.featherGreen.withValues(alpha: 0.15),
+                  color: AppColors.prashnixGreen.withValues(alpha: 0.15),
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -188,10 +188,10 @@ class PracticeScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: AppColors.featherGreen,
+                              color: AppColors.prashnixGreen,
                               shape: BoxShape.circle,
                               boxShadow: [
-                                BoxShadow(color: AppColors.featherGreen.withValues(alpha: 0.5), blurRadius: 10)
+                                BoxShadow(color: AppColors.prashnixGreen.withValues(alpha: 0.5), blurRadius: 10)
                               ],
                             ),
                             child: const Icon(Icons.check, color: Colors.white, size: 24),
@@ -200,22 +200,22 @@ class PracticeScreen extends StatelessWidget {
                           const Text(
                             'Nice!',
                             style: TextStyle(
-                              color: AppColors.featherGreen,
+                              color: AppColors.prashnixGreen,
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const Spacer(),
-                          Icon(Icons.ios_share, color: AppColors.featherGreen.withValues(alpha: 0.8)),
+                          Icon(Icons.ios_share, color: AppColors.prashnixGreen.withValues(alpha: 0.8)),
                           const SizedBox(width: 16),
-                          Icon(Icons.flag_outlined, color: AppColors.featherGreen.withValues(alpha: 0.8)),
+                          Icon(Icons.flag_outlined, color: AppColors.prashnixGreen.withValues(alpha: 0.8)),
                         ],
                       ),
                       const SizedBox(height: 20),
                       ElevatedButton(
                         onPressed: () {},
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.featherGreen,
+                          backgroundColor: AppColors.prashnixGreen,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(

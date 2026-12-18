@@ -62,7 +62,7 @@ class _CustomButtonState extends ConsumerState<CustomButton> {
     if (widget.backgroundColor != null) return widget.backgroundColor!;
     switch (widget.variant) {
       case ButtonVariant.primaryMint:
-        return AppColors.featherGreen;
+        return AppColors.prashnixGreen;
       case ButtonVariant.primaryGreen:
         return AppColors.primaryGreen;
       case ButtonVariant.success:

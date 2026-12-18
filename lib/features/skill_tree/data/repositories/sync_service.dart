@@ -21,9 +21,6 @@ class SyncService {
   /// Pushes local node progress up to Supabase.
   /// If offline, it fails silently, but the local progress remains safe.
   Future<void> pushNodeProgress(String nodeId, int completedLessons, bool isCompleted) async {
-    final userId = SupabaseConfig.client.auth.currentUser?.id;
-    if (userId == null) return;
-
     // 1. Save to Local SQLite (Instantly updates UI & works offline)
     final batch = {
       'progress_$nodeId': completedLessons.toString(),
@@ -35,6 +32,8 @@ class SyncService {
 
     // 2. Fire and forget to Supabase
     try {
+      final userId = SupabaseConfig.client.auth.currentUser?.id;
+      if (userId == null) return;
       if (_isUuid(nodeId)) {
         await SupabaseConfig.client.from('user_progress').upsert({
           'user_id': userId,
@@ -52,12 +51,12 @@ class SyncService {
   }
 
   /// Pulls the entire progress history from Supabase and saves it locally.
-  /// Used on App Startup, Login, or when logging into a fresh installation.
-  Future<void> pullProgress() async {
-    final userId = SupabaseConfig.client.auth.currentUser?.id;
-    if (userId == null) return;
-
+  /// Used on App Startup, Login, or manual pull-to-refresh.
+  Future<void> pullProgress({bool preferCloud = false}) async {
     try {
+      final userId = SupabaseConfig.client.auth.currentUser?.id;
+      if (userId == null) return;
+
       // 1. Pull user_progress table (Skill tree nodes)
       final List<dynamic> serverProgress = await SupabaseConfig.client
           .from('user_progress')
@@ -81,7 +80,7 @@ class SyncService {
       }
 
       // 2. Restore comprehensive progress_data from profiles table (streak, tests, levels, etc.)
-      await _progressRepo.restoreProgressFromCloud();
+      await _progressRepo.restoreProgressFromCloud(preferCloud: preferCloud);
 
       // Pull mistakes
       final List<dynamic> serverMistakes = await SupabaseConfig.client

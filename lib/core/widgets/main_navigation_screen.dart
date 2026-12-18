@@ -7,8 +7,7 @@ import '../../features/gamification/presentation/providers/streak_provider.dart'
 import '../../features/gamification/presentation/providers/heart_economy_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_strings.dart';
-import '../state/user_state.dart';
-import '../../features/skill_tree/data/repositories/sync_service.dart';
+import '../state/app_refresh_helper.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_colors.dart';
 import '../navigation/app_router.dart';
@@ -66,10 +65,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> wit
 
   Future<void> _loadUserProfile() async {
     try {
-      await ref.read(userStoreProvider.notifier).refreshProfile();
-      ref.read(streakProvider);
-      // Sync progress from cloud to SQLite in background without interrupting initial render
-      await SyncService().pullProgress();
+      await refreshAllAppData(ref);
     } catch (e) {
       debugPrint('Error loading profile: $e');
     }

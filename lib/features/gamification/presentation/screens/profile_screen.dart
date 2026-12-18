@@ -15,10 +15,11 @@ import '../../domain/services/streak_engine_service.dart';
 import '../../domain/models/league_tier.dart';
 import '../../../profile/presentation/screens/edit_profile_screen.dart';
 import '../../../profile/presentation/screens/settings_screen.dart';
-import '../../../skill_tree/data/repositories/sync_service.dart';
+import '../../../../core/state/app_refresh_helper.dart';
 import '../../../../core/models/question_model.dart';
 import '../../../profile/presentation/providers/saved_questions_provider.dart';
 import '../../../../core/l10n/app_strings.dart';
+import '../widgets/user_avatar.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -47,48 +48,45 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(userStoreProvider);
+    final streak = ref.watch(streakProvider);
     final s = ref.watch(appStringsProvider);
-    final String displayName = user.username.isNotEmpty ? user.username : s.guestUser;
+    final leagueTier = LeagueTier.fromXp(user.totalXp);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
     final textColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+    final mutedColor = isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
+    final dividerColor = isDark ? AppColors.borderDark : AppColors.borderLight;
 
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        title: Text(displayName, style: AppTypography.headlineMedium.copyWith(color: textColor, fontWeight: FontWeight.bold)),
+        toolbarHeight: 44,
+        automaticallyImplyLeading: false,
         backgroundColor: bgColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        centerTitle: false,
         actions: [
           IconButton(
-            icon: Icon(Icons.edit_rounded, color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight),
+            icon: Icon(Icons.settings_outlined, color: textColor),
+            tooltip: s.settingsTitle,
             onPressed: () {
-              Navigator.push(
-                context,
-                CupertinoPageRoute(builder: (context) => const EditProfileScreen()),
-              );
-            },
-          ).animate().fade(),
-          IconButton(
-            icon: Icon(Icons.settings_rounded, color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight),
-            onPressed: () {
+              HapticFeedback.lightImpact();
               Navigator.push(
                 context,
                 CupertinoPageRoute(builder: (context) => const SettingsScreen()),
               );
             },
-          ).animate().fade().rotate(duration: 400.ms),
+          ).animate().fade(),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
             HapticFeedback.mediumImpact();
-            await Future.wait([
-              ref.read(userStoreProvider.notifier).refreshProfile(),
-              SyncService().pullProgress(),
-            ]);
+            await refreshAllAppData(ref, refreshMistakesAndSaved: true);
+            ref.invalidate(streakProvider);
+            ref.invalidate(savedQuestionsProvider);
             if (mounted) setState(() {});
           },
           color: AppColors.primaryGreen,
@@ -101,22 +99,34 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             headerSliverBuilder: (context, innerBoxIsScrolled) {
               return [
                 SliverToBoxAdapter(
-                  child: _buildHeader(context, user),
+                  child: _buildHeader(
+                    context,
+                    user,
+                    streak: streak,
+                    leagueTier: leagueTier,
+                    s: s,
+                    isDark: isDark,
+                    bgColor: bgColor,
+                    textColor: textColor,
+                    mutedColor: mutedColor,
+                  ),
                 ),
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _SliverAppBarDelegate(
                     bgColor,
+                    dividerColor,
                     TabBar(
                       controller: _tabController,
-                      indicatorColor: AppColors.primaryGreen,
-                      indicatorWeight: 4,
-                      dividerColor: isDark ? AppColors.borderDark : AppColors.borderLight,
-                      labelColor: AppColors.primaryGreenDark,
-                      unselectedLabelColor: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
+                      indicatorColor: textColor,
+                      indicatorWeight: 2,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      dividerColor: dividerColor,
+                      labelColor: textColor,
+                      unselectedLabelColor: mutedColor,
                       tabs: const [
-                        Tab(icon: Icon(Icons.local_fire_department_rounded, size: 28)),
-                        Tab(icon: Icon(Icons.bookmark_rounded, size: 28)),
+                        Tab(icon: Icon(Icons.local_fire_department_rounded, size: 24)),
+                        Tab(icon: Icon(Icons.bookmark_rounded, size: 24)),
                       ],
                     ),
                   ),
@@ -127,8 +137,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               controller: _tabController,
               physics: const BouncingScrollPhysics(),
               children: [
-                _buildStreakCalendarTab(context).animate().fade().slideX(begin: 0.1),
-                _buildBookmarksTab(context).animate().fade().slideX(begin: 0.1),
+                _buildStreakCalendarTab(context).animate().fade().slideX(begin: 0.04),
+                _buildBookmarksTab(context).animate().fade().slideX(begin: 0.04),
               ],
             ),
           ),
@@ -137,124 +147,356 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     );
   }
 
-  Widget _buildHeader(BuildContext context, UserModel user) {
-    final leagueTier = LeagueTier.fromXp(user.totalXp);
-    final s = ref.watch(appStringsProvider);
+  Widget _buildHeader(
+    BuildContext context,
+    UserModel user, {
+    required StreakInfo streak,
+    required LeagueTier leagueTier,
+    required AppStrings s,
+    required bool isDark,
+    required Color bgColor,
+    required Color textColor,
+    required Color mutedColor,
+  }) {
+    final String displayName = user.username.isNotEmpty ? user.username : s.guestUser;
+    final String rawDistrict = user.selectedDistrict.trim();
+    final String displayDistrict =
+        (rawDistrict.isEmpty || rawDistrict == 'Beginner District' || rawDistrict == 'Pending')
+            ? s.maharashtraFallback
+            : rawDistrict;
+    final int displayStreak =
+        streak.currentStreak > 0 ? streak.currentStreak : user.streakCount;
+    final String formattedXp = NumberFormat.decimalPattern().format(user.totalXp);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
-      child: AppCard(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Clean Avatar
-            Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: AppColors.softCardShadow,
-              ),
-              child: CircleAvatar(
-                backgroundColor: AppColors.primaryGreen,
-                backgroundImage: user.avatarId.isNotEmpty 
-                    ? AssetImage('assets/avatars/${user.avatarId}') 
-                    : null,
-                child: user.avatarId.isEmpty 
-                  ? Text(
-                      user.username.isNotEmpty ? user.username[0].toUpperCase() : 'G',
-                      style: AppTypography.headlineLarge.copyWith(color: Colors.white),
-                    )
-                  : null,
-              ),
-            ).animate().scale(duration: 500.ms, curve: Curves.easeOutBack),
-            
-            const SizedBox(width: 24),
-            
-            // Stats
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildStatColumn(
-                    leagueTier.localizedShortName(s.isMarathi),
-                    s.leagueLabel,
-                    icon: leagueTier.icon,
-                    iconColor: leagueTier.primaryColor,
-                    imageAsset: leagueTier.badgeAsset,
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top row: Circular avatar with ring + 3 spaced metric columns
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.push(
+                    context,
+                    CupertinoPageRoute(builder: (context) => const EditProfileScreen()),
+                  );
+                },
+                child: Container(
+                  width: 86,
+                  height: 86,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [leagueTier.primaryColor, AppColors.primaryGreen],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
                   ),
-                  Container(width: 1, height: 40, color: Theme.of(context).brightness == Brightness.dark ? AppColors.borderDark : AppColors.borderLight),
-                  _buildStatColumn(
-                    "${user.streakCount}",
-                    s.streakLabel,
-                    icon: Icons.local_fire_department_rounded,
-                    iconColor: AppColors.stepOrange,
+                  child: Container(
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: bgColor,
+                    ),
+                    child: ClipOval(
+                      child: user.avatarId.isNotEmpty
+                          ? Image.asset(
+                              UserAvatar.resolveAvatarPath(user.avatarId),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _buildAvatarInitial(displayName),
+                            )
+                          : _buildAvatarInitial(displayName),
+                    ),
                   ),
-                  Container(width: 1, height: 40, color: Theme.of(context).brightness == Brightness.dark ? AppColors.borderDark : AppColors.borderLight),
-                  _buildStatColumn(
-                    "${user.totalXp}",
-                    s.totalXpLabel,
-                    icon: Icons.bolt_rounded,
-                    iconColor: AppColors.primaryGreen,
-                  ),
-                ],
+                ),
+              ).animate().scale(duration: 420.ms, curve: Curves.easeOutBack),
+
+              const SizedBox(width: 20),
+
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _buildStatColumn(
+                      '$displayStreak',
+                      s.streakLabel,
+                      textColor: textColor,
+                      mutedColor: mutedColor,
+                      onTap: () => _tabController.animateTo(0),
+                    ),
+                    _buildStatColumn(
+                      formattedXp,
+                      s.totalXpLabel,
+                      textColor: textColor,
+                      mutedColor: mutedColor,
+                    ),
+                    _buildStatColumn(
+                      '',
+                      s.leagueLabel,
+                      textColor: textColor,
+                      mutedColor: mutedColor,
+                      imageAsset: leagueTier.badgeAsset,
+                      tooltip: leagueTier.localizedName(s.isMarathi),
+                      fallbackIcon: leagueTier.icon,
+                      iconColor: leagueTier.primaryColor,
+                    ),
+                  ],
+                ),
               ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
+          // Visible Identity & Bio Block
+          Text(
+            displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.headlineSmall.copyWith(
+              color: textColor,
+              fontWeight: FontWeight.w800,
+              fontSize: 17,
             ),
-          ],
+          ),
+
+          const SizedBox(height: 5),
+
+          Row(
+            children: [
+              Icon(Icons.place_outlined, size: 14, color: mutedColor),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  s.cadetSubtitle(displayDistrict),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: textColor.withValues(alpha: 0.85),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 3),
+
+          Text(
+            s.profileActivitySummary(streak.longestStreak, streak.totalActiveDays),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySmall.copyWith(
+              color: mutedColor,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Dual full-width action buttons
+          Row(
+            children: [
+              Expanded(
+                child: _buildProfileActionButton(
+                  label: s.editProfileTitle,
+                  icon: Icons.edit_outlined,
+                  isDark: isDark,
+                  textColor: textColor,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      CupertinoPageRoute(builder: (context) => const EditProfileScreen()),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildProfileActionButton(
+                  label: s.settingsTitle,
+                  icon: Icons.settings_outlined,
+                  isDark: isDark,
+                  textColor: textColor,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      CupertinoPageRoute(builder: (context) => const SettingsScreen()),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ).animate().fade(duration: 280.ms).slideY(begin: 0.04, end: 0);
+  }
+
+  Widget _buildAvatarInitial(String displayName) {
+    return Container(
+      color: AppColors.primaryGreen,
+      alignment: Alignment.center,
+      child: Text(
+        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'G',
+        style: AppTypography.headlineLarge.copyWith(color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _buildProfileActionButton({
+    required String label,
+    required IconData icon,
+    required bool isDark,
+    required Color textColor,
+    required VoidCallback onTap,
+  }) {
+    final fillColor = isDark ? AppColors.surfaceDark : const Color(0xFFF1F5F9);
+    final borderColor = isDark ? AppColors.borderDark : const Color(0xFFE2E8F0);
+
+    return Material(
+      color: fillColor,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15, color: textColor.withValues(alpha: 0.85)),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelLarge.copyWith(
+                    color: textColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ).animate().fade().slideY(begin: 0.2);
+    );
   }
 
   Widget _buildStatColumn(
     String value,
     String label, {
-    required IconData icon,
-    required Color iconColor,
+    required Color textColor,
+    required Color mutedColor,
+    IconData? fallbackIcon,
+    Color? iconColor,
     String? imageAsset,
+    String? tooltip,
+    VoidCallback? onTap,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Expanded(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (imageAsset != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4.0),
-                    child: Image.asset(
-                      imageAsset,
-                      width: 20,
-                      height: 20,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => Icon(icon, color: iconColor, size: 18),
+    final Widget topContent;
+    if (imageAsset != null && value.isEmpty) {
+      final badge = SizedBox(
+        height: 25,
+        child: Center(
+          child: Image.asset(
+            imageAsset,
+            width: 24,
+            height: 24,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => Icon(
+              fallbackIcon ?? Icons.shield_rounded,
+              color: iconColor ?? textColor,
+              size: 22,
+            ),
+          ),
+        ),
+      );
+      topContent = tooltip != null ? Tooltip(message: tooltip, child: badge) : badge;
+    } else {
+      topContent = SizedBox(
+        height: 25,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (imageAsset != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Image.asset(
+                    imageAsset,
+                    width: 16,
+                    height: 16,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => Icon(
+                      fallbackIcon ?? Icons.shield_rounded,
+                      color: iconColor ?? textColor,
+                      size: 16,
                     ),
-                  )
-                else ...[
-                  Icon(icon, color: iconColor, size: 18),
-                  const SizedBox(width: 4),
-                ],
-                Text(
-                  value,
-                  style: AppTypography.headlineMedium.copyWith(color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight),
+                  ),
                 ),
-              ],
+              Text(
+                value,
+                style: AppTypography.headlineSmall.copyWith(
+                  color: textColor,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final column = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        topContent,
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: AppTypography.labelMedium.copyWith(
+              color: mutedColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: AppTypography.labelMedium.copyWith(color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight),
+        ),
+      ],
+    );
+
+    return Expanded(
+      child: onTap == null
+          ? column
+          : InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                child: column,
+              ),
             ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -303,100 +545,131 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
         boxShadow: AppColors.softCardShadow,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           // Current Streak
-          Column(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.local_fire_department_rounded, color: AppColors.stepOrange, size: 22),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${streak.currentStreak}',
-                    style: AppTypography.headlineMedium.copyWith(
-                      color: AppColors.stepOrange,
-                      fontWeight: FontWeight.w900,
+          Expanded(
+            child: Column(
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.local_fire_department_rounded, color: AppColors.stepOrange, size: 22),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${streak.currentStreak}',
+                        style: AppTypography.headlineMedium.copyWith(
+                          color: AppColors.stepOrange,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(s.currentStreakLabel, style: AppTypography.labelMedium.copyWith(color: mutedColor)),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: practicedToday
+                        ? AppColors.primaryGreen.withValues(alpha: 0.15)
+                        : AppColors.stepOrange.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    practicedToday ? s.activeToday : s.pendingLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: practicedToday ? AppColors.primaryGreenDark : AppColors.stepOrange,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(s.currentStreakLabel, style: AppTypography.labelMedium.copyWith(color: mutedColor)),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: practicedToday
-                      ? AppColors.primaryGreen.withValues(alpha: 0.15)
-                      : AppColors.stepOrange.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  practicedToday ? s.activeToday : s.pendingLabel,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: practicedToday ? AppColors.primaryGreenDark : AppColors.stepOrange,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           Container(width: 1, height: 50, color: isDark ? AppColors.borderDark : AppColors.borderLight),
           // Longest Streak
-          Column(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.emoji_events_rounded, color: AppColors.canaryYellow, size: 22),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${streak.longestStreak}',
-                    style: AppTypography.headlineMedium.copyWith(
-                      color: AppColors.canaryYellow,
-                      fontWeight: FontWeight.w900,
-                    ),
+          Expanded(
+            child: Column(
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.emoji_events_rounded, color: AppColors.canaryYellow, size: 22),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${streak.longestStreak}',
+                        style: AppTypography.headlineMedium.copyWith(
+                          color: AppColors.canaryYellow,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(s.bestRecord, style: AppTypography.labelMedium.copyWith(color: mutedColor)),
-              const SizedBox(height: 6),
-              Text(
-                s.allTime,
-                style: TextStyle(fontSize: 11, color: mutedColor, fontWeight: FontWeight.bold),
-              ),
-            ],
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(s.bestRecord, style: AppTypography.labelMedium.copyWith(color: mutedColor)),
+                ),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    s.allTime,
+                    style: TextStyle(fontSize: 11, color: mutedColor, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
           ),
           Container(width: 1, height: 50, color: isDark ? AppColors.borderDark : AppColors.borderLight),
           // Total Active Days
-          Column(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.calendar_today_rounded, color: AppColors.primaryGreenDark, size: 20),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${streak.totalActiveDays}',
-                    style: AppTypography.headlineMedium.copyWith(
-                      color: AppColors.primaryGreenDark,
-                      fontWeight: FontWeight.w900,
-                    ),
+          Expanded(
+            child: Column(
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.calendar_today_rounded, color: AppColors.primaryGreenDark, size: 20),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${streak.totalActiveDays}',
+                        style: AppTypography.headlineMedium.copyWith(
+                          color: AppColors.primaryGreenDark,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(s.totalActive, style: AppTypography.labelMedium.copyWith(color: mutedColor)),
-              const SizedBox(height: 6),
-              Text(
-                s.daysPracticed,
-                style: TextStyle(fontSize: 11, color: mutedColor, fontWeight: FontWeight.bold),
-              ),
-            ],
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(s.totalActive, style: AppTypography.labelMedium.copyWith(color: mutedColor)),
+                ),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    s.daysPracticed,
+                    style: TextStyle(fontSize: 11, color: mutedColor, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -481,24 +754,46 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     );
   }
 
+  String _resolveCalendarLocale(bool isMarathi) {
+    if (!isMarathi) return 'en_US';
+    try {
+      return DateFormat.localeExists('mr_IN') ? 'mr_IN' : 'en_US';
+    } catch (_) {
+      return 'en_US';
+    }
+  }
+
   Widget _buildStreakCalendar(StreakInfo streak, bool isDark, Color textColor, Color mutedColor) {
     final s = ref.watch(appStringsProvider);
-    final calendarLocale = (s.isMarathi && DateFormat.localeExists('mr_IN')) ? 'mr_IN' : 'en_US';
+    final calendarLocale = _resolveCalendarLocale(s.isMarathi);
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(s.streakCalendar, style: AppTypography.headlineSmall.copyWith(color: textColor, fontWeight: FontWeight.bold)),
-              Row(
-                children: [
-                  _buildLegendIndicator('🔥', s.practiceLegend, mutedColor),
-                  const SizedBox(width: 12),
-                  _buildLegendIndicator('❄️', s.freezeLegend, mutedColor),
-                ],
+              Expanded(
+                child: Text(
+                  s.streakCalendar,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.headlineSmall.copyWith(color: textColor, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildLegendIndicator('🔥', s.practiceLegend, mutedColor),
+                      const SizedBox(width: 12),
+                      _buildLegendIndicator('❄️', s.freezeLegend, mutedColor),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -1165,9 +1460,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
 }
 
 class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
-  _SliverAppBarDelegate(this.bgColor, this._tabBar);
+  _SliverAppBarDelegate(this.bgColor, this.dividerColor, this._tabBar);
 
   final Color bgColor;
+  final Color dividerColor;
   final TabBar _tabBar;
 
   @override
@@ -1178,13 +1474,20 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Container(
-      color: bgColor,
+      decoration: BoxDecoration(
+        color: bgColor,
+        border: Border(
+          top: BorderSide(color: dividerColor, width: 0.8),
+        ),
+      ),
       child: _tabBar,
     );
   }
 
   @override
   bool shouldRebuild(_SliverAppBarDelegate oldDelegate) {
-    return false;
+    return bgColor != oldDelegate.bgColor ||
+        dividerColor != oldDelegate.dividerColor ||
+        _tabBar != oldDelegate._tabBar;
   }
 }
